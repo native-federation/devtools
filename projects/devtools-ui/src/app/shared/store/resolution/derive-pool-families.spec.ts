@@ -425,7 +425,41 @@ describe('derivePoolFamilies — hand-built records', () => {
       {
         a: [
           { remote: 'host', tag: '2.0.0', action: 'share', pool: 'p' },
+          { remote: 'r2', tag: '2.0.0', action: 'share', pool: 'p' },
           { remote: 'host', tag: '1.0.0', action: 'skip', pool: 'p', entries: ['a', 'a/legacy'] },
+        ],
+        b: [
+          { remote: 'host', tag: '2.0.0', action: 'share', pool: 'p' },
+          { remote: 'r2', tag: '2.0.0', action: 'share', pool: 'p' },
+        ],
+      },
+      { record: { servingBuild: 'host' } },
+    );
+    expect(family.globalSurface.map((e) => `${e.specifier}@${e.tag}:${e.build}`)).toEqual([
+      'a@2.0.0:host',
+      'b@2.0.0:host',
+    ]);
+    // The 1.0.0 row is at a later tag than host's first, so orchestrator `rowsByRemote` drops it
+    // whole: `a/legacy` is neither declared nor missed, and no cell reads as a gap — not in the
+    // matrix, and not in r2's lens, whose build lacks `a/legacy`.
+    expect(consumer(family, 'host')).toMatchObject({ miss: null, consistent: true });
+    expect(family.coverage.missing).toEqual([]);
+    const hostRow = family.statusMatrix.bands
+      .flatMap((b) => b.rows)
+      .find((r) => r.remote === 'host')!;
+    expect(hostRow.cells[0]?.state).not.toBe('gap');
+    expect(family.lenses.find((l) => l.owner === 'r2')!.cells['host'][0]?.state).not.toBe('gap');
+  });
+
+  it("the serving build's surface survives a first row at another tag", () => {
+    // Reverse of the case above: host's skip 1.0.0 row is registered before its share 2.0.0 row,
+    // so 1.0.0 is host's first tag and its 2.0.0 copy is dropped from its rows. The global map
+    // still serves that 2.0.0 copy (orchestrator `claimTable` reads the share row itself).
+    const family = familyFrom(
+      {
+        a: [
+          { remote: 'host', tag: '1.0.0', action: 'skip', pool: 'p' },
+          { remote: 'host', tag: '2.0.0', action: 'share', pool: 'p' },
         ],
         b: [{ remote: 'host', tag: '2.0.0', action: 'share', pool: 'p' }],
       },
@@ -435,6 +469,28 @@ describe('derivePoolFamilies — hand-built records', () => {
       'a@2.0.0:host',
       'b@2.0.0:host',
     ]);
+    const row = family.statusMatrix.bands.flatMap((b) => b.rows).find((r) => r.remote === 'host')!;
+    expect(row.cells[0]).toMatchObject({ declaredTag: '1.0.0', sharedTag: '2.0.0' });
+    expect(family.coverage.missing).toEqual([]);
+  });
+
+  it('split records at the first tag count, a skip row at a later tag does not', () => {
+    // host ships `a` split over two records at 2.0.0 (`a`, `a/sub`), plus a 1.0.0 skip copy with
+    // `a/legacy` that only a dropped row declares.
+    const family = familyFrom(
+      {
+        a: [
+          { remote: 'host', tag: '2.0.0', action: 'share', pool: 'p', entries: ['a'] },
+          { remote: 'host', tag: '2.0.0', action: 'share', pool: 'p', entries: ['a/sub'] },
+          { remote: 'host', tag: '1.0.0', action: 'skip', pool: 'p', entries: ['a/legacy'] },
+        ],
+        b: [{ remote: 'host', tag: '2.0.0', action: 'share', pool: 'p' }],
+      },
+      { record: { servingBuild: 'host' } },
+    );
+    expect(family.globalSurface.map((e) => e.specifier)).toEqual(['a', 'a/sub', 'b']);
+    expect(consumer(family, 'host').miss).toBeNull();
+    expect(family.coverage).toEqual({ declared: 3, served: 3, missing: [] });
   });
 });
 

@@ -84,6 +84,10 @@ export function derivePoolFamilies(
         for (const declaration of registration.participantDeclarationIds.map((id) =>
           declarationById.get(id)!,
         )) {
+          // A build ships a package at one tag: rows at a later tag than its first are dropped,
+          // same-tag split records kept (orchestrator `pooling/builds.ts` `rowsByRemote`).
+          const first = rows.find((row) => row.remote === declaration.participant);
+          if (first !== undefined && first.tag !== registration.tag) continue;
           rows.push({
             remote: declaration.participant,
             member,
@@ -101,20 +105,27 @@ export function derivePoolFamilies(
         }
       }
       // The global map serves the serving build's copy at its `share` tag (4.8 `servingBuild`),
-      // else the first participant of the `share` row.
+      // else the first participant of the `share` row. Read off that row, not `rows`, where the
+      // build's first row may sit at another tag (orchestrator `externals/claims.ts` `claimTable`).
       const shared = registrations.find((r) => r.action === 'share');
       if (shared === undefined) continue;
-      const participants = shared.participantDeclarationIds.map(
-        (id) => declarationById.get(id)!.participant,
+      const sharedDeclarations = shared.participantDeclarationIds.map((id) =>
+        declarationById.get(id)!,
       );
+      const participants = sharedDeclarations.map((declaration) => declaration.participant);
       const build =
         external.servingBuild !== null && participants.includes(external.servingBuild)
           ? external.servingBuild
           : participants[0];
-      for (const row of rows)
-        if (row.remote === build && row.tag === shared.tag)
-          for (const specifier of row.specifiers)
-            surface.push({ specifier, member, tag: shared.tag, build });
+      for (const declaration of sharedDeclarations)
+        if (declaration.participant === build)
+          for (const id of declaration.entrypointCandidateIds)
+            surface.push({
+              specifier: candidateById.get(id)!.specifier,
+              member,
+              tag: shared.tag,
+              build,
+            });
     }
 
     const surfaceTags = new SpecifierTags(packageOf);
