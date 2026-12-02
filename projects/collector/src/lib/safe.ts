@@ -16,6 +16,8 @@
  * shim-map-probe.ts) inline private copies of these routines because a
  * single eval expression cannot import anything. A behavioral change here
  * usually needs mirroring there — the passivity harness covers both sides.
+ * The per-repository character budget is probe-only: it bounds the eval
+ * transfer, and JSON.parse'd storage text cannot alias strings.
  */
 import { appendError, type CollectionError } from './errors';
 import type { CollectorLimits } from './constants';

@@ -26,10 +26,12 @@ export const SHIM_MAP_PROBE_SOURCE = `(() => {
     maxErrors: 128,
     maxObjectKeys: 4096,
     maxStringLength: 4096,
+    maxTotalChars: 4194304,
     maxTotalEntries: 16384
   });
   const errors = [];
   let retainedEntries = 0;
+  let retainedChars = 0;
 
   const addError = (code, path) => {
     if (errors.length >= limits.maxErrors) return;
@@ -57,10 +59,20 @@ export const SHIM_MAP_PROBE_SOURCE = `(() => {
       writable: true
     });
   };
+  const charge = (length, path) => {
+    if (retainedChars + length > limits.maxTotalChars) {
+      addError("string-budget-limit", path);
+      return false;
+    }
+    retainedChars += length;
+    return true;
+  };
   const boundedString = (value, path) => {
     if (typeof value !== "string") return null;
     if (value.length > limits.maxStringLength) addError("string-limit", path);
-    return value.slice(0, limits.maxStringLength);
+    const sliced = value.slice(0, limits.maxStringLength);
+    if (!charge(sliced.length, path)) return null;
+    return sliced;
   };
   const readData = (value, key, path) => {
     if (!isObjectLike(value)) return { status: "invalid" };
@@ -102,6 +114,7 @@ export const SHIM_MAP_PROBE_SOURCE = `(() => {
     const keys = ownKeys(value, path);
     for (let index = 0; index < keys.length; index += 1) {
       const key = keys[index];
+      if (!charge(key.length, path + ".entry")) continue;
       const item = readData(value, key, path + ".entry");
       if (item.status !== "data") continue;
       const projected = boundedString(item.value, path + ".entry");
@@ -145,6 +158,7 @@ export const SHIM_MAP_PROBE_SOURCE = `(() => {
           const keys = ownKeys(scopes.value, "map.scopes");
           for (let index = 0; index < keys.length; index += 1) {
             const key = keys[index];
+            if (!charge(key.length, "map.scopes.entry")) continue;
             const item = readData(scopes.value, key, "map.scopes.entry");
             if (item.status !== "data") continue;
             const copied = copyStringMap(item.value, "map.scopes.entry");
