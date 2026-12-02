@@ -35,6 +35,8 @@ describe('SnapshotV1 (T2-AC-01)', () => {
       'sharedExternals',
       'sharedChunks',
       'generation',
+      'remoteNames',
+      'coverage',
     ]);
     expect(Object.keys(primary.importMaps!)).toEqual(['documentMaps', 'effective']);
     // The runtime layer must not absorb import-map concepts and vice versa.
@@ -50,7 +52,7 @@ describe('SnapshotV1 pooling-anchor compatibility (T2.1-AC-01, T2.1-AC-02)', () 
     const roundTripped: SnapshotV1 = JSON.parse(JSON.stringify(FIXTURES['pooling-anchor']));
 
     expect(roundTripped.schemaVersion).toBe(1);
-    expect(roundTripped.capture.collectorVersion).toBe('nf-devtools-collector/5');
+    expect(roundTripped.capture.collectorVersion).toBe('nf-devtools-collector/6');
 
     const declarations = Object.entries(roundTripped.runtime!.sharedExternals).flatMap(
       ([scope, packages]) =>

@@ -13,7 +13,7 @@ export const scopedFixture: SnapshotV1 = {
     "pageUrl": "http://localhost:4300/",
     "capturedAt": "2026-08-11T09:52:47.905Z",
     "mode": "passive",
-    "collectorVersion": "nf-devtools-collector/5"
+    "collectorVersion": "nf-devtools-collector/6"
   },
   "channels": {
     "nativeFederationGlobals": {
@@ -93,7 +93,13 @@ export const scopedFixture: SnapshotV1 = {
         "mapping-or-exposed": []
       }
     },
-    "generation": "unknown"
+    "generation": "unknown",
+    "remoteNames": [
+      "__NF-HOST__",
+      "mfe1",
+      "mfe2"
+    ],
+    "coverage": {}
   },
   "importMaps": {
     "documentMaps": [

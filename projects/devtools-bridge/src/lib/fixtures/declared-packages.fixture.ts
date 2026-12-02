@@ -8,310 +8,315 @@
 import { SnapshotV1 } from '../snapshot-v1';
 
 export const declaredPackagesFixture: SnapshotV1 = {
-  schemaVersion: 1,
-  capture: {
-    pageUrl: 'http://localhost:4300/',
-    capturedAt: '2026-10-28T16:45:04.344Z',
-    mode: 'passive',
-    collectorVersion: 'nf-devtools-collector/5',
+  "schemaVersion": 1,
+  "capture": {
+    "pageUrl": "http://localhost:4300/",
+    "capturedAt": "2026-10-28T16:45:04.344Z",
+    "mode": "passive",
+    "collectorVersion": "nf-devtools-collector/6"
   },
-  channels: {
-    nativeFederationGlobals: {
-      state: 'available',
+  "channels": {
+    "nativeFederationGlobals": {
+      "state": "available"
     },
-    domImportMaps: {
-      state: 'available',
+    "domImportMaps": {
+      "state": "available"
     },
-    importShim: {
-      state: 'available',
-    },
+    "importShim": {
+      "state": "available"
+    }
   },
-  runtimeSource: {
-    storage: 'globalThis',
-    namespace: '__NATIVE_FEDERATION__',
-    discovery: 'descriptor',
-    orchestratorVersion: '4.9.0',
-    otherNamespaces: [],
+  "runtimeSource": {
+    "storage": "globalThis",
+    "namespace": "__NATIVE_FEDERATION__",
+    "discovery": "descriptor",
+    "orchestratorVersion": "4.9.0",
+    "otherNamespaces": []
   },
-  runtime: {
-    remotes: {
-      mfe1: {
-        scopeUrl: './mfe1/',
-        exposes: [
+  "runtime": {
+    "remotes": {
+      "mfe1": {
+        "scopeUrl": "./mfe1/",
+        "exposes": [
           {
-            moduleName: './main',
-            file: 'main-VJXZGGBP.js',
-          },
+            "moduleName": "./main",
+            "file": "main-VJXZGGBP.js"
+          }
         ],
-        integrity: {},
+        "integrity": {}
       },
-      '__NF-HOST__': {
-        scopeUrl: './',
-        exposes: [],
-        integrity: {},
-      },
+      "__NF-HOST__": {
+        "scopeUrl": "./",
+        "exposes": [],
+        "integrity": {}
+      }
     },
-    scopedExternals: {},
-    sharedExternals: {
-      __GLOBAL__: {
-        '@nf-lab/ws': {
-          dirty: false,
-          servingBuild: '__NF-HOST__',
-          versions: [
+    "scopedExternals": {},
+    "sharedExternals": {
+      "__GLOBAL__": {
+        "@nf-lab/ws": {
+          "dirty": false,
+          "servingBuild": "__NF-HOST__",
+          "versions": [
             {
-              tag: '1.0.0',
-              action: 'share',
-              host: true,
-              remotes: [
+              "tag": "1.0.0",
+              "action": "share",
+              "host": true,
+              "remotes": [
                 {
-                  name: '__NF-HOST__',
-                  requiredVersion: '~1.0.0',
-                  strictVersion: true,
-                  file: null,
-                  entries: {
-                    '@nf-lab/ws': '_nf_lab_ws-7MPWT4NB.js',
+                  "name": "__NF-HOST__",
+                  "requiredVersion": "~1.0.0",
+                  "strictVersion": true,
+                  "file": null,
+                  "entries": {
+                    "@nf-lab/ws": "_nf_lab_ws-7MPWT4NB.js"
                   },
-                  cached: true,
-                  dense: true,
-                  bundle: null,
-                  servedFiles: [
+                  "cached": true,
+                  "dense": true,
+                  "bundle": null,
+                  "servedFiles": [
                     {
-                      entry: '@nf-lab/ws',
-                      file: '_nf_lab_ws-7MPWT4NB.js',
-                    },
+                      "entry": "@nf-lab/ws",
+                      "file": "_nf_lab_ws-7MPWT4NB.js"
+                    }
                   ],
-                  generation: 'v4.5',
+                  "generation": "v4.5"
                 },
                 {
-                  name: 'mfe1',
-                  requiredVersion: '~1.0.0',
-                  strictVersion: true,
-                  file: null,
-                  entries: {
-                    '@nf-lab/ws': '_nf_lab_ws-7MPWT4NB.js',
+                  "name": "mfe1",
+                  "requiredVersion": "~1.0.0",
+                  "strictVersion": true,
+                  "file": null,
+                  "entries": {
+                    "@nf-lab/ws": "_nf_lab_ws-7MPWT4NB.js"
                   },
-                  cached: false,
-                  dense: true,
-                  bundle: null,
-                  servedFiles: [
+                  "cached": false,
+                  "dense": true,
+                  "bundle": null,
+                  "servedFiles": [
                     {
-                      entry: '@nf-lab/ws',
-                      file: '_nf_lab_ws-7MPWT4NB.js',
-                    },
+                      "entry": "@nf-lab/ws",
+                      "file": "_nf_lab_ws-7MPWT4NB.js"
+                    }
                   ],
-                  generation: 'v4.5',
-                },
-              ],
-            },
-          ],
+                  "generation": "v4.5"
+                }
+              ]
+            }
+          ]
         },
-        '@nf-lab/ws/table': {
-          dirty: false,
-          servingBuild: '__NF-HOST__',
-          versions: [
+        "@nf-lab/ws/table": {
+          "dirty": false,
+          "servingBuild": "__NF-HOST__",
+          "versions": [
             {
-              tag: '1.0.0',
-              action: 'share',
-              host: true,
-              remotes: [
+              "tag": "1.0.0",
+              "action": "share",
+              "host": true,
+              "remotes": [
                 {
-                  name: '__NF-HOST__',
-                  requiredVersion: '~1.0.0',
-                  strictVersion: true,
-                  file: null,
-                  entries: {
-                    '@nf-lab/ws/table': '_nf_lab_ws_table-BQN5QK7I.js',
-                    '@nf-lab/ws/table/sort': '_nf_lab_ws_table_sort-JX5UIMEA.js',
+                  "name": "__NF-HOST__",
+                  "requiredVersion": "~1.0.0",
+                  "strictVersion": true,
+                  "file": null,
+                  "entries": {
+                    "@nf-lab/ws/table": "_nf_lab_ws_table-BQN5QK7I.js",
+                    "@nf-lab/ws/table/sort": "_nf_lab_ws_table_sort-JX5UIMEA.js"
                   },
-                  cached: true,
-                  dense: true,
-                  bundle: null,
-                  servedFiles: [
+                  "cached": true,
+                  "dense": true,
+                  "bundle": null,
+                  "servedFiles": [
                     {
-                      entry: '@nf-lab/ws/table',
-                      file: '_nf_lab_ws_table-BQN5QK7I.js',
+                      "entry": "@nf-lab/ws/table",
+                      "file": "_nf_lab_ws_table-BQN5QK7I.js"
                     },
                     {
-                      entry: '@nf-lab/ws/table/sort',
-                      file: '_nf_lab_ws_table_sort-JX5UIMEA.js',
-                    },
+                      "entry": "@nf-lab/ws/table/sort",
+                      "file": "_nf_lab_ws_table_sort-JX5UIMEA.js"
+                    }
                   ],
-                  generation: 'v4.5',
+                  "generation": "v4.5"
                 },
                 {
-                  name: 'mfe1',
-                  requiredVersion: '~1.0.0',
-                  strictVersion: true,
-                  file: null,
-                  entries: {
-                    '@nf-lab/ws/table': '_nf_lab_ws_table-BQN5QK7I.js',
-                    '@nf-lab/ws/table/sort': '_nf_lab_ws_table_sort-JX5UIMEA.js',
+                  "name": "mfe1",
+                  "requiredVersion": "~1.0.0",
+                  "strictVersion": true,
+                  "file": null,
+                  "entries": {
+                    "@nf-lab/ws/table": "_nf_lab_ws_table-BQN5QK7I.js",
+                    "@nf-lab/ws/table/sort": "_nf_lab_ws_table_sort-JX5UIMEA.js"
                   },
-                  cached: false,
-                  dense: true,
-                  bundle: null,
-                  servedFiles: [
+                  "cached": false,
+                  "dense": true,
+                  "bundle": null,
+                  "servedFiles": [
                     {
-                      entry: '@nf-lab/ws/table',
-                      file: '_nf_lab_ws_table-BQN5QK7I.js',
+                      "entry": "@nf-lab/ws/table",
+                      "file": "_nf_lab_ws_table-BQN5QK7I.js"
                     },
                     {
-                      entry: '@nf-lab/ws/table/sort',
-                      file: '_nf_lab_ws_table_sort-JX5UIMEA.js',
-                    },
+                      "entry": "@nf-lab/ws/table/sort",
+                      "file": "_nf_lab_ws_table_sort-JX5UIMEA.js"
+                    }
                   ],
-                  generation: 'v4.5',
-                },
-              ],
-            },
-          ],
+                  "generation": "v4.5"
+                }
+              ]
+            }
+          ]
         },
-        '@nf-lab/ws/dialog': {
-          dirty: false,
-          servingBuild: '__NF-HOST__',
-          versions: [
+        "@nf-lab/ws/dialog": {
+          "dirty": false,
+          "servingBuild": "__NF-HOST__",
+          "versions": [
             {
-              tag: '2.0.0',
-              action: 'scope',
-              host: false,
-              remotes: [
+              "tag": "2.0.0",
+              "action": "scope",
+              "host": false,
+              "remotes": [
                 {
-                  name: 'mfe1',
-                  requiredVersion: '~2.0.0',
-                  strictVersion: true,
-                  file: null,
-                  entries: {
-                    '@nf-lab/ws/dialog': '_nf_lab_ws_dialog-6DA64J6W.js',
+                  "name": "mfe1",
+                  "requiredVersion": "~2.0.0",
+                  "strictVersion": true,
+                  "file": null,
+                  "entries": {
+                    "@nf-lab/ws/dialog": "_nf_lab_ws_dialog-6DA64J6W.js"
                   },
-                  cached: true,
-                  dense: true,
-                  bundle: null,
-                  servedFiles: [
+                  "cached": true,
+                  "dense": true,
+                  "bundle": null,
+                  "servedFiles": [
                     {
-                      entry: '@nf-lab/ws/dialog',
-                      file: '_nf_lab_ws_dialog-6DA64J6W.js',
-                    },
+                      "entry": "@nf-lab/ws/dialog",
+                      "file": "_nf_lab_ws_dialog-6DA64J6W.js"
+                    }
                   ],
-                  generation: 'v4.5',
-                },
-              ],
+                  "generation": "v4.5"
+                }
+              ]
             },
             {
-              tag: '1.0.0',
-              action: 'share',
-              host: true,
-              remotes: [
+              "tag": "1.0.0",
+              "action": "share",
+              "host": true,
+              "remotes": [
                 {
-                  name: '__NF-HOST__',
-                  requiredVersion: '~1.0.0',
-                  strictVersion: true,
-                  file: null,
-                  entries: {
-                    '@nf-lab/ws/dialog': '_nf_lab_ws_dialog-ZJSU5SSP.js',
+                  "name": "__NF-HOST__",
+                  "requiredVersion": "~1.0.0",
+                  "strictVersion": true,
+                  "file": null,
+                  "entries": {
+                    "@nf-lab/ws/dialog": "_nf_lab_ws_dialog-ZJSU5SSP.js"
                   },
-                  cached: true,
-                  dense: true,
-                  bundle: null,
-                  servedFiles: [
+                  "cached": true,
+                  "dense": true,
+                  "bundle": null,
+                  "servedFiles": [
                     {
-                      entry: '@nf-lab/ws/dialog',
-                      file: '_nf_lab_ws_dialog-ZJSU5SSP.js',
-                    },
+                      "entry": "@nf-lab/ws/dialog",
+                      "file": "_nf_lab_ws_dialog-ZJSU5SSP.js"
+                    }
                   ],
-                  generation: 'v4.5',
-                },
-              ],
-            },
-          ],
-        },
-      },
+                  "generation": "v4.5"
+                }
+              ]
+            }
+          ]
+        }
+      }
     },
-    sharedChunks: {},
-    generation: 'v4.5',
-    cacheState: {
-      version: '4.9.0',
-      undecidedScopes: [],
+    "sharedChunks": {},
+    "generation": "v4.5",
+    "cacheState": {
+      "version": "4.9.0",
+      "undecidedScopes": []
     },
-  },
-  importMaps: {
-    documentMaps: [
-      {
-        kind: 'importmap-shim',
-        parsed: true,
-        importCount: 5,
-        scopeCount: 1,
-        imports: [
-          {
-            specifier: '@nf-lab/ws',
-            target: './_nf_lab_ws-7MPWT4NB.js',
-          },
-          {
-            specifier: '@nf-lab/ws/table',
-            target: './_nf_lab_ws_table-BQN5QK7I.js',
-          },
-          {
-            specifier: '@nf-lab/ws/table/sort',
-            target: './_nf_lab_ws_table_sort-JX5UIMEA.js',
-          },
-          {
-            specifier: '@nf-lab/ws/dialog',
-            target: './_nf_lab_ws_dialog-ZJSU5SSP.js',
-          },
-          {
-            specifier: 'mfe1/./main',
-            target: './mfe1/main-VJXZGGBP.js',
-          },
-        ],
-        scopes: [
-          {
-            scope: './mfe1/',
-            imports: [
-              {
-                specifier: '@nf-lab/ws/dialog',
-                target: './mfe1/_nf_lab_ws_dialog-6DA64J6W.js',
-              },
-            ],
-          },
-        ],
-        integrity: {},
-      },
+    "remoteNames": [
+      "__NF-HOST__",
+      "mfe1"
     ],
-    effective: {
-      imports: [
-        {
-          specifier: '@nf-lab/ws',
-          target: 'http://localhost:4300/_nf_lab_ws-7MPWT4NB.js',
-        },
-        {
-          specifier: '@nf-lab/ws/table',
-          target: 'http://localhost:4300/_nf_lab_ws_table-BQN5QK7I.js',
-        },
-        {
-          specifier: '@nf-lab/ws/table/sort',
-          target: 'http://localhost:4300/_nf_lab_ws_table_sort-JX5UIMEA.js',
-        },
-        {
-          specifier: '@nf-lab/ws/dialog',
-          target: 'http://localhost:4300/_nf_lab_ws_dialog-ZJSU5SSP.js',
-        },
-        {
-          specifier: 'mfe1/./main',
-          target: 'http://localhost:4300/mfe1/main-VJXZGGBP.js',
-        },
-      ],
-      scopes: [
-        {
-          scope: 'http://localhost:4300/mfe1/',
-          imports: [
-            {
-              specifier: '@nf-lab/ws/dialog',
-              target: 'http://localhost:4300/mfe1/_nf_lab_ws_dialog-6DA64J6W.js',
-            },
-          ],
-        },
-      ],
-      integrityFor: [],
-    },
+    "coverage": {}
   },
-  errors: [],
+  "importMaps": {
+    "documentMaps": [
+      {
+        "kind": "importmap-shim",
+        "parsed": true,
+        "importCount": 5,
+        "scopeCount": 1,
+        "imports": [
+          {
+            "specifier": "@nf-lab/ws",
+            "target": "./_nf_lab_ws-7MPWT4NB.js"
+          },
+          {
+            "specifier": "@nf-lab/ws/table",
+            "target": "./_nf_lab_ws_table-BQN5QK7I.js"
+          },
+          {
+            "specifier": "@nf-lab/ws/table/sort",
+            "target": "./_nf_lab_ws_table_sort-JX5UIMEA.js"
+          },
+          {
+            "specifier": "@nf-lab/ws/dialog",
+            "target": "./_nf_lab_ws_dialog-ZJSU5SSP.js"
+          },
+          {
+            "specifier": "mfe1/./main",
+            "target": "./mfe1/main-VJXZGGBP.js"
+          }
+        ],
+        "scopes": [
+          {
+            "scope": "./mfe1/",
+            "imports": [
+              {
+                "specifier": "@nf-lab/ws/dialog",
+                "target": "./mfe1/_nf_lab_ws_dialog-6DA64J6W.js"
+              }
+            ]
+          }
+        ],
+        "integrity": {}
+      }
+    ],
+    "effective": {
+      "imports": [
+        {
+          "specifier": "@nf-lab/ws",
+          "target": "http://localhost:4300/_nf_lab_ws-7MPWT4NB.js"
+        },
+        {
+          "specifier": "@nf-lab/ws/table",
+          "target": "http://localhost:4300/_nf_lab_ws_table-BQN5QK7I.js"
+        },
+        {
+          "specifier": "@nf-lab/ws/table/sort",
+          "target": "http://localhost:4300/_nf_lab_ws_table_sort-JX5UIMEA.js"
+        },
+        {
+          "specifier": "@nf-lab/ws/dialog",
+          "target": "http://localhost:4300/_nf_lab_ws_dialog-ZJSU5SSP.js"
+        },
+        {
+          "specifier": "mfe1/./main",
+          "target": "http://localhost:4300/mfe1/main-VJXZGGBP.js"
+        }
+      ],
+      "scopes": [
+        {
+          "scope": "http://localhost:4300/mfe1/",
+          "imports": [
+            {
+              "specifier": "@nf-lab/ws/dialog",
+              "target": "http://localhost:4300/mfe1/_nf_lab_ws_dialog-6DA64J6W.js"
+            }
+          ]
+        }
+      ],
+      "integrityFor": []
+    }
+  },
+  "errors": []
 };

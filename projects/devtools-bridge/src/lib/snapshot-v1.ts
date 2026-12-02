@@ -180,6 +180,24 @@ export interface RuntimeRepositoriesV1 {
   generation: SnapshotGenerationV1;
   /** The orchestrator's `cache-state` key (v4.8+); absent before. */
   cacheState?: CacheStateV1;
+  /**
+   * Every remote name the registry lists (keys of `remotes`, `shared-chunks` and `scoped-externals`),
+   * also when its data was not captured. Absent in snapshots from collector/5 and older.
+   */
+  remoteNames?: string[];
+  /** Per repository, what was not captured; `{}` when everything was. Absent (unknown) before collector/6. */
+  coverage?: CoverageV1;
+}
+
+export type RepositoryKeyV1 = 'remotes' | 'scoped-externals' | 'shared-externals' | 'shared-chunks';
+
+export type CoverageV1 = Partial<Record<RepositoryKeyV1, RepositoryCoverageV1>>;
+
+export interface RepositoryCoverageV1 {
+  /** Top-level keys (remote names; share scopes for shared-externals) with data that was not captured. */
+  partial: string[];
+  /** Raw top-level key count, present only when keys were not listed (cap or unsafe key). */
+  keysObserved?: number;
 }
 
 export interface CacheStateV1 {

@@ -15,6 +15,7 @@
  */
 import type {
   CacheStateV1,
+  CoverageV1,
   ChannelStateV1,
   DocumentImportMapV1,
   EffectiveImportMapV1,
@@ -38,9 +39,22 @@ import type {
 } from 'devtools-bridge';
 import { COLLECTOR_VERSION, DEFAULT_LIMITS, type CollectorLimits } from './constants';
 import { appendError, projectCollectionError, type CollectionError } from './errors';
-import { createContext, dataValue, defineSafe, isObjectLike } from './safe';
+import {
+  createContext,
+  dataValue,
+  defineSafe,
+  isObjectLike,
+  isSafeDynamicKey,
+  type SafeContext,
+} from './safe';
 import { sanitizeUrl } from './privacy';
-import { EFFECTIVE_IMPORT_MAP_SCHEMA, projectSchema, REPOSITORY_SCHEMAS } from './runtime-schema';
+import {
+  EFFECTIVE_IMPORT_MAP_SCHEMA,
+  projectRepository,
+  projectSchema,
+  REPOSITORY_SCHEMAS,
+  type SchemaNode,
+} from './runtime-schema';
 
 export interface CaptureContext {
   /** ISO-8601 capture timestamp, supplied by the caller (no clock access here). */
@@ -67,6 +81,18 @@ const REPOSITORY_KEYS = [
 
 type RepositoryKey = (typeof REPOSITORY_KEYS)[number];
 
+// The repositories keyed by remote name; shared-externals is keyed by share scope.
+const REMOTE_KEYED: readonly RepositoryKey[] = ['remotes', 'shared-chunks', 'scoped-externals'];
+
+interface RepositoryEvidence {
+  keys: string[];
+  partial: string[];
+  keysObserved: number;
+}
+
+const NO_EVIDENCE: RepositoryEvidence = { keys: [], partial: [], keysObserved: 0 };
+const NAME_LIST: SchemaNode = { type: 'array', item: { type: 'string' } };
+
 // Orchestrator 4.8+ bookkeeping, not a repository: it neither makes a holder
 // recognizable nor makes it unreadable.
 const CACHE_STATE_KEY = 'cache-state';
@@ -87,7 +113,7 @@ export function mapProbeResult(
   const limits = DEFAULT_LIMITS;
   const errors: CollectionError[] = [];
 
-  if (!isObjectLike(rawProbe) || dataValue(rawProbe, 'schemaVersion') !== 'passive-probe/5') {
+  if (!isObjectLike(rawProbe) || dataValue(rawProbe, 'schemaVersion') !== 'passive-probe/6') {
     appendError(errors, limits, 'mapper', 'probe-result-invalid');
     const reason = 'probe result unavailable';
     return {
@@ -493,6 +519,7 @@ function mapRepositories(
   limits: CollectorLimits,
 ): RuntimeResult {
   const projected: Partial<Record<RepositoryKey, unknown>> = {};
+  const evidence: Partial<Record<RepositoryKey, RepositoryEvidence>> = {};
   const unreadable: string[] = [];
   let presentKeys = 0;
   for (const key of REPOSITORY_KEYS) {
@@ -500,6 +527,7 @@ function mapRepositories(
     if (isObjectLike(repository) && dataValue(repository, 'present') === false) {
       // Lazily-absent key: the observation "zero entries".
       projected[key] = {};
+      evidence[key] = NO_EVIDENCE;
       continue;
     }
     const readable =
@@ -512,7 +540,7 @@ function mapRepositories(
       unreadable.push(key);
       continue;
     }
-    const projection = projectSchema(
+    const projection = projectRepository(
       readable,
       REPOSITORY_SCHEMAS[key],
       createContext(limits, errors, 'mapper', `repository.${key}`),
@@ -520,7 +548,8 @@ function mapRepositories(
     if (projection === undefined) {
       unreadable.push(key);
     } else {
-      projected[key] = projection;
+      projected[key] = projection.value;
+      evidence[key] = mergeEvidence(projection, probeEvidence(repository, errors, limits));
       presentKeys += 1;
     }
   }
@@ -554,8 +583,60 @@ function mapRepositories(
       sharedChunks: toSharedChunks(projected['shared-chunks']),
       generation: deriveGeneration(sharedExternals),
       ...(cacheState ? { cacheState } : {}),
+      remoteNames: collectRemoteNames(evidence),
+      coverage: projectCoverage(evidence),
     },
   };
+}
+
+// What the in-page probe saw before its own caps; untrusted, so re-projected. Storage items carry none.
+function probeEvidence(
+  repository: unknown,
+  errors: CollectionError[],
+  limits: CollectorLimits,
+): RepositoryEvidence {
+  const context = createContext(limits, errors, 'mapper', 'repository.evidence');
+  const keysObserved = dataValue(repository, 'keysObserved');
+  return {
+    keys: nameList(dataValue(repository, 'keys'), context),
+    partial: nameList(dataValue(repository, 'partial'), context),
+    keysObserved: Number.isSafeInteger(keysObserved) ? Math.max(0, keysObserved as number) : 0,
+  };
+}
+
+function nameList(value: unknown, context: SafeContext): string[] {
+  const projected = projectSchema(value, NAME_LIST, context);
+  return Array.isArray(projected) ? projected.filter(isSafeDynamicKey) : [];
+}
+
+function mergeEvidence(host: RepositoryEvidence, probe: RepositoryEvidence): RepositoryEvidence {
+  return {
+    keys: union(host.keys, probe.keys),
+    partial: union(host.partial, probe.partial),
+    keysObserved: Math.max(host.keysObserved, probe.keysObserved),
+  };
+}
+
+function union(a: readonly string[], b: readonly string[]): string[] {
+  return [...new Set([...a, ...b])].sort();
+}
+
+function collectRemoteNames(
+  evidence: Partial<Record<RepositoryKey, RepositoryEvidence>>,
+): string[] {
+  return REMOTE_KEYED.reduce<string[]>((names, key) => union(names, evidence[key]?.keys ?? []), []);
+}
+
+function projectCoverage(evidence: Partial<Record<RepositoryKey, RepositoryEvidence>>): CoverageV1 {
+  const coverage: CoverageV1 = {};
+  for (const key of REPOSITORY_KEYS) {
+    const { keys, partial, keysObserved } = evidence[key] ?? NO_EVIDENCE;
+    const unlisted = keysObserved > keys.length;
+    if (partial.length > 0 || unlisted) {
+      coverage[key] = unlisted ? { partial, keysObserved } : { partial };
+    }
+  }
+  return coverage;
 }
 
 function toCacheState(

@@ -97,7 +97,7 @@ function makeRawAnchorProbe(
   });
 
   return {
-    schemaVersion: 'passive-probe/5',
+    schemaVersion: 'passive-probe/6',
     page: { origin: 'https://edge.example', path: '/', readyState: 'complete' },
     globals: {
       nativeFederation: {
@@ -406,6 +406,8 @@ describe('unrecognized shapes (T7-AC-04)', () => {
       sharedExternals: {},
       sharedChunks: {},
       generation: 'unknown',
+      remoteNames: [],
+      coverage: {},
     });
     expect(snapshot.errors).toEqual([]);
   });
@@ -430,6 +432,8 @@ describe('unrecognized shapes (T7-AC-04)', () => {
       sharedExternals: {},
       sharedChunks: {},
       generation: 'unknown',
+      remoteNames: [],
+      coverage: {},
     });
     expect(snapshot.errors).toEqual([]);
   });
@@ -952,7 +956,10 @@ describe('entry-cap truncation is loud (T4-AC-06)', () => {
     }
     const bundles: Record<string, string[]> = {};
     for (let index = 0; index < 10; index += 1) {
-      bundles[`bundle-${index}`] = Array.from({ length: 100 }, (_, file) => `c-${index}-${file}.js`);
+      bundles[`bundle-${index}`] = Array.from(
+        { length: 100 },
+        (_, file) => `c-${index}-${file}.js`,
+      );
     }
     const sandbox = makeBarePage({
       __NATIVE_FEDERATION__: {
