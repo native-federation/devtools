@@ -179,6 +179,37 @@ describe('App', () => {
     expect(el.querySelector<HTMLButtonElement>('.shell-export')!.disabled).toBe(false);
   });
 
+  // Refresh sets the store to 'capturing' and a failed capture to 'error'; neither
+  // may bring the views back for a page already found unsupported.
+  it('keeps the block while re-capturing and after a failed capture', async () => {
+    const snapshot = structuredClone(FIXTURES['pool-showcase']);
+    snapshot.runtimeSource!.orchestratorVersion = '5.0.0';
+    let rejectSecond!: (error: Error) => void;
+    let calls = 0;
+    TestBed.overrideProvider(SNAPSHOT_PROVIDER, {
+      useValue: {
+        captureSnapshot: () =>
+          calls++ === 0
+            ? Promise.resolve(snapshot)
+            : new Promise<SnapshotV1>((_, reject) => (rejectSecond = reject)),
+      },
+    });
+    const fixture = TestBed.createComponent(App);
+    await settle(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.unsupported-orchestrator')).not.toBeNull();
+
+    el.querySelector<HTMLButtonElement>('.shell-refresh')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.unsupported-orchestrator')).not.toBeNull();
+    expect(el.querySelectorAll('.shell-nav a')).toHaveLength(0);
+
+    rejectSecond(new Error('inspected page went away'));
+    await settle(fixture);
+    expect(el.querySelector('.unsupported-orchestrator')).not.toBeNull();
+    expect(el.querySelectorAll('.shell-nav a')).toHaveLength(0);
+  });
+
   it('keeps the views for a v4 orchestrator', async () => {
     TestBed.overrideProvider(SNAPSHOT_PROVIDER, {
       useValue: new SequenceSnapshotProvider(['pool-showcase']),

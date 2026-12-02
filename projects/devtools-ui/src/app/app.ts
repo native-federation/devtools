@@ -1,11 +1,11 @@
 import { NgComponentOutlet } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { environment } from '../environments/environment';
 import { SnapshotExportService } from './shared/snapshot-export.service';
 import { UnsupportedOrchestrator } from './shared/honest-state/unsupported-orchestrator';
-import { FederationStore } from './shared/store/federation-store';
+import { FederationStore, SnapshotState } from './shared/store/federation-store';
 import { unsupportedOrchestratorVersion } from './shared/supported-orchestrator';
 import { hasPoolTags } from './views/pools/pools-view-model';
 import { CaptureStatusStrip } from './shell/capture-status-strip';
@@ -34,11 +34,13 @@ export class App {
 
   protected readonly capturing = computed(() => this.store.state().status === 'capturing');
 
-  protected readonly unsupportedOrchestrator = computed(() => {
-    const state = this.store.state();
-    return state.status === 'captured'
-      ? unsupportedOrchestratorVersion(state.snapshot.runtimeSource)
-      : null;
+  // Held through a refresh or a failed capture, so a blocked panel never flashes its views.
+  protected readonly unsupportedOrchestrator = linkedSignal<SnapshotState, string | null>({
+    source: this.store.state,
+    computation: (state, previous) =>
+      state.status === 'captured'
+        ? unsupportedOrchestratorVersion(state.snapshot.runtimeSource)
+        : (previous?.value ?? null),
   });
 
   protected readonly hasPools = computed(() => {
