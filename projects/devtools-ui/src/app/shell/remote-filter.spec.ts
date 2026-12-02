@@ -97,7 +97,7 @@ describe('RemoteFilter', () => {
     )!;
     onlyMatching.click();
     fixture.detectChanges();
-    expect(TestBed.inject(RemoteFilterStore).hiddenCount()).toBe(50);
+    expect(TestBed.inject(RemoteFilterStore).hidden().size).toBe(50);
     expect(el.querySelector('.remote-filter-count')?.textContent).toContain('10 of 60 shown');
   });
 

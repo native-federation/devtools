@@ -780,21 +780,21 @@ describe('buildGraphModel', () => {
     expect(chunkNodesOf(model).length).toBe(files.length);
   });
 
-  // ---- Task 3: consumer filter (selection input) ----
+  // ---- Task 3: consumer filter (the remote filter's hidden set) ----
 
-  it('treats an empty selection as no filter', () => {
+  it('an empty hidden set keeps every copy', () => {
     const projection = projectionOf('frankenstein-live');
-    expect(buildGraphModel(projection, { selectedRemotes: new Set() })).toEqual(
+    expect(buildGraphModel(projection, { hiddenRemotes: new Set() })).toEqual(
       buildGraphModel(projection),
     );
   });
 
   // T3-AC-03 (model level): OR over a copy's consumers — the co-declared
-  // copy is kept when only its borrowing consumer is selected, and the
-  // unselected consumer's edge drops while the remote column stays complete.
-  it('keeps a copy consumed by a selected remote and drops unselected consume edges', () => {
+  // copy is kept when only its borrowing consumer is shown, and the hidden
+  // consumer's edge drops while the remote column stays complete.
+  it('keeps a copy consumed by a shown remote and drops hidden consume edges', () => {
     const projection = projectionOf('co-declared-share');
-    const model = buildGraphModel(projection, { selectedRemotes: new Set(['mfe2']) });
+    const model = buildGraphModel(projection, { hiddenRemotes: new Set(['__NF-HOST__', 'mfe1']) });
 
     expect(remoteNodesOf(model).map((n) => n.id)).toEqual(['__NF-HOST__', 'mfe1', 'mfe2']);
     expect(dependencyNodesOf(model).length).toBe(1);
@@ -809,42 +809,33 @@ describe('buildGraphModel', () => {
     ]);
   });
 
-  // Exclude mode inverts the selection: excluding one remote renders exactly
-  // what including every other remote renders.
-  it('excludes the selected remotes as the complement of including the rest', () => {
+  // Hiding one remote drops its consume edges and the copies only it consumes.
+  it('drops the consume edges of a hidden remote', () => {
     const projection = projectionOf('frankenstein-live');
-    const all = remoteNodesOf(buildGraphModel(projection)).map((n) => n.id);
-    const excluded = buildGraphModel(projection, {
-      selectedRemotes: new Set(['whiteboard']),
-      filterMode: 'exclude',
-    });
-    expect(excluded).toEqual(
-      buildGraphModel(projection, {
-        selectedRemotes: new Set(all.filter((name) => name !== 'whiteboard')),
-      }),
-    );
-    expect(excluded.edges.some((e) => e.sourceId === 'whiteboard')).toBe(false);
-    expect(dependencyNodesOf(excluded).length).toBeLessThan(20);
+    const hidden = buildGraphModel(projection, { hiddenRemotes: new Set(['whiteboard']) });
+
+    expect(remoteNodesOf(hidden).map((n) => n.id)).toContain('whiteboard');
+    expect(hidden.edges.some((e) => e.sourceId === 'whiteboard')).toBe(false);
+    expect(dependencyNodesOf(hidden).length).toBeLessThan(20);
   });
 
-  // Unlike an empty include selection, excluding every remote leaves no consumer.
-  it('renders no dependencies when every remote is excluded', () => {
+  // Unlike an empty hidden set, hiding every remote leaves no consumer.
+  it('renders no dependencies when every remote is hidden', () => {
     const projection = projectionOf('co-declared-share');
     const model = buildGraphModel(projection, {
-      selectedRemotes: new Set(['__NF-HOST__', 'mfe1', 'mfe2']),
-      filterMode: 'exclude',
+      hiddenRemotes: new Set(['__NF-HOST__', 'mfe1', 'mfe2']),
     });
     expect(remoteNodesOf(model).length).toBe(3);
     expect(dependencyNodesOf(model)).toEqual([]);
     expect(model.edges).toEqual([]);
   });
 
-  // T3-AC-02 (model level): chunk attribution ignores the selection — with
-  // only the borrowing consumer (mfe1) selected, the mfe2-sourced copy and
-  // its qualified chunk stub stay although the emitter is unselected.
-  it('keeps clean-skip chunk evidence when only the borrowing consumer is selected', () => {
+  // T3-AC-02 (model level): chunk attribution ignores the filter — with
+  // only the borrowing consumer (mfe1) shown, the mfe2-sourced copy and
+  // its qualified chunk stub stay although the emitter is hidden.
+  it('keeps clean-skip chunk evidence when only the borrowing consumer is shown', () => {
     const projection = projectionOf('clean-skip');
-    const model = buildGraphModel(projection, { selectedRemotes: new Set(['mfe1']) });
+    const model = buildGraphModel(projection, { hiddenRemotes: new Set(['__NF-HOST__', 'mfe2']) });
 
     expect(clusterLabelsOf(model, 'dependencies')).toEqual([['mfe2', 1]]);
     expect(clusterLabelsOf(model, 'chunks')).toEqual([['mfe2 · browser-shared', 1]]);
@@ -856,10 +847,10 @@ describe('buildGraphModel', () => {
     expect(remoteNodesOf(model).map((n) => n.id)).toEqual(['__NF-HOST__', 'mfe1', 'mfe2']);
   });
 
-  // T3-AC-03 (model level): multi-select is OR — two selected remotes keep
+  // T3-AC-03 (model level): OR over shown remotes — two shown remotes keep
   // the union of their copies; cluster hues stay the app-wide identity
   // slots in every filter state.
-  it('keeps the union of copies under a multi-remote selection', () => {
+  it('keeps the union of copies of every shown remote', () => {
     const projection = projectionOf('frankenstein-live');
     const colors = new Map([
       ['mermaid', 1],
@@ -867,7 +858,7 @@ describe('buildGraphModel', () => {
     ]);
     const model = buildGraphModel(projection, {
       participantColors: colors,
-      selectedRemotes: new Set(['mermaid', 'whiteboard']),
+      hiddenRemotes: new Set(['__NF-HOST__']),
     });
 
     expect(clusterLabelsOf(model, 'dependencies')).toEqual([
@@ -889,10 +880,10 @@ describe('buildGraphModel', () => {
     expect(byLabel.get('whiteboard')).toBe(2);
   });
 
-  // Capture honesty is selection-independent: a ghost-consumer relation is
+  // Capture honesty is filter-independent: a ghost-consumer relation is
   // reported in every filter state, while a relation removed by the filter
   // is merely filtered — never "dropped".
-  it('keeps droppedRelationIds selection-independent', () => {
+  it('keeps droppedRelationIds filter-independent', () => {
     const ghost = relationOf('ghost', 'copy-1', ['own-selected']);
     const projection = syntheticProjection({
       remotes: [remoteOf('host', true), remoteOf('other')],
@@ -907,7 +898,7 @@ describe('buildGraphModel', () => {
       ],
     });
 
-    const filtered = buildGraphModel(projection, { selectedRemotes: new Set(['host']) });
+    const filtered = buildGraphModel(projection, { hiddenRemotes: new Set(['other']) });
     expect(filtered.droppedRelationIds).toEqual([ghost.id]);
     // `other`'s relation is filtered: no edge, no copy-2 node, no report.
     expect(filtered.edges.map((e) => e.sourceId)).toEqual(['host']);

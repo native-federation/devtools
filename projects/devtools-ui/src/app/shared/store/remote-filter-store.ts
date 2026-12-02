@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, linkedSignal } from '@angular/core';
+import { Injectable, inject, linkedSignal } from '@angular/core';
 
 import { FederationStore } from './federation-store';
 
@@ -26,9 +26,6 @@ export class RemoteFilterStore {
       return new Set([...kept].filter((name) => listed.has(name)));
     },
   });
-
-  readonly hiddenCount = computed(() => this.hidden().size);
-  readonly isFiltering = computed(() => this.hidden().size > 0);
 
   toggle(name: string): void {
     const next = new Set(this.hidden());

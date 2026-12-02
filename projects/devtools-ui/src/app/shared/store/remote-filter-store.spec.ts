@@ -48,7 +48,6 @@ describe('RemoteFilterStore', () => {
     const { filter } = await setup('clean-skip');
 
     expect(filter.hidden().size).toBe(0);
-    expect(filter.isFiltering()).toBe(false);
   });
 
   it('toggles, shows only some, and shows all', async () => {
@@ -56,7 +55,7 @@ describe('RemoteFilterStore', () => {
 
     filter.toggle('mfe1');
     expect([...filter.hidden()]).toEqual(['mfe1']);
-    expect(filter.hiddenCount()).toBe(1);
+    expect(filter.hidden().size).toBe(1);
     filter.toggle('mfe1');
     expect(filter.hidden().size).toBe(0);
 
@@ -64,7 +63,7 @@ describe('RemoteFilterStore', () => {
     expect([...filter.hidden()]).toEqual(['__NF-HOST__', 'mfe1']);
 
     filter.showAll();
-    expect(filter.isFiltering()).toBe(false);
+    expect(filter.hidden().size).toBe(0);
   });
 
   it('keeps surviving names on Refresh, drops vanished ones, shows new ones', async () => {

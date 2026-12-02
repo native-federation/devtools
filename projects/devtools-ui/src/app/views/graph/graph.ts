@@ -109,8 +109,7 @@ export class GraphView {
       ? null
       : buildGraphModel(model.resolutionProjection, {
           participantColors: this.participantColors(),
-          selectedRemotes: this.remoteFilter.hidden(),
-          filterMode: 'exclude',
+          hiddenRemotes: this.remoteFilter.hidden(),
           groupBy: this.groupBy(),
           selectedDependencies: this.selectedDependencies(),
           expandedBuildKey: this.expandedBuildKey(),
