@@ -149,6 +149,60 @@ describe('coverage does not depend on room in the error list', () => {
   });
 });
 
+describe('string-budget cuts read as partial', () => {
+  // 40 remotes × (30 exposes × a 4096-char file + a ~4000-char scopeUrl) ≈ 4.8 Mi chars, past the
+  // 4 Mi probe budget of `remotes`: remote-0033 is cut mid-exposes, every later remote loses all of
+  // its long strings, scopeUrl included, so its registration is dropped. The ~190 budget errors
+  // overflow the 128-slot error list, so attribution must come from the issue count, not the list.
+  const file = `${'f'.repeat(4093)}.js`;
+  function budgetEstate(): Record<string, unknown> {
+    const estate = buildLargeEstate({ remotes: 40 });
+    const remotes = estate['remotes'] as Record<string, Record<string, unknown>>;
+    for (const name of names(40)) {
+      remotes[name]['scopeUrl'] = `https://${name}.example/${'p'.repeat(4000)}/`;
+      remotes[name]['exposes'] = Array.from({ length: 30 }, (_, index) => ({
+        file,
+        moduleName: `./M${index}`,
+      }));
+    }
+    return estate;
+  }
+
+  it('lists every remote and marks every cut remote partial, beyond the error cap', () => {
+    const snapshot = captureGlobal(budgetEstate());
+    const cut = names(40).slice(33);
+
+    expect(snapshot.errors).toHaveLength(128);
+    expect(snapshot.errors.map((error) => error.code)).toContain('string-budget-limit');
+    expect(snapshot.runtime?.remoteNames).toEqual(names(40));
+    expect(snapshot.runtime?.coverage?.remotes).toEqual({ partial: cut });
+    // The cut remotes lost their scopeUrl, so only coverage still accounts for them.
+    expect(Object.keys(snapshot.runtime?.remotes ?? {})).toEqual(names(33));
+  });
+
+  it('leaves shared-chunks in the same run untouched', () => {
+    const snapshot = captureGlobal(budgetEstate());
+
+    expect(snapshot.runtime?.coverage?.['shared-chunks']).toBeUndefined();
+    expect(Object.keys(snapshot.runtime?.sharedChunks ?? {})).toEqual(names(40));
+  });
+
+  // The budget is probe-only (see safe.ts): web storage cannot reach it, because a repository past
+  // 4 Mi chars of values is past the 4 MiB storage text cap too. That path refuses the repository
+  // outright instead of presenting a cut as complete.
+  it('is unreachable through web storage, which refuses the item instead', () => {
+    const registry = budgetEstate();
+    const storage = captureLocalStorage(
+      Object.fromEntries(
+        Object.entries(registry).map(([key, value]) => [key, JSON.stringify(value)]),
+      ),
+    );
+
+    expect(storage.errors.map((error) => error.code)).toContain('storage-text-limit');
+    expect(storage.runtime).toBeNull();
+  });
+});
+
 describe('hostile keys and hostile probe results', () => {
   it('reports unsafe remote keys without affecting the others', () => {
     const remotes: Record<string, unknown> = {

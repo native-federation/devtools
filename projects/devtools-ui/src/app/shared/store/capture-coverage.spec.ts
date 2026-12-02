@@ -69,6 +69,19 @@ describe('deriveCaptureCoverage', () => {
     expect(coverage.unlistedRemotes).toBe(1);
   });
 
+  // The collector's string-budget case: a cut scopeUrl drops the registration, but the remote is
+  // in coverage.remotes.partial, so it reads as a loss, not as a missing registration.
+  it('marks a remote incomplete when the cut also dropped its registration', () => {
+    const coverage = deriveCaptureCoverage(
+      runtimeWith({
+        remoteNames: ['__NF-HOST__', 'cut', 'mfe1', 'mfe2'],
+        coverage: { remotes: { partial: ['cut'] } },
+      }),
+    );
+
+    expect(coverage.byRemote.get('cut')).toBe('incomplete');
+  });
+
   // `in` would find Object.prototype.toString on the remotes record.
   it('marks a name that only exists on the prototype chain unregistered', () => {
     const coverage = deriveCaptureCoverage(
