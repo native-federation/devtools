@@ -155,6 +155,42 @@ describe('App', () => {
     expect(el.querySelectorAll('.strip-entry')).toHaveLength(0);
   });
 
+  // The panel reads the orchestrator registry up to v4; a newer orchestrator's
+  // registry may be misread, so the views are replaced by a notice. pool-showcase
+  // carries a descriptor (4.8.0), so only the version is changed here.
+  it('blocks the views when the orchestrator is newer than v4', async () => {
+    const snapshot = structuredClone(FIXTURES['pool-showcase']);
+    snapshot.runtimeSource!.orchestratorVersion = '5.0.0';
+    TestBed.overrideProvider(SNAPSHOT_PROVIDER, {
+      useValue: { captureSnapshot: () => Promise.resolve(snapshot) },
+    });
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/packages');
+    await settle(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('.unsupported-orchestrator')?.textContent).toContain(
+      'Orchestrator 5.0.0 is too new for this devtools',
+    );
+    expect(el.querySelectorAll('.shell-nav a')).toHaveLength(0);
+    expect(el.querySelector('nf-remote-filter')).toBeNull();
+    expect(el.querySelector('router-outlet')).toBeNull();
+    expect(el.querySelector<HTMLButtonElement>('.shell-refresh')).not.toBeNull();
+    expect(el.querySelector<HTMLButtonElement>('.shell-export')!.disabled).toBe(false);
+  });
+
+  it('keeps the views for a v4 orchestrator', async () => {
+    TestBed.overrideProvider(SNAPSHOT_PROVIDER, {
+      useValue: new SequenceSnapshotProvider(['pool-showcase']),
+    });
+    const fixture = TestBed.createComponent(App);
+    await settle(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('.unsupported-orchestrator')).toBeNull();
+    expect(el.querySelectorAll('.shell-nav a').length).toBeGreaterThan(0);
+  });
+
   // share-pools T6-AC-04/06: the Pools tab appears only for a
   // capture carrying pool tags (a pool or an orphan tag).
   it('shows the Pools tab only when the capture carries pool tags', async () => {

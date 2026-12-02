@@ -1,0 +1,33 @@
+import type { RuntimeSourceV1 } from 'devtools-bridge';
+
+import { unsupportedOrchestratorVersion } from './supported-orchestrator';
+
+function source(orchestratorVersion: string | null): RuntimeSourceV1 {
+  return {
+    storage: 'globalThis',
+    namespace: '__NATIVE_FEDERATION__',
+    discovery: orchestratorVersion === null ? 'default' : 'descriptor',
+    orchestratorVersion,
+    otherNamespaces: [],
+  };
+}
+
+describe('unsupportedOrchestratorVersion', () => {
+  // No descriptor (orchestrator < 4.7) or a snapshot from an older collector:
+  // nothing claims a newer orchestrator, so the panel stays open.
+  it('accepts a missing version', () => {
+    expect(unsupportedOrchestratorVersion(undefined)).toBeNull();
+    expect(unsupportedOrchestratorVersion(null)).toBeNull();
+    expect(unsupportedOrchestratorVersion(source(null))).toBeNull();
+  });
+
+  it.each(['4.7.0', '4.10.0', '4.11.0-next.2', '3.0.0', 'v4', '4'])('accepts %s', (version) => {
+    expect(unsupportedOrchestratorVersion(source(version))).toBeNull();
+  });
+
+  // Supported means "up to v4": a newer major, or a token without a readable
+  // major, is too new for this devtools.
+  it.each(['5.0.0', '5.0.0-next.0', 'v5', '10.1.0', '40.0.0', 'next'])('rejects %s', (version) => {
+    expect(unsupportedOrchestratorVersion(source(version))).toBe(version);
+  });
+});

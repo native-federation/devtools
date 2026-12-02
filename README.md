@@ -120,6 +120,11 @@ checked against the cause it stored.
 > this registry and are **not supported** — on such pages the panel shows
 > *No Native Federation detected*.
 >
+> Orchestrators **newer than v4** are not supported either: when the
+> orchestrator reports a version above 4.x (since 4.7, via
+> `window.__NF_ORCHESTRATOR__`), the panel shows *too new for this devtools*
+> instead of its views.
+>
 > The registry is found under the default storage options, a custom
 > `storageNamespace`, and `localStorage` / `sessionStorage` storage. Since
 > orchestrator 4.7 the panel follows the storage descriptor the orchestrator
