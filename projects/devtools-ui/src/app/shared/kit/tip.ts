@@ -12,16 +12,19 @@ export interface Tip {
   head: string | null;
   lines: { label: string | null; text: string }[];
   list: boolean;
+  scrollable: boolean;
   above: boolean;
-  x: number;
+  left: number | null;
+  right: number | null;
   y: number;
 }
 
 /**
  * Delegated tooltips for every `[data-tip]` under the host: `\n` separates lines, `label: text`
  * lines get their label set off, `data-tip-head` turns the first line into a heading and
- * `data-tip-list` splits on `, ` into a scrollable list and `data-tip-cursor` places it at the pointer (for
- * targets whose box says little, like a graph edge). Render them with `<nf-tip />` inside the host.
+ * `data-tip-list` splits on `, ` into a list (scrollable when long) and `data-tip-cursor` places it
+ * at the pointer (for targets whose box says little, like a graph edge). Render them with
+ * `<nf-tip />` inside the host.
  */
 @Directive({
   selector: '[nfTips]',
@@ -64,15 +67,23 @@ export class TipHost {
         : target.getBoundingClientRect();
     const room = list ? 260 : 160;
     const above = rect.bottom + room > window.innerHeight && rect.top > room;
-    // No gap under a list: the pointer must reach it without crossing anything that hides it.
-    const gap = list ? 0 : 6;
+    // Predicted from the text rather than measured; the thresholds match tip.css .nf-tip-scroll.
+    const longest = Math.max(head?.length ?? 0, ...lines.map((line) => line.text.length));
+    const scrollable = list && (lines.length > 12 || longest > 80);
+    // Only a scrollable tip takes the pointer, so only it opens flush: the pointer must reach it
+    // without crossing anything that hides it, while other tips leave stacked targets clickable.
+    const gap = scrollable ? 0 : 6;
+    // tip.css max-width; a tip that would overflow on the right is anchored to its target's right edge.
+    const maxWidth = list ? 560 : 360;
+    const anchorRight = rect.left + maxWidth > window.innerWidth - 8;
     this.tip.set({
       head,
       lines: list ? lines.map((line) => ({ label: null, text: line.text })) : lines,
       list,
+      scrollable,
       above,
-      // Keep the widest tip (see tip.css max-width) inside the viewport.
-      x: Math.max(8, Math.min(rect.left, window.innerWidth - (list ? 568 : 368))),
+      left: anchorRight ? null : Math.max(8, rect.left),
+      right: anchorRight ? Math.max(8, window.innerWidth - rect.right) : null,
       y: above ? rect.top - gap : rect.bottom + gap,
     });
   }
@@ -105,7 +116,10 @@ function tipLine(line: string): { label: string | null; text: string } {
         role="tooltip"
         [class.nf-tip-above]="t.above"
         [class.nf-tip-list]="t.list"
-        [style.left.px]="t.x"
+        [class.nf-tip-scroll]="t.scrollable"
+        [attr.tabindex]="t.scrollable ? -1 : null"
+        [style.left.px]="t.left"
+        [style.right.px]="t.right"
         [style.top.px]="t.y"
       >
         @if (t.head) {

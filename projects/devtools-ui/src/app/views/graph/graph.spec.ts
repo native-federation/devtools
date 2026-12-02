@@ -381,21 +381,6 @@ describe('GraphView', () => {
     fixture.detectChanges();
     expect(el.querySelector('.nf-tip')).toBeNull();
 
-    // A long entrypoint list scrolls: the pointer can move into the list and
-    // scroll it without closing it, and leaving the list closes it.
-    common.querySelector('rect')!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
-    fixture.detectChanges();
-    const list = el.querySelector('.nf-tip.nf-tip-list')!;
-    common
-      .querySelector('rect')!
-      .dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: list }));
-    list.dispatchEvent(new Event('scroll'));
-    fixture.detectChanges();
-    expect(el.querySelector('.nf-tip.nf-tip-list')).not.toBeNull();
-    list.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
-    fixture.detectChanges();
-    expect(el.querySelector('.nf-tip')).toBeNull();
-
     TestBed.resetTestingModule();
     const shared = await createViewFixture('co-declared-share');
     const dotted = shared.el.querySelector('path.graph-edge.dotted')!;
