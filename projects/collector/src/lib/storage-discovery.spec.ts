@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { PASSIVE_PROBE_SOURCE } from './passive-probe';
-import { NO_ORCHESTRATOR_HOOK_REASON } from '../../../devtools-bridge/src/lib/snapshot-v1';
+import { NO_ORCHESTRATOR_HOOK_REASON, UNREADABLE_ORCHESTRATOR_HOOK_REASON } from './constants';
 import { mapProbeResult } from './snapshot-mapper';
 import { evaluateProbe, makeBarePage } from '../testing/fixture-pages';
 
@@ -44,6 +44,17 @@ function capture(globals: Record<string, unknown>) {
 }
 
 // The registry is still on the page; without a hook none of it may be read.
+// The hook exists but names no readable entry: nothing is read, and the panel keeps its
+// views with this warning instead of claiming the page has no hook.
+function expectUnreadableHook(snapshot: ReturnType<typeof capture>['snapshot']) {
+  expect(snapshot.channels.nativeFederationGlobals).toEqual({
+    state: 'not-recognized',
+    reason: UNREADABLE_ORCHESTRATOR_HOOK_REASON,
+  });
+  expect(snapshot.runtime).toBeNull();
+  expect(snapshot.runtimeSource).toBeUndefined();
+}
+
 function expectDisabled(snapshot: ReturnType<typeof capture>['snapshot']) {
   expect(snapshot.channels.nativeFederationGlobals).toEqual({
     state: 'unavailable',
@@ -171,10 +182,21 @@ describe('descriptor discovery (passive probe + mapper)', () => {
     expect(raw['globals'].nativeFederation).toEqual({ source: null });
     expectDisabled(snapshot);
   });
+
+  // The orchestrator publishes the hook before it registers a namespace; a capture in
+  // that window must not tell the user the hook is missing.
+  it('reports a hook without storage entries as unreadable, not absent', () => {
+    const { snapshot } = capture({
+      __NF_ORCHESTRATOR__: orchestrator({}),
+      __NATIVE_FEDERATION__: namespaceState(),
+    });
+
+    expectUnreadableHook(snapshot);
+  });
 });
 
 describe('hostile descriptors are contained', () => {
-  it('skips an accessor-backed descriptor and reads nothing', () => {
+  it('skips an accessor-backed descriptor and reads nothing, without claiming it is absent', () => {
     let getterCalls = 0;
     const sandbox = makeBarePage({ __NATIVE_FEDERATION__: namespaceState() }, { hook: false });
     Object.defineProperty(sandbox, '__NF_ORCHESTRATOR__', {
@@ -189,16 +211,16 @@ describe('hostile descriptors are contained', () => {
     const snapshot = mapProbeResult(raw, null, { capturedAt: CAPTURED_AT });
 
     expect(getterCalls).toBe(0);
-    expectDisabled(snapshot);
+    expectUnreadableHook(snapshot);
   });
 
-  it('treats a non-object storage map as no descriptor', () => {
+  it('treats a non-object storage map as an unreadable hook', () => {
     const { snapshot } = capture({
       __NF_ORCHESTRATOR__: { storage: 'nope' },
       __NATIVE_FEDERATION__: namespaceState(),
     });
 
-    expectDisabled(snapshot);
+    expectUnreadableHook(snapshot);
   });
 
   it('contains a throwing proxy descriptor', () => {
@@ -220,7 +242,7 @@ describe('hostile descriptors are contained', () => {
       code: 'property-unavailable',
       detail: { path: '__NF_ORCHESTRATOR__.storage' },
     });
-    expectDisabled(snapshot);
+    expectUnreadableHook(snapshot);
     expect(JSON.parse(JSON.stringify(raw))).toEqual(raw);
   });
 
@@ -249,5 +271,6 @@ describe('hostile descriptors are contained', () => {
 
     expect(raw['globals'].orchestrator.entries).toEqual([]);
     expect(raw['globals'].nativeFederation.source).toBeNull();
+    expectUnreadableHook(mapProbeResult(raw, null, { capturedAt: CAPTURED_AT }));
   });
 });

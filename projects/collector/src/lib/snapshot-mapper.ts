@@ -37,8 +37,13 @@ import type {
   SnapshotGenerationV1,
   SnapshotV1,
 } from 'devtools-bridge';
-import { NO_ORCHESTRATOR_HOOK_REASON } from '../../../devtools-bridge/src/lib/snapshot-v1';
-import { COLLECTOR_VERSION, DEFAULT_LIMITS, type CollectorLimits } from './constants';
+import {
+  COLLECTOR_VERSION,
+  DEFAULT_LIMITS,
+  NO_ORCHESTRATOR_HOOK_REASON,
+  UNREADABLE_ORCHESTRATOR_HOOK_REASON,
+  type CollectorLimits,
+} from './constants';
 import { appendError, projectCollectionError, type CollectionError } from './errors';
 import {
   createContext,
@@ -301,8 +306,12 @@ function mapRuntime(
   const summary = dataValue(globals, 'nativeFederation');
   const source = readProbeSource(summary);
   if (source === null) {
+    // A hook that is there but unreadable (accessor, no entry yet) must not read as "no hook".
+    const hooked = dataValue(dataValue(globals, 'orchestrator'), 'present') === true;
     return {
-      nfChannel: { state: 'unavailable', reason: NO_ORCHESTRATOR_HOOK_REASON },
+      nfChannel: hooked
+        ? { state: 'not-recognized', reason: UNREADABLE_ORCHESTRATOR_HOOK_REASON }
+        : { state: 'unavailable', reason: NO_ORCHESTRATOR_HOOK_REASON },
       runtime: null,
     };
   }

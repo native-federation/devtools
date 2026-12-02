@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { PASSIVE_PROBE_SOURCE } from './passive-probe';
-import { NO_ORCHESTRATOR_HOOK_REASON } from '../../../devtools-bridge/src/lib/snapshot-v1';
+import { NO_ORCHESTRATOR_HOOK_REASON } from './constants';
 import { mapProbeResult, storageProbeIndicated } from './snapshot-mapper';
 import { STORAGE_PROBE_SOURCE } from './storage-probe';
 import { evaluateProbe, makeBarePage, makeCounters, makeStorage } from '../testing/fixture-pages';

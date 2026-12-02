@@ -16,8 +16,11 @@ DONE
   `storage-probe/3`, `nf-devtools-collector/7`.
 - **Snapshot:** `RuntimeSourceV1.discovery` is gone (always the descriptor).
   A hookless page gets `nativeFederationGlobals` unavailable with
-  `NO_ORCHESTRATOR_HOOK_REASON` (in `snapshot-v1.ts`, shared by collector and
-  UI) and no `runtimeSource`.
+  `NO_ORCHESTRATOR_HOOK_REASON` (collector `constants.ts`, re-exported by
+  devtools-bridge) and no `runtimeSource`. A hook that is present but lists no
+  readable entry (accessor, empty `storage` during init) is `not-recognized`
+  with its own reason, so the panel keeps its views instead of claiming the
+  hook is missing.
 - **UI:** `panelBlock` decides disabled (that reason) or too new (the PR #17
   check). Disabled hides the tabs, remote filter and status strip; Refresh,
   Export JSON and the capture identity stay. Other unreadable registries

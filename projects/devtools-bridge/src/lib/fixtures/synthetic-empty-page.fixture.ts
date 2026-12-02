@@ -3,7 +3,7 @@
 // found zero import maps (an observation, not missing evidence); the
 // orchestrator hook and the shim are absent, so the panel is disabled.
 
-import { NO_ORCHESTRATOR_HOOK_REASON, SnapshotV1 } from '../snapshot-v1';
+import { SnapshotV1 } from '../snapshot-v1';
 
 export const syntheticEmptyPageFixture = {
   schemaVersion: 1,
@@ -16,7 +16,7 @@ export const syntheticEmptyPageFixture = {
   channels: {
     nativeFederationGlobals: {
       state: 'unavailable',
-      reason: NO_ORCHESTRATOR_HOOK_REASON,
+      reason: 'window.__NF_ORCHESTRATOR__ is not defined (published by orchestrator 4.7+)',
     },
     domImportMaps: { state: 'available' },
     importShim: { state: 'unavailable', reason: 'window.importShim is not present' },

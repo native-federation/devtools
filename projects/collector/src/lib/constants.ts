@@ -21,3 +21,10 @@ export type CollectorLimits = typeof DEFAULT_LIMITS;
 
 /** Version stamp the mapper writes into `SnapshotV1.capture.collectorVersion`. */
 export const COLLECTOR_VERSION = 'nf-devtools-collector/7';
+
+// The panel disables itself on exactly this reason (devtools-ui panel-block.ts).
+export const NO_ORCHESTRATOR_HOOK_REASON =
+  'window.__NF_ORCHESTRATOR__ is not defined (published by orchestrator 4.7+)';
+
+export const UNREADABLE_ORCHESTRATOR_HOOK_REASON =
+  'window.__NF_ORCHESTRATOR__ lists no readable storage entry';
