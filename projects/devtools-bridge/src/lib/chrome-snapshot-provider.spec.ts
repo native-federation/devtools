@@ -5,17 +5,18 @@ import { ChromeSnapshotProvider } from './chrome-snapshot-provider';
 // Raw probe results as they come back over the DevTools eval boundary —
 // minimal but schema-valid shapes (see the collector's passive probe).
 const rawProbe = (importShim: Record<string, unknown>) => ({
-  schemaVersion: 'passive-probe/6',
+  schemaVersion: 'passive-probe/7',
   page: { origin: 'https://lab.example', path: '/app', readyState: 'complete' },
   globals: {
-    nativeFederation: { present: false },
+    // No __NF_ORCHESTRATOR__ hook: the probe reads no registry.
+    nativeFederation: { source: null },
     importShim,
   },
   importMaps: [],
   errors: [],
 });
 
-// A passive-probe/6 result carrying the runtime source the storage gate reads.
+// A passive-probe/7 result carrying the runtime source the storage gate reads.
 const rawSourcedProbe = (
   source: Record<string, unknown>,
   nativeFederation: Record<string, unknown> = { present: false },
@@ -28,8 +29,8 @@ const rawSourcedProbe = (
 };
 
 const RAW_STORAGE = {
-  schemaVersion: 'storage-probe/2',
-  source: { type: 'localStorage', namespace: '__NATIVE_FEDERATION__', discovery: 'descriptor' },
+  schemaVersion: 'storage-probe/3',
+  source: { type: 'localStorage', namespace: '__NATIVE_FEDERATION__' },
   storages: {
     localStorage: {
       available: true,
@@ -205,11 +206,11 @@ describe('ChromeSnapshotProvider', () => {
     expect(snapshot.runtimeSource?.storage).toBe('localStorage');
   });
 
-  it('skips the storage probe when the default global is present', async () => {
+  it('skips the storage probe for a globalThis descriptor', async () => {
     const evalMock = installChrome((_expression, callback) => {
       callback(
         rawSourcedProbe(
-          { type: 'globalThis', namespace: '__NATIVE_FEDERATION__', discovery: 'default' },
+          { type: 'globalThis', namespace: '__NATIVE_FEDERATION__' },
           { present: true, descriptor: 'data', valueType: 'object', repositories: {} },
         ),
       );
@@ -220,16 +221,23 @@ describe('ChromeSnapshotProvider', () => {
     expect(evalMock).toHaveBeenCalledTimes(1);
   });
 
-  it('runs the storage probe for a descriptor-less page without the default global', async () => {
+  // Orchestrators < 4.7: no descriptor, so no storage probe and no runtime source.
+  it('skips the storage probe without a descriptor', async () => {
+    const evalMock = installChrome((_expression, callback) => {
+      callback(rawProbe({ present: false }));
+    });
+
+    const snapshot = await new ChromeSnapshotProvider().captureSnapshot();
+
+    expect(evalMock).toHaveBeenCalledTimes(1);
+    expect(snapshot.channels.nativeFederationGlobals.state).toBe('unavailable');
+    expect(snapshot.runtimeSource).toBeUndefined();
+  });
+
+  it('reports a failed storage probe eval', async () => {
     const evalMock = installChrome((expression, callback) => {
       callback(
-        expression === PASSIVE_PROBE_SOURCE
-          ? rawSourcedProbe({
-              type: 'globalThis',
-              namespace: '__NATIVE_FEDERATION__',
-              discovery: 'default',
-            })
-          : undefined,
+        expression === PASSIVE_PROBE_SOURCE ? rawSourcedProbe(RAW_STORAGE.source) : undefined,
         expression === PASSIVE_PROBE_SOURCE ? undefined : { isException: true },
       );
     });

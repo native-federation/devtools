@@ -1,10 +1,12 @@
 import { NgComponentOutlet } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { environment } from '../environments/environment';
 import { SnapshotExportService } from './shared/snapshot-export.service';
-import { FederationStore } from './shared/store/federation-store';
+import { PanelBlockNotice } from './shared/honest-state/panel-block-notice';
+import { PanelBlock, panelBlock } from './shared/panel-block';
+import { FederationStore, SnapshotState } from './shared/store/federation-store';
 import { hasPoolTags } from './views/pools/pools-view-model';
 import { CaptureStatusStrip } from './shell/capture-status-strip';
 import { RemoteFilter } from './shell/remote-filter';
@@ -18,6 +20,7 @@ import { RemoteFilter } from './shell/remote-filter';
     CaptureStatusStrip,
     RemoteFilter,
     NgComponentOutlet,
+    PanelBlockNotice,
   ],
   templateUrl: './app.html',
   styleUrl: './app.css',
@@ -30,6 +33,13 @@ export class App {
   protected readonly shellExtras = environment.shellExtras;
 
   protected readonly capturing = computed(() => this.store.state().status === 'capturing');
+
+  // Held through a refresh or a failed capture, so a blocked panel never flashes its views.
+  protected readonly block = linkedSignal<SnapshotState, PanelBlock | null>({
+    source: this.store.state,
+    computation: (state, previous) =>
+      state.status === 'captured' ? panelBlock(state.snapshot) : (previous?.value ?? null),
+  });
 
   protected readonly hasPools = computed(() => {
     const model = this.store.model();

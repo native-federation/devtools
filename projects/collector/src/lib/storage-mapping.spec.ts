@@ -1,12 +1,13 @@
 /**
  * Runtime source matrix, end to end through the real probes and the gate:
  * descriptor × {globalThis, custom namespace, local, session, custom},
- * legacy × {global, local, session, both, none}, and hostile storage
+ * no descriptor (nothing read, whatever the page holds), and hostile storage
  * contents (invalid JSON, oversized item, accessor item, mismatched
  * storage probe result).
  */
 import { describe, expect, it } from 'vitest';
 import { PASSIVE_PROBE_SOURCE } from './passive-probe';
+import { NO_ORCHESTRATOR_HOOK_REASON } from './constants';
 import { mapProbeResult, storageProbeIndicated } from './snapshot-mapper';
 import { STORAGE_PROBE_SOURCE } from './storage-probe';
 import { evaluateProbe, makeBarePage, makeCounters, makeStorage } from '../testing/fixture-pages';
@@ -29,19 +30,23 @@ function descriptor(namespace: string, type: string): Record<string, unknown> {
   return { storage: { [namespace]: { version: '4.7.0', type, namespace, keys: [] } } };
 }
 
+// Pages without a hook unless the test passes `__NF_ORCHESTRATOR__` itself.
 function capture(globals: Record<string, unknown>) {
   const counters = makeCounters();
-  const page = makeBarePage({
-    localStorage: makeStorage(counters, 'l', (globals['local'] as Record<string, string>) ?? {}),
-    sessionStorage: makeStorage(
-      counters,
-      's',
-      (globals['session'] as Record<string, string>) ?? {},
-    ),
-    ...Object.fromEntries(
-      Object.entries(globals).filter(([key]) => key !== 'local' && key !== 'session'),
-    ),
-  });
+  const page = makeBarePage(
+    {
+      localStorage: makeStorage(counters, 'l', (globals['local'] as Record<string, string>) ?? {}),
+      sessionStorage: makeStorage(
+        counters,
+        's',
+        (globals['session'] as Record<string, string>) ?? {},
+      ),
+      ...Object.fromEntries(
+        Object.entries(globals).filter(([key]) => key !== 'local' && key !== 'session'),
+      ),
+    },
+    { hook: false },
+  );
   const rawProbe = evaluateProbe(PASSIVE_PROBE_SOURCE, page);
   const indicated = storageProbeIndicated(rawProbe);
   const rawStorage = indicated ? evaluateProbe(STORAGE_PROBE_SOURCE, page) : null;
@@ -95,7 +100,6 @@ describe('descriptor path', () => {
     expect(snapshot.runtimeSource).toEqual({
       storage: type,
       namespace: '__MY_NF__',
-      discovery: 'descriptor',
       orchestratorVersion: '4.7.0',
       otherNamespaces: [],
     });
@@ -193,58 +197,27 @@ describe('descriptor path', () => {
   });
 });
 
-describe('legacy default path (no descriptor)', () => {
-  it('keeps reading the global without running the storage probe', () => {
-    const { indicated, snapshot } = capture({
-      __NATIVE_FEDERATION__: { remotes: remotes('https://global.example/') },
-      local: webItems('__NATIVE_FEDERATION__', 'https://web.example/'),
-    });
+describe('no descriptor (orchestrator < 4.7)', () => {
+  // Neither the default global nor web storage is a fallback anymore: the
+  // storage probe never runs and the panel shows itself disabled.
+  it.each([
+    [
+      'the default global',
+      { __NATIVE_FEDERATION__: { remotes: remotes('https://global.example/') } },
+    ],
+    ['localStorage', { local: webItems('__NATIVE_FEDERATION__', 'https://web.example/') }],
+    ['sessionStorage', { session: webItems('__NATIVE_FEDERATION__', 'https://web.example/') }],
+  ])('reads nothing from %s', (_, globals) => {
+    const { indicated, snapshot } = capture(globals);
 
     expect(indicated).toBe(false);
-    expect(snapshot.runtime?.remotes['host'].scopeUrl).toBe('https://global.example/');
-    expect(snapshot.runtimeSource?.storage).toBe('globalThis');
-  });
-
-  it.each([
-    ['local', 'localStorage'],
-    ['session', 'sessionStorage'],
-  ] as const)('falls back to %sStorage', (holder, storage) => {
-    const { indicated, snapshot } = capture({
-      [holder]: webItems('__NATIVE_FEDERATION__', 'https://web.example/'),
-    });
-
-    expect(indicated).toBe(true);
-    expect(snapshot.runtime?.remotes['host'].scopeUrl).toBe('https://web.example/');
-    expect(snapshot.runtimeSource).toEqual({
-      storage,
-      namespace: '__NATIVE_FEDERATION__',
-      discovery: 'default',
-      orchestratorVersion: null,
-      otherNamespaces: [],
-    });
-    expect(snapshot.errors).toEqual([]);
-  });
-
-  it('prefers localStorage when both hold state, and says so', () => {
-    const { snapshot } = capture({
-      local: webItems('__NATIVE_FEDERATION__', 'https://local.example/'),
-      session: webItems('__NATIVE_FEDERATION__', 'https://session.example/'),
-    });
-
-    expect(snapshot.runtime?.remotes['host'].scopeUrl).toBe('https://local.example/');
-    expect(snapshot.runtimeSource?.storage).toBe('localStorage');
-    expect(snapshot.errors).toContainEqual({ stage: 'mapper', code: 'storage-ambiguous' });
-  });
-
-  it('stays unavailable when nothing holds state', () => {
-    const { snapshot } = capture({});
-
     expect(snapshot.channels.nativeFederationGlobals).toEqual({
       state: 'unavailable',
-      reason:
-        'window.__NATIVE_FEDERATION__ is not defined; no state in localStorage or sessionStorage',
+      reason: NO_ORCHESTRATOR_HOOK_REASON,
     });
+    expect(snapshot.runtime).toBeNull();
     expect(snapshot.runtimeSource).toBeUndefined();
+    expect(snapshot.errors).toEqual([]);
   });
 });
 

@@ -1,7 +1,7 @@
 // SYNTHETIC fixture — hand-written, not derived from a real capture.
 // UI state: a page without any federation evidence. The DOM scan ran and
 // found zero import maps (an observation, not missing evidence); the
-// global and the shim are absent.
+// orchestrator hook and the shim are absent, so the panel is disabled.
 
 import { SnapshotV1 } from '../snapshot-v1';
 
@@ -16,7 +16,7 @@ export const syntheticEmptyPageFixture = {
   channels: {
     nativeFederationGlobals: {
       state: 'unavailable',
-      reason: 'window.__NATIVE_FEDERATION__ is not defined',
+      reason: 'window.__NF_ORCHESTRATOR__ is not defined (published by orchestrator 4.7+)',
     },
     domImportMaps: { state: 'available' },
     importShim: { state: 'unavailable', reason: 'window.importShim is not present' },

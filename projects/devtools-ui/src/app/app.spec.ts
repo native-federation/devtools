@@ -155,6 +155,73 @@ describe('App', () => {
     expect(el.querySelectorAll('.strip-entry')).toHaveLength(0);
   });
 
+  // The panel reads the orchestrator registry up to v4; a newer orchestrator's
+  // registry may be misread, so the views are replaced by a notice. pool-showcase
+  // carries a descriptor (4.8.0), so only the version is changed here.
+  it('blocks the views when the orchestrator is newer than v4', async () => {
+    const snapshot = structuredClone(FIXTURES['pool-showcase']);
+    snapshot.runtimeSource!.orchestratorVersion = '5.0.0';
+    TestBed.overrideProvider(SNAPSHOT_PROVIDER, {
+      useValue: { captureSnapshot: () => Promise.resolve(snapshot) },
+    });
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/packages');
+    await settle(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('.unsupported-orchestrator')?.textContent).toContain(
+      'Orchestrator 5.0.0 is too new for this devtools',
+    );
+    expect(el.querySelectorAll('.shell-nav a')).toHaveLength(0);
+    expect(el.querySelector('nf-remote-filter')).toBeNull();
+    expect(el.querySelector('router-outlet')).toBeNull();
+    expect(el.querySelector<HTMLButtonElement>('.shell-refresh')).not.toBeNull();
+    expect(el.querySelector<HTMLButtonElement>('.shell-export')!.disabled).toBe(false);
+  });
+
+  // Refresh sets the store to 'capturing' and a failed capture to 'error'; neither
+  // may bring the views back for a page already found unsupported.
+  it('keeps the block while re-capturing and after a failed capture', async () => {
+    const snapshot = structuredClone(FIXTURES['pool-showcase']);
+    snapshot.runtimeSource!.orchestratorVersion = '5.0.0';
+    let rejectSecond!: (error: Error) => void;
+    let calls = 0;
+    TestBed.overrideProvider(SNAPSHOT_PROVIDER, {
+      useValue: {
+        captureSnapshot: () =>
+          calls++ === 0
+            ? Promise.resolve(snapshot)
+            : new Promise<SnapshotV1>((_, reject) => (rejectSecond = reject)),
+      },
+    });
+    const fixture = TestBed.createComponent(App);
+    await settle(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.unsupported-orchestrator')).not.toBeNull();
+
+    el.querySelector<HTMLButtonElement>('.shell-refresh')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.unsupported-orchestrator')).not.toBeNull();
+    expect(el.querySelectorAll('.shell-nav a')).toHaveLength(0);
+
+    rejectSecond(new Error('inspected page went away'));
+    await settle(fixture);
+    expect(el.querySelector('.unsupported-orchestrator')).not.toBeNull();
+    expect(el.querySelectorAll('.shell-nav a')).toHaveLength(0);
+  });
+
+  it('keeps the views for a v4 orchestrator', async () => {
+    TestBed.overrideProvider(SNAPSHOT_PROVIDER, {
+      useValue: new SequenceSnapshotProvider(['pool-showcase']),
+    });
+    const fixture = TestBed.createComponent(App);
+    await settle(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('.unsupported-orchestrator')).toBeNull();
+    expect(el.querySelectorAll('.shell-nav a').length).toBeGreaterThan(0);
+  });
+
   // share-pools T6-AC-04/06: the Pools tab appears only for a
   // capture carrying pool tags (a pool or an orphan tag).
   it('shows the Pools tab only when the capture carries pool tags', async () => {
@@ -230,11 +297,31 @@ describe('App', () => {
 
     expect(provider.calls).toBe(2);
     expect(el.querySelector('.shell-status')?.textContent).toContain('synthetic-fixture.example');
-    // The empty page collapses to the no-federation summary (a normal
-    // state), with no warnings and no per-tab entries.
-    expect(el.querySelector('.strip-none')?.textContent).toContain('no Native Federation detected');
-    expect(el.querySelectorAll('.strip-entry')).toHaveLength(0);
-    expect(el.querySelectorAll('.strip-warning')).toHaveLength(0);
+    // The empty page publishes no orchestrator hook, so the panel is disabled.
+    expect(el.querySelector('.devtools-disabled')).not.toBeNull();
+  });
+
+  // Without the __NF_ORCHESTRATOR__ hook (orchestrator < 4.7, or no Native
+  // Federation) the collector reads no registry; the panel says it is disabled
+  // and keeps only the capture identity and the shell actions.
+  it('disables the panel when the page publishes no orchestrator hook', async () => {
+    TestBed.overrideProvider(SNAPSHOT_PROVIDER, {
+      useValue: new SequenceSnapshotProvider(['synthetic-empty-page']),
+    });
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/packages');
+    await settle(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('.devtools-disabled')?.textContent).toContain('DevTools are disabled');
+    expect(el.querySelector('.devtools-disabled')?.textContent).toContain('__NF_ORCHESTRATOR__');
+    expect(el.querySelectorAll('.shell-nav a')).toHaveLength(0);
+    expect(el.querySelector('nf-remote-filter')).toBeNull();
+    expect(el.querySelector('nf-capture-status-strip')).toBeNull();
+    expect(el.querySelector('router-outlet')).toBeNull();
+    expect(el.querySelector('.shell-status')?.textContent).toContain('synthetic-fixture.example');
+    expect(el.querySelector<HTMLButtonElement>('.shell-refresh')!.disabled).toBe(false);
+    expect(el.querySelector<HTMLButtonElement>('.shell-export')!.disabled).toBe(false);
   });
 
   // Dev environment only: the fixture picker mounts in the status line via

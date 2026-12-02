@@ -13,7 +13,7 @@ export const poolShowcaseFixture: SnapshotV1 = {
     "pageUrl": "http://localhost:4300/",
     "capturedAt": "2026-10-20T08:59:18.396Z",
     "mode": "passive",
-    "collectorVersion": "nf-devtools-collector/6"
+    "collectorVersion": "nf-devtools-collector/7"
   },
   "channels": {
     "nativeFederationGlobals": {
@@ -29,7 +29,6 @@ export const poolShowcaseFixture: SnapshotV1 = {
   "runtimeSource": {
     "storage": "globalThis",
     "namespace": "__NATIVE_FEDERATION__",
-    "discovery": "descriptor",
     "orchestratorVersion": "4.8.0",
     "otherNamespaces": []
   },

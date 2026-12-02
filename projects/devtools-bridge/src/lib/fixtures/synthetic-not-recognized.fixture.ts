@@ -1,7 +1,9 @@
 // SYNTHETIC fixture — hand-written, not derived from a real capture.
 // UI state: a __NATIVE_FEDERATION__ global exists but does not have the
 // four expected repositories, so the channel is 'not-recognized' and no
-// runtime projection is invented. Import-map evidence is unaffected.
+// runtime projection is invented. Import-map evidence is unaffected. The
+// page publishes the __NF_ORCHESTRATOR__ hook (no version), without which
+// nothing would be read at all.
 
 import { SnapshotV1 } from '../snapshot-v1';
 
@@ -20,6 +22,12 @@ export const syntheticNotRecognizedFixture = {
     },
     domImportMaps: { state: 'available' },
     importShim: { state: 'available' },
+  },
+  runtimeSource: {
+    storage: 'globalThis',
+    namespace: '__NATIVE_FEDERATION__',
+    orchestratorVersion: null,
+    otherNamespaces: [],
   },
   runtime: null,
   importMaps: {

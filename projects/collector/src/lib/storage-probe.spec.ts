@@ -1,7 +1,7 @@
 /**
  * STORAGE_PROBE_SOURCE behavior: it reads exactly the four
- * `<namespace>.<key>` items of the storage the descriptor names (or both
- * storages under the default namespace without a descriptor), by
+ * `<namespace>.<key>` items of the storage the descriptor names (nothing
+ * without a descriptor), by
  * descriptor only — no Storage method is ever called, nothing else stored
  * is copied, and page state stays byte-identical.
  */
@@ -27,6 +27,8 @@ function descriptor(namespace: string, type: string): Record<string, unknown> {
   return { storage: { [namespace]: { version: '4.7.0', type, namespace, keys: [] } } };
 }
 
+const LOCAL = descriptor('__NATIVE_FEDERATION__', 'localStorage');
+
 function run(sandbox: Record<string, unknown>): Record<string, any> {
   return evaluateProbe(STORAGE_PROBE_SOURCE, sandbox) as Record<string, any>;
 }
@@ -50,8 +52,8 @@ describe('storage probe (descriptor path)', () => {
 
       const raw = run(sandbox);
 
-      expect(raw['schemaVersion']).toBe('storage-probe/2');
-      expect(raw['source']).toEqual({ type, namespace: '__MY_NF__', discovery: 'descriptor' });
+      expect(raw['schemaVersion']).toBe('storage-probe/3');
+      expect(raw['source']).toEqual({ type, namespace: '__MY_NF__' });
       expect(Object.keys(raw['storages'])).toEqual([type]);
       expect(raw['storages'][type]).toEqual({
         available: true,
@@ -85,27 +87,22 @@ describe('storage probe (descriptor path)', () => {
   });
 });
 
-describe('storage probe (legacy default path)', () => {
-  it('reads both storages under the default namespace', () => {
+describe('storage probe without a descriptor', () => {
+  // Orchestrators < 4.7 publish no descriptor; their web storage is no longer a fallback.
+  it('reads no storage at all', () => {
     const counters = makeCounters();
     const raw = run(
-      makeBarePage({
-        localStorage: makeStorage(counters, 'l', { '__NATIVE_FEDERATION__.remotes': REMOTES }),
-        sessionStorage: makeStorage(counters, 's'),
-      }),
+      makeBarePage(
+        {
+          localStorage: makeStorage(counters, 'l', { '__NATIVE_FEDERATION__.remotes': REMOTES }),
+          sessionStorage: makeStorage(counters, 's'),
+        },
+        { hook: false },
+      ),
     );
 
-    expect(raw['source']).toEqual({
-      type: 'globalThis',
-      namespace: '__NATIVE_FEDERATION__',
-      discovery: 'default',
-    });
-    expect(raw['storages']['localStorage'].items.remotes).toEqual({
-      present: true,
-      descriptor: 'data',
-      text: REMOTES,
-    });
-    expect(raw['storages']['sessionStorage'].items.remotes).toEqual({ present: false });
+    expect(raw['source']).toBeNull();
+    expect(raw['storages']).toEqual({});
     expect(counters.storageOps).toBe(0);
   });
 });
@@ -114,7 +111,7 @@ describe('storage probe containment', () => {
   it('turns a throwing storage getter into an error entry', () => {
     // node:vm ignores accessors defined on the sandbox from outside, so the
     // throwing getter (a sandboxed frame's SecurityError) is installed in-context.
-    const sandbox = vm.createContext(makeBarePage({}));
+    const sandbox = vm.createContext(makeBarePage({ __NF_ORCHESTRATOR__: LOCAL }));
     vm.runInContext(
       'Object.defineProperty(globalThis, "localStorage", { get() { throw new Error("SecurityError"); } })',
       sandbox,
@@ -135,6 +132,7 @@ describe('storage probe containment', () => {
     const counters = makeCounters();
     const raw = run(
       makeBarePage({
+        __NF_ORCHESTRATOR__: LOCAL,
         localStorage: makeStorage(counters, 'l', {
           '__NATIVE_FEDERATION__.remotes': 'x'.repeat(4194305),
         }),
@@ -165,7 +163,7 @@ describe('storage probe containment', () => {
       },
     });
 
-    const raw = run(makeBarePage({ localStorage: storage }));
+    const raw = run(makeBarePage({ __NF_ORCHESTRATOR__: LOCAL, localStorage: storage }));
 
     expect(getterCalls).toBe(0);
     expect(raw['storages']['localStorage'].items.remotes).toEqual({

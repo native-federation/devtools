@@ -26,8 +26,6 @@ export interface StripEntry {
 export interface RuntimeSourceBadge {
   label: string;
   tooltip: string;
-  /** Web storage found without an orchestrator descriptor. */
-  stale: boolean;
 }
 
 export interface GenerationBadgeVm {
@@ -198,16 +196,12 @@ function runtimeSourceBadge(source: RuntimeSourceV1 | null): RuntimeSourceBadge 
   if (isDefault && source.otherNamespaces.length === 0) {
     return null;
   }
-  const stale = source.discovery === 'default' && source.storage !== 'globalThis';
   const where =
     source.storage === 'globalThis'
       ? `window.${source.namespace}`
       : `${source.storage} (${source.namespace}.*)`;
   const parts = [
     `Runtime state read from ${where}`,
-    stale
-      ? 'found without an orchestrator storage descriptor — may be left over from an earlier visit'
-      : null,
     source.otherNamespaces.length > 0
       ? `other namespaces on this page, not captured: ${source.otherNamespaces.join(', ')}`
       : null,
@@ -215,7 +209,6 @@ function runtimeSourceBadge(source: RuntimeSourceV1 | null): RuntimeSourceBadge 
   return {
     label: source.storage === 'globalThis' ? source.namespace : source.storage,
     tooltip: parts.filter((part) => part !== null).join('; '),
-    stale,
   };
 }
 

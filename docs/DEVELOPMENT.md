@@ -187,10 +187,11 @@ each one a single template literal with no page-derived text:
 | --- | --- | --- |
 | `passive-probe.ts` | always | page metadata, the orchestrator storage descriptor (`__NF_ORCHESTRATOR__`), the globalThis registry it points at, DOM import maps; descriptor-level reads only |
 | `shim-map-probe.ts` | `importShim` is a data property | `importShim.getImportMap()`, the one sanctioned page-function call |
-| `storage-probe.ts` | the descriptor names web storage, or a descriptor-less page has no default global | the four `<namespace>.<key>` items from `localStorage` / `sessionStorage`, as named own properties (never `getItem`) |
+| `storage-probe.ts` | the descriptor names web storage | the four `<namespace>.<key>` items from `localStorage` / `sessionStorage`, as named own properties (never `getItem`) |
 
-The gate for the storage probe (`storageProbeIndicated`) is shared by the
-bridge and the fixture pipeline. Custom storage adapters are reported as
+Without the descriptor no registry is read at all and the panel shows itself
+disabled. The gate for the storage probe (`storageProbeIndicated`) is shared
+by the bridge and the fixture pipeline. Custom storage adapters are reported as
 unsupported; the descriptor's `get` is never called. Background and design:
 [`work/storage-discovery/plan.md`](work/storage-discovery/plan.md).
 

@@ -1,12 +1,14 @@
 <div class="shell">
   <nav class="shell-nav" aria-label="Views">
-    <a routerLink="/packages" routerLinkActive="active">Packages</a>
-    <a routerLink="/remotes" routerLinkActive="active">Remotes</a>
-    <a routerLink="/import-map" routerLinkActive="active">Import Map</a>
-    <a routerLink="/graph" routerLinkActive="active">Graph</a>
-    <!-- Pools is conditional: most captures carry no pool tag. -->
-    @if (hasPools()) {
-      <a routerLink="/pools" routerLinkActive="active">Pools</a>
+    @if (!block()) {
+      <a routerLink="/packages" routerLinkActive="active">Packages</a>
+      <a routerLink="/remotes" routerLinkActive="active">Remotes</a>
+      <a routerLink="/import-map" routerLinkActive="active">Import Map</a>
+      <a routerLink="/graph" routerLinkActive="active">Graph</a>
+      <!-- Pools is conditional: most captures carry no pool tag. -->
+      @if (hasPools()) {
+        <a routerLink="/pools" routerLinkActive="active">Pools</a>
+      }
     }
     <!-- Diagnostics tab hidden until resolution-model Task 10 (canonical
          Diagnostics) lands; the /diagnostics route stays reachable by direct
@@ -47,11 +49,20 @@
       @for (extra of shellExtras; track $index) {
         <ng-container *ngComponentOutlet="extra" />
       }
-      <nf-remote-filter />
-      <nf-capture-status-strip />
+      @if (!block()) {
+        <nf-remote-filter />
+      }
+      <!-- A disabled panel claims nothing about the page's channels. -->
+      @if (block()?.kind !== 'disabled') {
+        <nf-capture-status-strip />
+      }
     </div>
   }
   <main class="shell-content">
-    <router-outlet />
+    @if (block(); as block) {
+      <nf-panel-block-notice [block]="block" />
+    } @else {
+      <router-outlet />
+    }
   </main>
 </div>

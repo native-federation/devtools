@@ -37,7 +37,13 @@ import type {
   SnapshotGenerationV1,
   SnapshotV1,
 } from 'devtools-bridge';
-import { COLLECTOR_VERSION, DEFAULT_LIMITS, type CollectorLimits } from './constants';
+import {
+  COLLECTOR_VERSION,
+  DEFAULT_LIMITS,
+  NO_ORCHESTRATOR_HOOK_REASON,
+  UNREADABLE_ORCHESTRATOR_HOOK_REASON,
+  type CollectorLimits,
+} from './constants';
 import { appendError, projectCollectionError, type CollectionError } from './errors';
 import {
   createContext,
@@ -113,7 +119,7 @@ export function mapProbeResult(
   const limits = DEFAULT_LIMITS;
   const errors: CollectionError[] = [];
 
-  if (!isObjectLike(rawProbe) || dataValue(rawProbe, 'schemaVersion') !== 'passive-probe/6') {
+  if (!isObjectLike(rawProbe) || dataValue(rawProbe, 'schemaVersion') !== 'passive-probe/7') {
     appendError(errors, limits, 'mapper', 'probe-result-invalid');
     const reason = 'probe result unavailable';
     return {
@@ -223,7 +229,6 @@ type RuntimeResult = {
 interface ProbeSource {
   type: unknown;
   namespace: string;
-  discovery: 'descriptor' | 'default';
 }
 
 interface DescriptorEntry {
@@ -231,8 +236,6 @@ interface DescriptorEntry {
   type: unknown;
   version: string | null;
 }
-
-const DEFAULT_NAMESPACE = '__NATIVE_FEDERATION__';
 
 type WebStorage = 'localStorage' | 'sessionStorage';
 
@@ -277,33 +280,21 @@ function versionToken(
 
 /**
  * Gate for `STORAGE_PROBE_SOURCE`, shared by the bridge and the capture
- * pipeline: the descriptor names a web storage, or a descriptor-less page
- * has no default global (orchestrator < 4.7 configured with web storage).
+ * pipeline: the descriptor names a web storage.
  */
 export function storageProbeIndicated(rawProbe: unknown): boolean {
-  const summary = dataValue(dataValue(rawProbe, 'globals'), 'nativeFederation');
-  if (!isObjectLike(dataValue(summary, 'source'))) {
-    return false;
-  }
-  const source = readProbeSource(summary);
-  if (source.discovery === 'descriptor') {
-    return isWebStorage(source.type);
-  }
-  return dataValue(summary, 'present') === false;
+  const source = readProbeSource(dataValue(dataValue(rawProbe, 'globals'), 'nativeFederation'));
+  return source !== null && isWebStorage(source.type);
 }
 
 function isWebStorage(type: unknown): type is WebStorage {
   return type === 'localStorage' || type === 'sessionStorage';
 }
 
-function readProbeSource(summary: unknown): ProbeSource {
+function readProbeSource(summary: unknown): ProbeSource | null {
   const source = dataValue(summary, 'source');
   const namespace = dataValue(source, 'namespace');
-  const discovery = dataValue(source, 'discovery');
-  if (typeof namespace !== 'string' || (discovery !== 'descriptor' && discovery !== 'default')) {
-    return { type: 'globalThis', namespace: DEFAULT_NAMESPACE, discovery: 'default' };
-  }
-  return { type: dataValue(source, 'type'), namespace, discovery };
+  return typeof namespace === 'string' ? { type: dataValue(source, 'type'), namespace } : null;
 }
 
 function mapRuntime(
@@ -314,11 +305,20 @@ function mapRuntime(
 ): RuntimeResult {
   const summary = dataValue(globals, 'nativeFederation');
   const source = readProbeSource(summary);
+  if (source === null) {
+    // A hook that is there but unreadable (accessor, no entry yet) must not read as "no hook".
+    const hooked = dataValue(dataValue(globals, 'orchestrator'), 'present') === true;
+    return {
+      nfChannel: hooked
+        ? { state: 'not-recognized', reason: UNREADABLE_ORCHESTRATOR_HOOK_REASON }
+        : { state: 'unavailable', reason: NO_ORCHESTRATOR_HOOK_REASON },
+      runtime: null,
+    };
+  }
   const entries = readDescriptorEntries(dataValue(globals, 'orchestrator'), errors, limits);
   const describe = (storage: RuntimeStorageV1): RuntimeSourceV1 => ({
     storage,
     namespace: source.namespace,
-    discovery: source.discovery,
     orchestratorVersion:
       entries.find((entry) => entry.namespace === source.namespace)?.version ?? null,
     otherNamespaces: entries
@@ -329,31 +329,9 @@ function mapRuntime(
   const storage = readStorageProbe(rawStorage, source, errors, limits);
 
   if (source.type === 'globalThis') {
-    const result = mapGlobalRuntime(summary, source.namespace, errors, limits);
-    if (result.nfChannel.state === 'available' || source.discovery === 'descriptor') {
-      result.runtimeSource = describe('globalThis');
-      return result;
-    }
-    // Only an absent default global falls back to web storage; a present but odd one stays as is.
-    if (storage === null || result.nfChannel.state !== 'unavailable') {
-      return result;
-    }
-    const found = WEB_STORAGES.filter((name) => storageHoldsState(storage[name]));
-    if (found.length === 0) {
-      return {
-        nfChannel: {
-          state: 'unavailable',
-          reason: `${result.nfChannel.reason}; no state in localStorage or sessionStorage`,
-        },
-        runtime: null,
-      };
-    }
-    if (found.length > 1) {
-      appendError(errors, limits, 'mapper', 'storage-ambiguous');
-    }
     return {
-      ...mapWebStorage(storage[found[0]], found[0], errors, limits),
-      runtimeSource: describe(found[0]),
+      ...mapGlobalRuntime(summary, source.namespace, errors, limits),
+      runtimeSource: describe('globalThis'),
     };
   }
   if (isWebStorage(source.type)) {
@@ -404,7 +382,7 @@ function readStorageProbe(
   if (rawStorage === null || rawStorage === undefined) {
     return null;
   }
-  if (!isObjectLike(rawStorage) || dataValue(rawStorage, 'schemaVersion') !== 'storage-probe/2') {
+  if (!isObjectLike(rawStorage) || dataValue(rawStorage, 'schemaVersion') !== 'storage-probe/3') {
     appendError(errors, limits, 'mapper', 'storage-probe-result-invalid');
     return null;
   }
@@ -412,8 +390,7 @@ function readStorageProbe(
   const probed = dataValue(rawStorage, 'source');
   if (
     dataValue(probed, 'namespace') !== source.namespace ||
-    dataValue(probed, 'discovery') !== source.discovery ||
-    (source.discovery === 'descriptor' && dataValue(probed, 'type') !== source.type)
+    dataValue(probed, 'type') !== source.type
   ) {
     appendError(errors, limits, 'mapper', 'storage-source-mismatch');
     return null;

@@ -8,8 +8,7 @@
  * running the Window's `localStorage` / `sessionStorage` getter, which the
  * strictly passive probe (passive-probe.ts) must never do — so the access
  * lives in this separate fixed source, which the bridge evaluates only
- * when the passive probe reported a web-storage namespace, or found no
- * default global on a page without a descriptor.
+ * when the passive probe reported a web-storage namespace.
  *
  * Contained, not trusted: the getter is native on a genuine page but can
  * throw (sandboxed frames, blocked site data) or be replaced by a hostile
@@ -21,8 +20,8 @@
  * mapper.
  *
  * Target choice mirrors passive-probe.ts (a fixed source cannot take the
- * namespace as a parameter): the `__NF_ORCHESTRATOR__` descriptor when
- * readable, otherwise both storages under the default namespace.
+ * namespace as a parameter): the `__NF_ORCHESTRATOR__` descriptor, and
+ * nothing at all without one.
  */
 export const STORAGE_PROBE_SOURCE = `(() => {
   "use strict";
@@ -87,7 +86,7 @@ export const STORAGE_PROBE_SOURCE = `(() => {
     return output;
   };
 
-  let source = { type: "globalThis", namespace: "__NATIVE_FEDERATION__", discovery: "default" };
+  let source = null;
   const orchestrator = readData(globalThis, "__NF_ORCHESTRATOR__", "globalThis.__NF_ORCHESTRATOR__");
   if (orchestrator.status === "data") {
     const storage = readData(orchestrator.value, "storage", "__NF_ORCHESTRATOR__.storage");
@@ -106,14 +105,13 @@ export const STORAGE_PROBE_SOURCE = `(() => {
       const type = readData(chosen.entry, "type", "__NF_ORCHESTRATOR__.storage.entry.type");
       source = {
         type: type.status === "data" && typeof type.value === "string" ? type.value.slice(0, limits.maxStringLength) : null,
-        namespace: chosen.namespace,
-        discovery: "descriptor"
+        namespace: chosen.namespace
       };
     }
   }
 
-  const storageNames = source.discovery === "default"
-    ? ["localStorage", "sessionStorage"]
+  const storageNames = source === null
+    ? []
     : ["localStorage", "sessionStorage"].filter((name) => name === source.type);
   const repositoryKeys = ["remotes", "scoped-externals", "shared-externals", "shared-chunks", "cache-state"];
 
@@ -150,7 +148,7 @@ export const STORAGE_PROBE_SOURCE = `(() => {
   }
 
   return {
-    schemaVersion: "storage-probe/2",
+    schemaVersion: "storage-probe/3",
     source,
     storages,
     errors
