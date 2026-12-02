@@ -113,24 +113,21 @@ checked against the cause it stored.
 
 ## Requirements
 
-> **Requires the v4 Orchestrator.** The panel reads the registry that
+> **Requires Orchestrator 4.7 – 4.x.** The panel reads the registry that
 > [`@softarc/native-federation-orchestrator`](https://github.com/native-federation/orchestrator)
-> keeps in the page (`window.__NATIVE_FEDERATION__`). Applications on the
-> classic **v3 runtime** (`@softarc/native-federation-runtime`) do not expose
-> this registry and are **not supported** — on such pages the panel shows
-> *No Native Federation detected*.
+> keeps in the page, and finds it only through the storage hook the
+> orchestrator publishes since 4.7 (`window.__NF_ORCHESTRATOR__`). On a page
+> without that hook — an older orchestrator, the classic **v3 runtime**
+> (`@softarc/native-federation-runtime`), or no Native Federation at all — the
+> panel shows *DevTools are disabled*.
 >
-> Orchestrators **newer than v4** are not supported either: when the
-> orchestrator reports a version above 4.x (since 4.7, via
-> `window.__NF_ORCHESTRATOR__`), the panel shows *too new for this devtools*
+> Orchestrators **newer than v4** are not supported either: when the hook
+> reports a version above 4.x, the panel shows *too new for this devtools*
 > instead of its views.
 >
-> The registry is found under the default storage options, a custom
-> `storageNamespace`, and `localStorage` / `sessionStorage` storage. Since
-> orchestrator 4.7 the panel follows the storage descriptor the orchestrator
-> publishes (`window.__NF_ORCHESTRATOR__`). On older versions it falls back to
-> the default namespace in `window`, then `localStorage`, then
-> `sessionStorage`. **Custom storage adapters are not supported.**
+> The hook may point at the default `window.__NATIVE_FEDERATION__`, a custom
+> `storageNamespace`, or `localStorage` / `sessionStorage` storage. **Custom
+> storage adapters are not supported.**
 
 ## Install
 

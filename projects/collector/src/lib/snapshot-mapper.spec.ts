@@ -97,10 +97,11 @@ function makeRawAnchorProbe(
   });
 
   return {
-    schemaVersion: 'passive-probe/6',
+    schemaVersion: 'passive-probe/7',
     page: { origin: 'https://edge.example', path: '/', readyState: 'complete' },
     globals: {
       nativeFederation: {
+        source: { type: 'globalThis', namespace: '__NATIVE_FEDERATION__' },
         present: true,
         descriptor: 'data',
         valueType: 'object',
@@ -291,7 +292,7 @@ describe('orchestrator version from __NF_ORCHESTRATOR__', () => {
     expect(snapshot.errors).toEqual([]);
   });
 
-  it('reports no version when the page publishes no descriptor (before v4.7)', () => {
+  it('reports no version when the descriptor entry carries none', () => {
     const snapshot = captureInlineAnchor(makeAnchorParticipant());
     expect(snapshot.runtimeSource!.orchestratorVersion).toBeNull();
   });

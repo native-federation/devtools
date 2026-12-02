@@ -21,7 +21,6 @@ export const syntheticLocalStorageFixture = {
   runtimeSource: {
     storage: 'localStorage',
     namespace: '__NATIVE_FEDERATION__',
-    discovery: 'descriptor',
     orchestratorVersion: '4.7.0',
     otherNamespaces: ['__ADMIN_NF__'],
   },

@@ -37,7 +37,6 @@ import { syntheticCustomStorageFixture } from './synthetic-custom-storage.fixtur
 import { syntheticDenseEntriesFixture } from './synthetic-dense-entries.fixture';
 import { syntheticEmptyPageFixture } from './synthetic-empty-page.fixture';
 import { syntheticHostileFixture } from './synthetic-hostile.fixture';
-import { syntheticLegacySessionStorageFixture } from './synthetic-legacy-session-storage.fixture';
 import { syntheticLocalStorageFixture } from './synthetic-local-storage.fixture';
 import { syntheticMissingChannelFixture } from './synthetic-missing-channel.fixture';
 import { syntheticMultiVersionFixture } from './synthetic-multi-version.fixture';
@@ -97,7 +96,6 @@ export const FIXTURES = {
   'synthetic-not-recognized': syntheticNotRecognizedFixture,
   'synthetic-empty-page': syntheticEmptyPageFixture,
   'synthetic-local-storage': syntheticLocalStorageFixture,
-  'synthetic-legacy-session-storage': syntheticLegacySessionStorageFixture,
   'synthetic-custom-namespace': syntheticCustomNamespaceFixture,
   'synthetic-custom-storage': syntheticCustomStorageFixture,
 } satisfies Record<string, SnapshotV1>;

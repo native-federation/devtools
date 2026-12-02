@@ -6,7 +6,6 @@ function source(orchestratorVersion: string | null): RuntimeSourceV1 {
   return {
     storage: 'globalThis',
     namespace: '__NATIVE_FEDERATION__',
-    discovery: orchestratorVersion === null ? 'default' : 'descriptor',
     orchestratorVersion,
     otherNamespaces: [],
   };

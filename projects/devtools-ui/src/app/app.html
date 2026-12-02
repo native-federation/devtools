@@ -1,6 +1,6 @@
 <div class="shell">
   <nav class="shell-nav" aria-label="Views">
-    @if (!unsupportedOrchestrator()) {
+    @if (!block()) {
       <a routerLink="/packages" routerLinkActive="active">Packages</a>
       <a routerLink="/remotes" routerLinkActive="active">Remotes</a>
       <a routerLink="/import-map" routerLinkActive="active">Import Map</a>
@@ -49,15 +49,18 @@
       @for (extra of shellExtras; track $index) {
         <ng-container *ngComponentOutlet="extra" />
       }
-      @if (!unsupportedOrchestrator()) {
+      @if (!block()) {
         <nf-remote-filter />
       }
-      <nf-capture-status-strip />
+      <!-- A disabled panel claims nothing about the page's channels. -->
+      @if (block()?.kind !== 'disabled') {
+        <nf-capture-status-strip />
+      }
     </div>
   }
   <main class="shell-content">
-    @if (unsupportedOrchestrator(); as version) {
-      <nf-unsupported-orchestrator [version]="version" />
+    @if (block(); as block) {
+      <nf-panel-block-notice [block]="block" />
     } @else {
       <router-outlet />
     }

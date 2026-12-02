@@ -32,6 +32,13 @@ v4.7 on can also carry an `orchestratorGlobal` channel: the
 `{ present: false }`, and captures from before the channel existed don't
 have it at all.
 
+Legacy hook: the collector reads no registry without the descriptor, so
+the test pipeline (`buildCapturePage` in
+`projects/collector/src/testing/fixture-pages.ts`) gives a capture without
+the channel a version-less descriptor naming the default global. The raw
+files stay untouched; their fixtures carry `orchestratorVersion: null`.
+A capture that recorded the channel as `{ present: false }` gets none.
+
 Produced by evaluating `scripts/lab-capture-dump.js` unchanged in the
 served scenario page (chrome-devtools MCP session; the probe is one
 async function expression and works identically from any headless CDP

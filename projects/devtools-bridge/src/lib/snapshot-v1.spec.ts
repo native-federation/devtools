@@ -52,7 +52,7 @@ describe('SnapshotV1 pooling-anchor compatibility (T2.1-AC-01, T2.1-AC-02)', () 
     const roundTripped: SnapshotV1 = JSON.parse(JSON.stringify(FIXTURES['pooling-anchor']));
 
     expect(roundTripped.schemaVersion).toBe(1);
-    expect(roundTripped.capture.collectorVersion).toBe('nf-devtools-collector/6');
+    expect(roundTripped.capture.collectorVersion).toBe('nf-devtools-collector/7');
 
     const declarations = Object.entries(roundTripped.runtime!.sharedExternals).flatMap(
       ([scope, packages]) =>
@@ -195,7 +195,6 @@ describe('synthetic fixtures (T2-AC-02)', () => {
       'synthetic-dense-entries',
       'synthetic-empty-page',
       'synthetic-hostile',
-      'synthetic-legacy-session-storage',
       'synthetic-local-storage',
       'synthetic-missing-channel',
       'synthetic-multi-version',

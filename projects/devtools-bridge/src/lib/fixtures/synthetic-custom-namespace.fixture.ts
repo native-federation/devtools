@@ -20,7 +20,6 @@ export const syntheticCustomNamespaceFixture = {
   runtimeSource: {
     storage: 'globalThis',
     namespace: '__MY_NF__',
-    discovery: 'descriptor',
     orchestratorVersion: '4.7.0',
     otherNamespaces: [],
   },

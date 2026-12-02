@@ -297,11 +297,31 @@ describe('App', () => {
 
     expect(provider.calls).toBe(2);
     expect(el.querySelector('.shell-status')?.textContent).toContain('synthetic-fixture.example');
-    // The empty page collapses to the no-federation summary (a normal
-    // state), with no warnings and no per-tab entries.
-    expect(el.querySelector('.strip-none')?.textContent).toContain('no Native Federation detected');
-    expect(el.querySelectorAll('.strip-entry')).toHaveLength(0);
-    expect(el.querySelectorAll('.strip-warning')).toHaveLength(0);
+    // The empty page publishes no orchestrator hook, so the panel is disabled.
+    expect(el.querySelector('.devtools-disabled')).not.toBeNull();
+  });
+
+  // Without the __NF_ORCHESTRATOR__ hook (orchestrator < 4.7, or no Native
+  // Federation) the collector reads no registry; the panel says it is disabled
+  // and keeps only the capture identity and the shell actions.
+  it('disables the panel when the page publishes no orchestrator hook', async () => {
+    TestBed.overrideProvider(SNAPSHOT_PROVIDER, {
+      useValue: new SequenceSnapshotProvider(['synthetic-empty-page']),
+    });
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/packages');
+    await settle(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('.devtools-disabled')?.textContent).toContain('DevTools are disabled');
+    expect(el.querySelector('.devtools-disabled')?.textContent).toContain('__NF_ORCHESTRATOR__');
+    expect(el.querySelectorAll('.shell-nav a')).toHaveLength(0);
+    expect(el.querySelector('nf-remote-filter')).toBeNull();
+    expect(el.querySelector('nf-capture-status-strip')).toBeNull();
+    expect(el.querySelector('router-outlet')).toBeNull();
+    expect(el.querySelector('.shell-status')?.textContent).toContain('synthetic-fixture.example');
+    expect(el.querySelector<HTMLButtonElement>('.shell-refresh')!.disabled).toBe(false);
+    expect(el.querySelector<HTMLButtonElement>('.shell-export')!.disabled).toBe(false);
   });
 
   // Dev environment only: the fixture picker mounts in the status line via

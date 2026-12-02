@@ -1,4 +1,5 @@
 import {
+  NO_ORCHESTRATOR_HOOK_REASON,
   ChannelsV1,
   FIXTURES,
   FixtureId,
@@ -46,7 +47,6 @@ const INFERRED_V45 = { label: 'v4.5', tooltip: INFERRED_TOOLTIP };
 const DESCRIPTOR_SOURCE: RuntimeSourceV1 = {
   storage: 'globalThis',
   namespace: '__NATIVE_FEDERATION__',
-  discovery: 'descriptor',
   orchestratorVersion: '4.7.0',
   otherNamespaces: [],
 };
@@ -224,7 +224,7 @@ describe('buildCaptureStatus', () => {
     // joined verbatim in the tooltip).
     expect(emptyPage).toEqual({
       noFederation: {
-        tooltip: 'window.__NATIVE_FEDERATION__ is not defined; no import-map script tags observed',
+        tooltip: `${NO_ORCHESTRATOR_HOOK_REASON}; no import-map script tags observed`,
       },
       entries: [],
       generation: null,
@@ -271,29 +271,20 @@ describe('buildCaptureStatus', () => {
   });
 
   // Storage discovery: the default global renders quietly; any other
-  // source is named, legacy web storage is flagged as possibly stale.
+  // source is named.
   it('names a descriptor-discovered web storage and the uncaptured namespaces', () => {
     expect(buildCaptureStatus(capturedSource('synthetic-local-storage'))?.source).toEqual({
       label: 'localStorage',
       tooltip:
         'Runtime state read from localStorage (__NATIVE_FEDERATION__.*); ' +
         'other namespaces on this page, not captured: __ADMIN_NF__',
-      stale: false,
     });
-  });
-
-  it('flags web storage found without a descriptor as possibly stale', () => {
-    const source = buildCaptureStatus(capturedSource('synthetic-legacy-session-storage'))?.source;
-    expect(source?.label).toBe('sessionStorage');
-    expect(source?.stale).toBe(true);
-    expect(source?.tooltip).toContain('may be left over from an earlier visit');
   });
 
   it('names a custom globalThis namespace', () => {
     expect(buildCaptureStatus(capturedSource('synthetic-custom-namespace'))?.source).toEqual({
       label: '__MY_NF__',
       tooltip: 'Runtime state read from window.__MY_NF__',
-      stale: false,
     });
   });
 

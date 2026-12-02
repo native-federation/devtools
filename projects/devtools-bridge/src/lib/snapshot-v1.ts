@@ -261,21 +261,26 @@ export interface CollectionErrorV1 {
   detail?: CollectionErrorDetailV1;
 }
 
+/**
+ * `nativeFederationGlobals` reason when the page publishes no
+ * `__NF_ORCHESTRATOR__` descriptor: no registry was read, and the panel shows
+ * itself disabled.
+ */
+export const NO_ORCHESTRATOR_HOOK_REASON =
+  'window.__NF_ORCHESTRATOR__ is not defined (published by orchestrator 4.7+)';
+
 /** Storage type as the orchestrator names it (`StorageType`, orchestrator >= 4.7). */
 export type RuntimeStorageV1 = 'globalThis' | 'localStorage' | 'sessionStorage' | 'custom';
 
 /**
- * Where the runtime repositories were read from. `descriptor` means the
- * orchestrator published `globalThis.__NF_ORCHESTRATOR__` (>= 4.7);
- * `default` means it did not and the collector found the state under the
- * default namespace, so web-storage state may be left over from an
- * earlier visit.
+ * Where the runtime repositories were read from: the namespace the
+ * orchestrator's `globalThis.__NF_ORCHESTRATOR__` descriptor (>= 4.7) names.
+ * Snapshots from collector/6 and older also carried a `discovery` field.
  */
 export interface RuntimeSourceV1 {
   storage: RuntimeStorageV1;
   namespace: string;
-  discovery: 'descriptor' | 'default';
-  /** Version the descriptor entry reports; null without a descriptor. */
+  /** Version the descriptor entry reports; null when the entry has none. */
   orchestratorVersion: string | null;
   /** Further descriptor namespaces on the page, not captured. */
   otherNamespaces: string[];
@@ -286,8 +291,10 @@ export interface SnapshotV1 {
   capture: CaptureMetaV1;
   channels: ChannelsV1;
   /**
-   * Absent in snapshots from older collectors, and when neither a
-   * descriptor nor state under the default namespace was found.
+   * Absent when the page has no `__NF_ORCHESTRATOR__` descriptor (see
+   * `NO_ORCHESTRATOR_HOOK_REASON`), when the descriptor names an unknown
+   * storage type, and in snapshots from collectors before runtime-source
+   * discovery.
    */
   runtimeSource?: RuntimeSourceV1;
   /** Runtime resolver outcome; null when nativeFederationGlobals is not available. */

@@ -19,9 +19,7 @@
     </span>
   }
   @if (vm.source; as source) {
-    <span class="strip-source" [class.strip-source-stale]="source.stale" [title]="source.tooltip">{{
-      source.label
-    }}</span>
+    <span class="strip-source" [title]="source.tooltip">{{ source.label }}</span>
   }
   @if (vm.generation; as generation) {
     <a

@@ -17,9 +17,9 @@ Native Federation panel, the extension reads:
 
 - `location.origin`, `location.pathname`, and `document.readyState` of the
   inspected page
-- the Native Federation registry the runtime keeps in the page: by default
-  `window.__NATIVE_FEDERATION__`, or wherever the orchestrator's storage
-  descriptor (`window.__NF_ORCHESTRATOR__`) says it lives
+- the orchestrator's storage descriptor (`window.__NF_ORCHESTRATOR__`) and the
+  Native Federation registry where it says the registry lives (by default
+  `window.__NATIVE_FEDERATION__`); without the descriptor nothing else is read
 - when the application stores that registry in `localStorage` or
   `sessionStorage`: exactly the four orchestrator entries
   `<namespace>.remotes`, `<namespace>.shared-externals`,

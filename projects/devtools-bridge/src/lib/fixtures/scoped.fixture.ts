@@ -13,7 +13,7 @@ export const scopedFixture: SnapshotV1 = {
     "pageUrl": "http://localhost:4300/",
     "capturedAt": "2026-08-11T09:52:47.905Z",
     "mode": "passive",
-    "collectorVersion": "nf-devtools-collector/6"
+    "collectorVersion": "nf-devtools-collector/7"
   },
   "channels": {
     "nativeFederationGlobals": {
@@ -29,7 +29,6 @@ export const scopedFixture: SnapshotV1 = {
   "runtimeSource": {
     "storage": "globalThis",
     "namespace": "__NATIVE_FEDERATION__",
-    "discovery": "default",
     "orchestratorVersion": null,
     "otherNamespaces": []
   },

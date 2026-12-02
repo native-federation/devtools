@@ -1,12 +1,13 @@
 /**
  * Storage discovery through `globalThis.__NF_ORCHESTRATOR__` (orchestrator
  * >= 4.7, native-federation/orchestrator#86): the passive probe follows the
- * descriptor to the namespace it names, never touches the descriptor's
- * `get`, and falls back to the default `__NATIVE_FEDERATION__` global when
- * the descriptor is absent or unreadable.
+ * descriptor to the namespace it names and never touches the descriptor's
+ * `get`. Without a readable descriptor nothing is read: no default-global or
+ * web-storage fallback, and the panel shows itself disabled.
  */
 import { describe, expect, it } from 'vitest';
 import { PASSIVE_PROBE_SOURCE } from './passive-probe';
+import { NO_ORCHESTRATOR_HOOK_REASON } from '../../../devtools-bridge/src/lib/snapshot-v1';
 import { mapProbeResult } from './snapshot-mapper';
 import { evaluateProbe, makeBarePage } from '../testing/fixture-pages';
 
@@ -35,9 +36,21 @@ function orchestrator(entries: Record<string, unknown>): Record<string, unknown>
   return { storage: entries };
 }
 
+// Pages without a hook unless the test passes `__NF_ORCHESTRATOR__` itself.
 function capture(globals: Record<string, unknown>) {
-  const raw = evaluateProbe(PASSIVE_PROBE_SOURCE, makeBarePage(globals)) as Record<string, any>;
+  const page = makeBarePage(globals, { hook: false });
+  const raw = evaluateProbe(PASSIVE_PROBE_SOURCE, page) as Record<string, any>;
   return { raw, snapshot: mapProbeResult(raw, null, { capturedAt: CAPTURED_AT }) };
+}
+
+// The registry is still on the page; without a hook none of it may be read.
+function expectDisabled(snapshot: ReturnType<typeof capture>['snapshot']) {
+  expect(snapshot.channels.nativeFederationGlobals).toEqual({
+    state: 'unavailable',
+    reason: NO_ORCHESTRATOR_HOOK_REASON,
+  });
+  expect(snapshot.runtime).toBeNull();
+  expect(snapshot.runtimeSource).toBeUndefined();
 }
 
 describe('descriptor discovery (passive probe + mapper)', () => {
@@ -54,7 +67,6 @@ describe('descriptor discovery (passive probe + mapper)', () => {
     expect(snapshot.runtimeSource).toEqual({
       storage: 'globalThis',
       namespace: '__MY_NF__',
-      discovery: 'descriptor',
       orchestratorVersion: '4.7.0',
       otherNamespaces: [],
     });
@@ -136,7 +148,7 @@ describe('descriptor discovery (passive probe + mapper)', () => {
       state: 'unavailable',
       reason: 'window.__MY_NF__ is not defined',
     });
-    expect(snapshot.runtimeSource?.discovery).toBe('descriptor');
+    expect(snapshot.runtimeSource?.namespace).toBe('__MY_NF__');
   });
 
   it('marks an unknown storage type as not recognized', () => {
@@ -152,29 +164,19 @@ describe('descriptor discovery (passive probe + mapper)', () => {
     });
   });
 
-  it('falls back to the default global without a descriptor (orchestrator < 4.7)', () => {
+  it('reads nothing without a descriptor (orchestrator < 4.7)', () => {
     const { raw, snapshot } = capture({ __NATIVE_FEDERATION__: namespaceState() });
 
     expect(raw['globals'].orchestrator).toEqual({ present: false });
-    expect(raw['globals'].nativeFederation.source).toEqual({
-      type: 'globalThis',
-      namespace: '__NATIVE_FEDERATION__',
-      discovery: 'default',
-    });
-    expect(snapshot.runtimeSource).toEqual({
-      storage: 'globalThis',
-      namespace: '__NATIVE_FEDERATION__',
-      discovery: 'default',
-      orchestratorVersion: null,
-      otherNamespaces: [],
-    });
+    expect(raw['globals'].nativeFederation).toEqual({ source: null });
+    expectDisabled(snapshot);
   });
 });
 
 describe('hostile descriptors are contained', () => {
-  it('skips an accessor-backed descriptor and falls back to the default', () => {
+  it('skips an accessor-backed descriptor and reads nothing', () => {
     let getterCalls = 0;
-    const sandbox = makeBarePage({ __NATIVE_FEDERATION__: namespaceState() });
+    const sandbox = makeBarePage({ __NATIVE_FEDERATION__: namespaceState() }, { hook: false });
     Object.defineProperty(sandbox, '__NF_ORCHESTRATOR__', {
       enumerable: true,
       get() {
@@ -187,8 +189,7 @@ describe('hostile descriptors are contained', () => {
     const snapshot = mapProbeResult(raw, null, { capturedAt: CAPTURED_AT });
 
     expect(getterCalls).toBe(0);
-    expect(snapshot.channels.nativeFederationGlobals.state).toBe('available');
-    expect(snapshot.runtimeSource?.discovery).toBe('default');
+    expectDisabled(snapshot);
   });
 
   it('treats a non-object storage map as no descriptor', () => {
@@ -197,7 +198,7 @@ describe('hostile descriptors are contained', () => {
       __NATIVE_FEDERATION__: namespaceState(),
     });
 
-    expect(snapshot.runtimeSource?.discovery).toBe('default');
+    expectDisabled(snapshot);
   });
 
   it('contains a throwing proxy descriptor', () => {
@@ -219,7 +220,7 @@ describe('hostile descriptors are contained', () => {
       code: 'property-unavailable',
       detail: { path: '__NF_ORCHESTRATOR__.storage' },
     });
-    expect(snapshot.channels.nativeFederationGlobals.state).toBe('available');
+    expectDisabled(snapshot);
     expect(JSON.parse(JSON.stringify(raw))).toEqual(raw);
   });
 
@@ -247,6 +248,6 @@ describe('hostile descriptors are contained', () => {
     });
 
     expect(raw['globals'].orchestrator.entries).toEqual([]);
-    expect(raw['globals'].nativeFederation.source.discovery).toBe('default');
+    expect(raw['globals'].nativeFederation.source).toBeNull();
   });
 });

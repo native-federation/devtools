@@ -39,6 +39,7 @@ export function evaluateProbe(source: string, sandbox: object): unknown {
  * Reconstructs a page sandbox from a lossless corpus capture: location
  * from the page block, DOM import-map script nodes from the captured raw
  * tag text, `__NATIVE_FEDERATION__` as a clone of the captured namespace,
+ * the `__NF_ORCHESTRATOR__` descriptor (synthesized for legacy captures),
  * and `importShim` returning the captured effective map. Channels the
  * capture recorded as absent stay absent on the page.
  */
@@ -64,7 +65,6 @@ export function buildCapturePage(capture: Record<string, any>): Record<string, u
     sandbox['__NATIVE_FEDERATION__'] = structuredClone(globals.data.namespace);
   }
 
-  // Captures from before the lab recorded this channel lack it, like pages before orchestrator v4.7.
   const orchestrator = channels.orchestratorGlobal;
   if (orchestrator?.availability === 'available' && orchestrator.data?.present === true) {
     const storage: Record<string, unknown> = {};
@@ -74,6 +74,14 @@ export function buildCapturePage(capture: Record<string, any>): Record<string, u
       storage[namespace] = Object.freeze({ ...entry, ...(hasGet && { get: () => undefined }) });
     }
     sandbox['__NF_ORCHESTRATOR__'] = Object.freeze({ storage: Object.freeze(storage) });
+  } else if (orchestrator === undefined && sandbox['__NATIVE_FEDERATION__'] !== undefined) {
+    // Legacy hook: captures from before the lab recorded this channel come from
+    // orchestrators < 4.7, which publish no descriptor, and the collector reads
+    // nothing without one. A version-less hook naming the default global keeps
+    // these captures usable as test corpus; see captures/README.md.
+    sandbox['__NF_ORCHESTRATOR__'] = Object.freeze({
+      storage: Object.freeze({ __NATIVE_FEDERATION__: Object.freeze({ type: 'globalThis' }) }),
+    });
   }
 
   const shim = channels.importShim;
@@ -291,6 +299,7 @@ export function buildHostilePage(): FixturePage & {
     localStorage: storageProxy,
     sessionStorage: storageProxy,
     __NATIVE_FEDERATION__: federation,
+    __NF_ORCHESTRATOR__: orchestratorHook(),
     __SENTINEL__: sentinel,
     importShim,
   };
@@ -309,11 +318,28 @@ export function buildHostilePage(): FixturePage & {
   };
 }
 
-/** Minimal page for edge-case sandboxes. */
-export function makeBarePage(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+/** The `__NF_ORCHESTRATOR__` descriptor of an orchestrator using the default global. */
+export function orchestratorHook(version?: string): Record<string, unknown> {
+  return Object.freeze({
+    storage: Object.freeze({
+      __NATIVE_FEDERATION__: Object.freeze({ type: 'globalThis', ...(version && { version }) }),
+    }),
+  });
+}
+
+/**
+ * Minimal page for edge-case sandboxes. It publishes the orchestrator hook
+ * by default, since the collector reads nothing without one; pass
+ * `{ hook: false }` for a page without it.
+ */
+export function makeBarePage(
+  overrides: Record<string, unknown> = {},
+  { hook = true }: { hook?: boolean } = {},
+): Record<string, unknown> {
   return {
     location: { origin: 'https://edge.example', pathname: '/' },
     document: { readyState: 'complete', querySelectorAll: () => [] },
+    ...(hook && { __NF_ORCHESTRATOR__: orchestratorHook() }),
     ...overrides,
   };
 }

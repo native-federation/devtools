@@ -1,8 +1,8 @@
 /**
  * The fixed passive probe: page metadata, the orchestrator's storage
  * descriptor (`__NF_ORCHESTRATOR__`, orchestrator >= 4.7), the four
- * repositories of the globalThis namespace it points at (default
- * `__NATIVE_FEDERATION__`), DOM import-map inventory, and an `importShim`
+ * repositories of the globalThis namespace it points at (no descriptor, no
+ * repositories read), DOM import-map inventory, and an `importShim`
  * presence summary. Web-storage namespaces are only reported here; their
  * items are read by storage-probe.ts. The descriptor's `get` is never read. The repository schemas are the corpus-validated V2 shapes
  * (ground truth: captures/ + docs/work/v2/shape-validation.md) and accept
@@ -338,11 +338,10 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
     if (discovered[index].namespace === "__NATIVE_FEDERATION__") chosen = discovered[index];
   }
   if (chosen === null && discovered.length > 0) chosen = discovered[0];
-  const source = chosen === null
-    ? { type: "globalThis", namespace: "__NATIVE_FEDERATION__", discovery: "default" }
-    : { type: chosen.type, namespace: chosen.namespace, discovery: "descriptor" };
+  // Without the descriptor there is no registry to read: the panel stays disabled.
+  const source = chosen === null ? null : { type: chosen.type, namespace: chosen.namespace };
 
-  const nativeSummary = source.type === "globalThis" ? descriptorSummary(source.namespace) : {};
+  const nativeSummary = source !== null && source.type === "globalThis" ? descriptorSummary(source.namespace) : {};
   nativeSummary.source = source;
   if (Object.prototype.hasOwnProperty.call(nativeSummary, "value")) {
     const nativeValue = nativeSummary.value;
@@ -449,7 +448,7 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
   }
 
   return {
-    schemaVersion: "passive-probe/6",
+    schemaVersion: "passive-probe/7",
     page,
     globals: {
       orchestrator: orchestratorSummary,

@@ -24,7 +24,6 @@ export const syntheticCustomStorageFixture = {
   runtimeSource: {
     storage: 'custom',
     namespace: '__NATIVE_FEDERATION__',
-    discovery: 'descriptor',
     orchestratorVersion: '4.7.0',
     otherNamespaces: [],
   },
