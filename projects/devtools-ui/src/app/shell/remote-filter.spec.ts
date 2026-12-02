@@ -57,7 +57,7 @@ describe('buildRemoteFilterVm', () => {
     expect(vm.rows[0]).toMatchObject({ name: 'team-00', shown: false, coverage: null });
     expect(vm.rows[3].coverage?.label).toBe('incomplete');
     expect(vm.rows[4].coverage?.label).toBe('not registered');
-    expect(vm.unlistedNote).toBe('2 more remotes in the registry, not listed');
+    expect(vm.unlistedNote).toBe('2 remote keys could not be listed');
   });
 
   it('labels the host and matches it by display name', () => {

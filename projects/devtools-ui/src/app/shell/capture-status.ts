@@ -153,7 +153,7 @@ function coverageIndicator(coverage: CaptureCoverage | undefined): StripIndicato
       ? `share scopes incomplete: ${coverage.incompleteScopes.join(', ')}`
       : null,
     coverage.unlistedRemotes > 0
-      ? `${countClaim(coverage.unlistedRemotes, 'remote')} not listed`
+      ? `${countClaim(coverage.unlistedRemotes, 'remote key')} could not be listed`
       : null,
   ].filter((part) => part !== null);
   return parts.length === 0

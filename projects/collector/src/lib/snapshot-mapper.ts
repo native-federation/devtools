@@ -631,9 +631,9 @@ function projectCoverage(evidence: Partial<Record<RepositoryKey, RepositoryEvide
   const coverage: CoverageV1 = {};
   for (const key of REPOSITORY_KEYS) {
     const { keys, partial, keysObserved } = evidence[key] ?? NO_EVIDENCE;
-    const unlisted = keysObserved > keys.length;
-    if (partial.length > 0 || unlisted) {
-      coverage[key] = unlisted ? { partial, keysObserved } : { partial };
+    const unlisted = Math.max(0, keysObserved - keys.length);
+    if (partial.length > 0 || unlisted > 0) {
+      coverage[key] = unlisted > 0 ? { partial, unlisted } : { partial };
     }
   }
   return coverage;

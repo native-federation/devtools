@@ -41,18 +41,41 @@ describe('deriveCaptureCoverage', () => {
     expect(coverage.byRemote.get('lost')).toBe('unregistered');
   });
 
-  it('reports incomplete share scopes and remotes beyond the listed names', () => {
+  it('reports incomplete share scopes and the most keys one repository could not list', () => {
     const coverage = deriveCaptureCoverage(
       runtimeWith({
         coverage: {
           'shared-externals': { partial: ['ng21'] },
-          remotes: { partial: [], keysObserved: 5 },
+          remotes: { partial: [], unlisted: 2 },
+          'shared-chunks': { partial: [], unlisted: 5 },
         },
       }),
     );
 
     expect(coverage.incompleteScopes).toEqual(['ng21']);
-    expect(coverage.unlistedRemotes).toBe(2);
+    expect(coverage.unlistedRemotes).toBe(5);
+  });
+
+  // The collector's global/web-storage parity case: `remotes` dropped `__proto__`, and
+  // `chunk-only` is listed only from shared-chunks. The unlisted key is still reported.
+  it('counts an unlisted key although a name from another repository is listed', () => {
+    const coverage = deriveCaptureCoverage(
+      runtimeWith({
+        remoteNames: ['__NF-HOST__', 'chunk-only', 'mfe1', 'mfe2'],
+        coverage: { remotes: { partial: [], unlisted: 1 } },
+      }),
+    );
+
+    expect(coverage.unlistedRemotes).toBe(1);
+  });
+
+  // `in` would find Object.prototype.toString on the remotes record.
+  it('marks a name that only exists on the prototype chain unregistered', () => {
+    const coverage = deriveCaptureCoverage(
+      runtimeWith({ remoteNames: ['__NF-HOST__', 'mfe1', 'mfe2', 'toString'] }),
+    );
+
+    expect(coverage.byRemote.get('toString')).toBe('unregistered');
   });
 
   // Snapshots from collector/5 and older: names come from the repository keys, coverage is unknown.

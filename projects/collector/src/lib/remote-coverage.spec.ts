@@ -98,11 +98,12 @@ describe('remote names survive every limit', () => {
     ]);
   });
 
-  it('reports the raw count when more remotes exist than the 4096 that are listed', () => {
-    const snapshot = captureGlobal({ remotes: buildLargeEstate({ remotes: 4100 })['remotes'] });
+  it('counts the remotes beyond the 4096 that are listed', () => {
+    const snapshot = captureGlobal({ remotes: buildLargeEstate({ remotes: 5000 })['remotes'] });
 
     expect(snapshot.runtime?.remoteNames).toHaveLength(4096);
-    expect(snapshot.runtime?.coverage?.remotes).toEqual({ partial: [], keysObserved: 4100 });
+    // 5000 observed − 4096 listed.
+    expect(snapshot.runtime?.coverage?.remotes).toEqual({ partial: [], unlisted: 904 });
   });
 
   it('lists the same names whatever the key order', () => {
@@ -160,7 +161,8 @@ describe('hostile keys and hostile probe results', () => {
     const snapshot = captureGlobal({ remotes });
 
     expect(snapshot.runtime?.remoteNames).toEqual(['good']);
-    expect(snapshot.runtime?.coverage?.remotes).toEqual({ partial: [], keysObserved: 5 });
+    // Five keys observed, only `good` listed.
+    expect(snapshot.runtime?.coverage?.remotes).toEqual({ partial: [], unlisted: 4 });
     expect(snapshot.errors.map((error) => error.code)).toContain('unsafe-key');
   });
 
@@ -215,7 +217,8 @@ describe('global and web-storage paths agree', () => {
     expect(storage.runtime?.remoteNames).toEqual(global.runtime?.remoteNames);
     expect(storage.runtime?.coverage).toEqual(global.runtime?.coverage);
     expect(global.runtime?.coverage).toEqual({
-      remotes: { partial: ['bad-url'], keysObserved: 3 },
+      // `__proto__` is observed but never listed; `chunk-only` (another repository) does not offset it.
+      remotes: { partial: ['bad-url'], unlisted: 1 },
     });
   });
 });

@@ -41,7 +41,7 @@ export function buildRemoteFilterVm(
     unlistedNote:
       coverage.unlistedRemotes === 0
         ? null
-        : `${countClaim(coverage.unlistedRemotes, 'more remote')} in the registry, not listed`,
+        : `${countClaim(coverage.unlistedRemotes, 'remote key')} could not be listed`,
   };
 }
 

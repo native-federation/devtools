@@ -99,7 +99,7 @@ describe('buildCaptureStatus', () => {
     expect(vm?.entries.map((entry) => entry.tab)).toEqual(['Packages', 'Remotes', 'Diagnostics']);
     expect(tooltip).toEqual({
       kind: 'partial',
-      tooltip: `capture incomplete: ${source.coverage!.remoteNames.length} remotes incomplete; share scopes incomplete: ng21; 3 remotes not listed`,
+      tooltip: `capture incomplete: ${source.coverage!.remoteNames.length} remotes incomplete; share scopes incomplete: ng21; 3 remote keys could not be listed`,
     });
   });
 

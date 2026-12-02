@@ -14,7 +14,7 @@ export interface CaptureCoverage {
   byRemote: ReadonlyMap<string, RemoteCoverage>;
   /** Share scopes of shared-externals with data that was not captured. */
   incompleteScopes: string[];
-  /** Remotes the registry holds beyond the listed names (key cap or unsafe names). */
+  /** The most remote keys one repository could not list (key cap or unsafe names). */
   unlistedRemotes: number;
   /** False for snapshots without coverage (collector/5 and older). */
   known: boolean;
@@ -36,13 +36,16 @@ export function deriveCaptureCoverage(runtime: RuntimeRepositoriesV1 | null): Ca
   }
   const incomplete = new Set(REMOTE_KEYED.flatMap((key) => coverage[key]?.partial ?? []));
   const coverageOf = (name: string): RemoteCoverage =>
-    !(name in runtime.remotes) ? 'unregistered' : incomplete.has(name) ? 'incomplete' : 'complete';
-  const observed = Math.max(0, ...REMOTE_KEYED.map((key) => coverage[key]?.keysObserved ?? 0));
+    incomplete.has(name)
+      ? 'incomplete'
+      : !Object.hasOwn(runtime.remotes, name)
+        ? 'unregistered'
+        : 'complete';
   return {
     remoteNames,
     byRemote: new Map(remoteNames.map((name) => [name, coverageOf(name)])),
     incompleteScopes: coverage['shared-externals']?.partial ?? [],
-    unlistedRemotes: Math.max(0, observed - remoteNames.length),
+    unlistedRemotes: Math.max(0, ...REMOTE_KEYED.map((key) => coverage[key]?.unlisted ?? 0)),
     known: true,
   };
 }

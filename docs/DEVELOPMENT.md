@@ -91,8 +91,9 @@ lists every remote name the capture holds and hides the unticked ones in every
 tab; a refresh keeps the hidden names the new capture still lists. Names are
 the top-level keys of `remotes`, `shared-chunks` and `scoped-externals`, read
 before any value, so a remote is listed even when the entry budget cut its data
-or its registration was unreadable (up to 4096 per repository; beyond that the
-picker says how many are not listed). Coverage says what was not captured: a
+or its registration was unreadable (up to 4096 per repository; beyond that, or
+for an unsafe key, the picker says how many keys one repository could not
+list). Coverage says what was not captured: a
 remote is `incomplete` when any of its data raised a collection error,
 `not registered` when only its name survived, and a cut share scope of
 `shared-externals` is named in the capture-status strip. Coverage is counted

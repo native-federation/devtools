@@ -196,8 +196,8 @@ export type CoverageV1 = Partial<Record<RepositoryKeyV1, RepositoryCoverageV1>>;
 export interface RepositoryCoverageV1 {
   /** Top-level keys (remote names; share scopes for shared-externals) with data that was not captured. */
   partial: string[];
-  /** Raw top-level key count, present only when keys were not listed (cap or unsafe key). */
-  keysObserved?: number;
+  /** Top-level keys of this repository that were not listed (cap or unsafe key); present only when > 0. */
+  unlisted?: number;
 }
 
 export interface CacheStateV1 {
