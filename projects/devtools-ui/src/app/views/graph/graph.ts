@@ -12,18 +12,11 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PARTICIPANT_COLOR_LOOKUP } from '../../shared/kit/participant-colors';
 import { TipHost, TipPopup } from '../../shared/kit/tip';
 import { FederationStore } from '../../shared/store/federation-store';
+import { RemoteFilterStore, isRemoteShown } from '../../shared/store/remote-filter-store';
 import { countClaim } from '../../shared/view-conventions';
 import { nodeKeyOf } from './graph-element-factories';
 import { buildGraphModel, graphAdjacencyOf } from './graph-model';
-import {
-  BundleEdgeRef,
-  FILTER_MODE_OPTIONS,
-  FilterMode,
-  GROUP_BY_OPTIONS,
-  GraphEdge,
-  GraphModel,
-  GroupBy,
-} from './graph-types';
+import { BundleEdgeRef, GROUP_BY_OPTIONS, GraphEdge, GraphModel, GroupBy } from './graph-types';
 
 /**
  * Graph tab — the resolution graph over the canonical projection:
@@ -36,10 +29,10 @@ import {
  * chip dots. All wording stays resolution-honest: an edge shows what the
  * captured map resolves, never what was requested or executed.
  *
- * Interaction state is `{ selectedRemotes, selectedDependencies, hovered }`
- * plus the `groupBy` and `filterMode` preferences — everything else derives
- * per change. Clicking a remote toggles the consumer filter (OR semantics,
- * inverted in exclude mode, applied inside the builder); clicking a
+ * Interaction state is `{ selectedDependencies, hovered }` plus the `groupBy`
+ * preference — everything else derives per change. The remote filter is the
+ * app-wide `RemoteFilterStore`: clicking a remote hides or shows it in every
+ * tab, here by excluding its consumers inside the builder; clicking a
  * dependency toggles its selection, which narrows the build files to the
  * selected copies' and draws every line, lit or grey. Hovering traces a node
  * by emphasis only — classes flip and the hovered node's precomputed bundle
@@ -56,25 +49,12 @@ import {
 export class GraphView {
   private readonly store = inject(FederationStore);
   private readonly participantColors = inject(PARTICIPANT_COLOR_LOOKUP);
-
-  /**
-   * The whole interaction state. Both signals reset with every new capture
-   * (`linkedSignal` on the store model): view state is per capture — a
-   * fixture switch reloads the app, an in-place Refresh resets here — so
-   * no selection or hover can carry names a newer capture no longer has.
-   */
-  protected readonly selectedRemotes = linkedSignal({
-    source: this.store.model,
-    computation: (): ReadonlySet<string> => new Set(),
-  });
+  private readonly remoteFilter = inject(RemoteFilterStore);
   private readonly route = inject(ActivatedRoute);
 
   // A preference, not capture state: it names no capture value, so it survives capture replacement.
   protected readonly groupBy = signal<GroupBy>('provider');
   protected readonly groupByOptions = GROUP_BY_OPTIONS;
-  // A preference like groupBy; switching it keeps the selection and inverts its meaning.
-  protected readonly filterMode = signal<FilterMode>('include');
-  protected readonly filterModeOptions = FILTER_MODE_OPTIONS;
   /**
    * Pool emphasised by a `/graph?group=pool&select=<poolId>` cross-link. A
    * plain signal so it outlives the store's first model emission; an ID the
@@ -103,6 +83,7 @@ export class GraphView {
     return cluster === undefined ? null : new Set(cluster.nodeKeys);
   });
 
+  // Per-capture view state (`linkedSignal` on the store model): a new capture resets it.
   protected readonly selectedDependencies = linkedSignal({
     source: this.store.model,
     computation: (): ReadonlySet<string> => new Set(),
@@ -128,8 +109,8 @@ export class GraphView {
       ? null
       : buildGraphModel(model.resolutionProjection, {
           participantColors: this.participantColors(),
-          selectedRemotes: this.selectedRemotes(),
-          filterMode: this.filterMode(),
+          selectedRemotes: this.remoteFilter.hidden(),
+          filterMode: 'exclude',
           groupBy: this.groupBy(),
           selectedDependencies: this.selectedDependencies(),
           expandedBuildKey: this.expandedBuildKey(),
@@ -236,39 +217,23 @@ export class GraphView {
   }
 
   protected toggleRemote(name: string): void {
-    const next = new Set(this.selectedRemotes());
-    if (!next.delete(name)) {
-      next.add(name);
-    }
-    this.selectedRemotes.set(next);
+    this.remoteFilter.toggle(name);
   }
 
-  // Ticked = the remote's consumers are shown; in exclude mode nothing selected means all ticked.
   protected remoteChecked(name: string): boolean {
-    return this.selectedRemotes().has(name) !== (this.filterMode() === 'exclude');
-  }
-
-  protected setFilterMode(mode: FilterMode): void {
-    this.filterMode.set(mode);
+    return isRemoteShown(name, this.remoteFilter.hidden());
   }
 
   protected clearSelection(): void {
-    this.selectedRemotes.set(new Set());
     this.selectedDependencies.set(new Set());
     this.focusedPoolId.set(null);
   }
 
-  // The focus line, the remote filter and the dependency selection, joined; null when all are idle.
+  // The focus line and the dependency selection, joined; null when both are idle.
   protected selectionLine(): string | null {
-    const remotes = this.selectedRemotes().size;
     const dependencies = this.selectedDependencies().size;
     const parts = [
       this.focusLine(),
-      remotes === 0
-        ? null
-        : this.filterMode() === 'exclude'
-          ? `excluding ${countClaim(remotes, 'remote')}`
-          : `filtering by ${countClaim(remotes, 'remote')}`,
       dependencies === 0
         ? null
         : `build files of ${countClaim(dependencies, 'selected dependency', 'selected dependencies')}`,

@@ -23,6 +23,8 @@
  *   the capture URL away from the base the loader resolved against.
  */
 import { NF_HOST, type SnapshotV1 } from 'devtools-bridge';
+
+import { deriveCaptureCoverage } from './capture-coverage';
 import type {
   ChunkGroup,
   EffectiveMap,
@@ -249,6 +251,7 @@ export function ingestSnapshot(snapshot: SnapshotV1): FederationModel {
       runtimeSource: snapshot.runtimeSource ?? null,
       cacheState: runtime?.cacheState ?? null,
     },
+    coverage: deriveCaptureCoverage(runtime ?? null),
     channels: snapshot.channels,
     mapMode,
     effectiveMap,

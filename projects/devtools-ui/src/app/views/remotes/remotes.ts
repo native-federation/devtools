@@ -6,6 +6,7 @@ import { TipHost, TipPopup } from '../../shared/kit/tip';
 import { ParticipantChip } from '../../shared/kit/participant-chip';
 import { TreeTable, TreeTableRow } from '../../shared/kit/tree-table';
 import { FederationStore } from '../../shared/store/federation-store';
+import { RemoteFilterStore } from '../../shared/store/remote-filter-store';
 import { RemoteDetail } from './remote-detail';
 import {
   REMOTES_BOUNDARY_NOTE,
@@ -34,6 +35,7 @@ import {
 })
 export class RemotesView {
   private readonly store = inject(FederationStore);
+  private readonly remoteFilter = inject(RemoteFilterStore);
 
   /** Heading tooltip — the list's capture-boundary claim (screenshot review). */
   protected readonly boundaryNote = REMOTES_BOUNDARY_NOTE;
@@ -47,7 +49,10 @@ export class RemotesView {
     if (model === null) {
       return null;
     }
-    return buildRemotesVm(model, { selectedName: this.selectedName() });
+    return buildRemotesVm(model, {
+      selectedName: this.selectedName(),
+      hidden: this.remoteFilter.hidden(),
+    });
   });
 
   protected onSelect(row: TreeTableRow): void {

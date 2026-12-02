@@ -39,6 +39,7 @@
  */
 import type { FederationModel, ImportMapEntryRow } from '../../shared/store/federation-model';
 import { resolveUrl } from '../../shared/store/merge-document-maps';
+import { isRemoteShown } from '../../shared/store/remote-filter-store';
 import type {
   BundleClaimId,
   ClaimMappingState,
@@ -63,6 +64,8 @@ import {
 export interface ImportMapUiState {
   /** Specifier payload (cross-link convention); `/./` infixes tolerated. */
   selected: string | null;
+  /** Remotes hidden by the app-wide remote filter; absent hides none. */
+  hidden?: ReadonlySet<string>;
 }
 
 /** The V1 honesty caption, verbatim (spec 4.3). */
@@ -977,7 +980,10 @@ export function buildImportMapVm(model: FederationModel, ui: ImportMapUiState): 
       byScope.set(entry.scope, draft);
       drafts.push(draft);
     }
-    draft.rows.push(rowOf(entry));
+    const row = rowOf(entry);
+    if (rowShown(row, ui.hidden ?? new Set())) {
+      draft.rows.push(row);
+    }
   }
   for (const draft of drafts) {
     // Only exceptions speak: a source chip restating the section's
@@ -995,18 +1001,35 @@ export function buildImportMapVm(model: FederationModel, ui: ImportMapUiState): 
       }
     }
   }
-  const sections: ImportMapSectionVm[] = drafts.map((draft) => ({
-    kind: draft.kind,
-    label: draft.label,
-    scope: draft.scope,
-    owner: draft.owner,
-    countClaim: countClaim(draft.rows.length, 'entry', 'entries'),
-    groups: groupsOf(draft.kind, draft.rows),
-  }));
+  const sections: ImportMapSectionVm[] = drafts
+    .filter((draft) => draft.rows.length > 0)
+    .map((draft) => ({
+      kind: draft.kind,
+      label: draft.label,
+      scope: draft.scope,
+      owner: draft.owner,
+      countClaim: countClaim(draft.rows.length, 'entry', 'entries'),
+      groups: groupsOf(draft.kind, draft.rows),
+    }));
 
   return {
     sections,
     caption: IMPORT_MAP_CAPTION,
-    emptyNote: sections.length === 0 ? 'the recorded import map tags merge to an empty map' : null,
+    emptyNote:
+      sections.length > 0
+        ? null
+        : drafts.length > 0
+          ? 'every entry belongs to a remote hidden by the remote filter'
+          : 'the recorded import map tags merge to an empty map',
   };
+}
+
+// An entry without any attributed remote stays visible: the filter cannot say whose it is.
+function rowShown(row: ImportMapRowVm, hidden: ReadonlySet<string>): boolean {
+  const remotes = [
+    ...row.sources.flatMap((source) => (source.remoteSelect === null ? [] : [source.remoteSelect])),
+    ...row.claims.map((claim) => claim.select),
+    ...row.claimlessConsumers.map((consumer) => consumer.select),
+  ];
+  return remotes.length === 0 || remotes.some((name) => isRemoteShown(name, hidden));
 }

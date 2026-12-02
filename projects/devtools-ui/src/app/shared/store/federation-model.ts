@@ -17,6 +17,7 @@ import type {
   SnapshotGenerationV1,
 } from 'devtools-bridge';
 
+import type { CaptureCoverage } from './capture-coverage';
 import type {
   CanonicalRegistryEvidence,
   CanonicalResolutionProjection,
@@ -154,6 +155,8 @@ export interface ImportMapEntryRow {
 
 export interface FederationModel {
   provenance: StoreProvenance;
+  /** Every listed remote name and what the capture could not see. */
+  coverage: CaptureCoverage;
   /** Channel availability pass-through for honest-state rendering. */
   channels: ChannelsV1;
   mapMode: MapMode;

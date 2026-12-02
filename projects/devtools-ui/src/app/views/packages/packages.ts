@@ -7,6 +7,7 @@ import { ParticipantChip } from '../../shared/kit/participant-chip';
 import { TipHost, TipPopup } from '../../shared/kit/tip';
 import { TreeTable, TreeTableRow } from '../../shared/kit/tree-table';
 import { FederationStore } from '../../shared/store/federation-store';
+import { RemoteFilterStore } from '../../shared/store/remote-filter-store';
 import { PackageVersions } from './package-versions';
 import {
   PackagesFilter,
@@ -36,6 +37,7 @@ import {
 })
 export class PackagesView {
   private readonly store = inject(FederationStore);
+  private readonly remoteFilter = inject(RemoteFilterStore);
   private readonly route = inject(ActivatedRoute);
 
   protected readonly filter = signal<PackagesFilter>('all');
@@ -66,6 +68,7 @@ export class PackagesView {
     return buildPackagesVm(model, {
       filter: this.filter(),
       selectedParticipant: this.selectedParticipant(),
+      hidden: this.remoteFilter.hidden(),
       query: this.query(),
       sort: this.sort(),
       selectedId: this.selectedId(),

@@ -1,0 +1,68 @@
+@if (vm(); as vm) {
+  <span class="remote-filter" (keydown.escape)="close()">
+    <button
+      #toggle
+      type="button"
+      class="nf-button remote-filter-toggle"
+      [class.filtering]="vm.filtering"
+      [attr.aria-expanded]="open()"
+      aria-controls="nf-remote-filter-panel"
+      (click)="toggleOpen()"
+    >
+      Remotes: {{ vm.summary }}
+    </button>
+    @if (open()) {
+      <div id="nf-remote-filter-panel" class="remote-filter-panel">
+        <div class="remote-filter-actions">
+          <input
+            class="remote-filter-search"
+            type="search"
+            placeholder="Search remotes"
+            aria-label="search remotes"
+            [value]="query()"
+            (input)="setQuery($any($event.target).value)"
+          />
+          <button
+            type="button"
+            class="nf-button"
+            [disabled]="!vm.filtering"
+            (click)="filter.showAll()"
+          >
+            Show all
+          </button>
+          <button
+            type="button"
+            class="nf-button"
+            [disabled]="query().trim() === ''"
+            (click)="filter.showOnly(vm.matchingNames)"
+          >
+            Only matching
+          </button>
+        </div>
+        <p class="remote-filter-count" aria-live="polite">{{ vm.summary }} in every tab</p>
+        <fieldset class="remote-filter-list">
+          <legend class="remote-filter-legend">Remotes shown in every tab</legend>
+          @for (row of vm.rows; track row.name) {
+            <label class="remote-filter-row">
+              <input type="checkbox" [checked]="row.shown" (change)="filter.toggle(row.name)" />
+              <span class="remote-filter-name">{{ row.label }}</span>
+              @if (row.coverage; as coverage) {
+                <span
+                  class="remote-filter-chip"
+                  [class]="'coverage-' + coverage.state"
+                  [title]="coverage.tooltip"
+                  >{{ coverage.label }}</span
+                >
+              }
+            </label>
+          } @empty {
+            <p class="remote-filter-empty">no remote matches “{{ query().trim() }}”</p>
+          }
+        </fieldset>
+        @if (vm.unlistedNote; as note) {
+          <p class="remote-filter-unlisted">{{ note }}</p>
+        }
+      </div>
+    }
+  </span>
+}

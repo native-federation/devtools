@@ -82,11 +82,7 @@ export const GROUP_BY_OPTIONS = [
 ] as const;
 export type GroupBy = (typeof GROUP_BY_OPTIONS)[number]['value'];
 
-export const FILTER_MODE_OPTIONS = [
-  { value: 'include', label: 'Include', hint: 'show only the consumers of the selected remotes' },
-  { value: 'exclude', label: 'Exclude', hint: 'hide the consumers of the selected remotes' },
-] as const;
-export type FilterMode = (typeof FILTER_MODE_OPTIONS)[number]['value'];
+export type FilterMode = 'include' | 'exclude';
 
 export type GraphColumnKey = 'remotes' | 'dependencies' | 'chunks';
 

@@ -75,14 +75,12 @@
   color: var(--nf-color-text-muted);
 }
 
-.graph-group-by-button,
-.graph-filter-mode-button {
+.graph-group-by-button {
   font-size: 12px;
   padding: 1px 8px;
 }
 
-.graph-group-by-button.active,
-.graph-filter-mode-button.active {
+.graph-group-by-button.active {
   border-color: var(--nf-color-accent);
   color: var(--nf-color-accent);
 }
@@ -294,13 +292,6 @@
 .graph-node.remote.excluded .graph-node-label {
   fill: var(--nf-color-text-muted);
   text-decoration: line-through;
-}
-
-/* Selected consumer filter: distinct fill plus a heavier stroke. */
-.graph-node.remote.selected rect {
-  fill: color-mix(in srgb, var(--nf-color-accent) 18%, var(--nf-color-surface));
-  stroke: var(--nf-color-accent);
-  stroke-width: 2;
 }
 
 .graph-node.isolated rect {

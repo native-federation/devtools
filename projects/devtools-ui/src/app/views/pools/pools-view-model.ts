@@ -13,6 +13,7 @@ import type {
   TagPool,
 } from '../../shared/store/resolution';
 import { causeLabel, causeOfMiss, missText } from '../../shared/placement-text';
+import { isRemoteShown } from '../../shared/store/remote-filter-store';
 import { GLOBAL_SCOPE, isHostRemote, participantDisplay } from '../../shared/view-conventions';
 
 // Wording contract: docs/work/pools-v48/design/pools-reasons-mock.md.
@@ -186,9 +187,14 @@ export function buildPoolsVm(
   projection: CanonicalResolutionProjection,
   orchestratorVersion: string | null,
   lensSelection: PoolLensSelection | null = null,
+  hidden: ReadonlySet<string> = new Set(),
 ): PoolsVm {
+  // A pool stays while any remote tagging it is shown.
+  const shown = (tags: readonly { remote: string }[]) =>
+    tags.some((tag) => isRemoteShown(tag.remote, hidden));
   const pools = projection.tagPools
     .map((pool, index) => ({
+      pool,
       card: poolCardOf(
         pool,
         projection.poolFamilies[index],
@@ -198,20 +204,27 @@ export function buildPoolsVm(
       rank: severity(projection.poolFamilies[index]),
       index,
     }))
+    .filter(({ pool }) => shown(pool.tags))
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
     .map(({ card }) => card);
   const orphans = projection.orphanPoolTags.flatMap((orphan) =>
-    orphan.tags.map(
-      (tag) =>
-        `${orphan.packageName}${scopeSuffix(orphan.shareScope)}: tag "${tag.tag}" by ${participantDisplay(tag.remote)} joined nothing — likely a typo or a missing sibling`,
-    ),
+    orphan.tags
+      .filter((tag) => isRemoteShown(tag.remote, hidden))
+      .map(
+        (tag) =>
+          `${orphan.packageName}${scopeSuffix(orphan.shareScope)}: tag "${tag.tag}" by ${participantDisplay(tag.remote)} joined nothing — likely a typo or a missing sibling`,
+      ),
   );
   const hasContent = pools.length > 0 || orphans.length > 0;
   return {
     versionWarning: hasContent ? versionWarningOf(projection, orchestratorVersion) : null,
     pools,
     orphans,
-    emptyNote: hasContent ? null : 'No pool tags in this capture.',
+    emptyNote: hasContent
+      ? null
+      : hasPoolTags(projection)
+        ? 'Every pool involves only remotes hidden by the remote filter.'
+        : 'No pool tags in this capture.',
   };
 }
 

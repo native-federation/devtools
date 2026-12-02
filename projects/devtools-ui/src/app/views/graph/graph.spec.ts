@@ -17,7 +17,9 @@ import {
 
 import { PARTICIPANT_COLOR_LOOKUP } from '../../shared/kit/participant-colors';
 import type { FederationModel } from '../../shared/store/federation-model';
+import { deriveCaptureCoverage } from '../../shared/store/capture-coverage';
 import { FederationStore } from '../../shared/store/federation-store';
+import { RemoteFilterStore } from '../../shared/store/remote-filter-store';
 import { ingestSnapshot } from '../../shared/store/ingest';
 import { provideParticipantColors } from '../../shared/store/participant-colors-provider';
 import type {
@@ -89,7 +91,12 @@ async function createSeededViewFixture(projection: CanonicalResolutionProjection
       provideRouter([]),
       {
         provide: FederationStore,
-        useValue: { model: signal({ resolutionProjection: projection } as FederationModel) },
+        useValue: {
+          model: signal({
+            resolutionProjection: projection,
+            coverage: deriveCaptureCoverage(null),
+          } as FederationModel),
+        },
       },
     ],
   }).compileComponents();
@@ -232,7 +239,7 @@ function nodeByLabel(el: HTMLElement, kind: 'remote' | 'dependency', label: stri
 }
 
 const TOOLBAR_HINT =
-  'click remotes to include · click dependencies to show their build files · click a build to expand · hover to trace · dashed node = isolated copy · dotted edge = served by another remote';
+  'click remotes to show or hide them in every tab · click dependencies to show their build files · click a build to expand · hover to trace · dashed node = isolated copy · dotted edge = served by another remote';
 
 describe('GraphView', () => {
   // T1-AC-01: one dependency node with a solid and a dotted consume edge;
@@ -541,7 +548,9 @@ describe('GraphView', () => {
     open.mockRestore();
     // Rendered paths are exactly the consume edges (hit + visible per
     // relation) — bundle-edge references wait for the hover trace.
-    expect(el.querySelectorAll('path').length).toBe(2 * projection.consumerRelations.length);
+    expect(el.querySelectorAll('path.graph-edge-hit, path.graph-edge').length).toBe(
+      2 * projection.consumerRelations.length,
+    );
   });
 
   // T2-AC-06: source clusters carry the same identity slots as the chip
@@ -714,86 +723,75 @@ describe('GraphView', () => {
     expect(el.querySelectorAll('path.graph-bundle-edge').length).toBe(0);
   });
 
-  // T3-AC-02: with only the borrowing consumer selected, the shared copy
-  // is kept (OR over consumers) and its chunks stay rendered although the
-  // emitting source remote is unselected — the emitter is not the consumer.
-  it('keeps the borrowed copy and its chunks when only the borrower is selected', async () => {
+  // T3-AC-02: with only the borrowing consumer shown, the shared copy is
+  // kept (OR over consumers) and its chunks stay rendered although the
+  // emitting source remote is hidden — the emitter is not the consumer.
+  it('keeps the borrowed copy and its chunks when only the borrower is shown', async () => {
     const { fixture, el } = await createViewFixture('clean-skip');
-    nodeByLabel(el, 'remote', 'mfe1').dispatchEvent(new MouseEvent('click'));
+    TestBed.inject(RemoteFilterStore).showOnly(['mfe1']);
     fixture.detectChanges();
 
-    expect(textOf(el.querySelector('.graph-toolbar'))).toContain('filtering by 1 remote');
-    expect(nodeByLabel(el, 'remote', 'mfe1').classList.contains('selected')).toBe(true);
-    expect(nodeByLabel(el, 'remote', 'mfe2').classList.contains('selected')).toBe(false);
-    // Chunk attribution ignores the selection: the mfe2-emitted stub stays.
+    expect(nodeByLabel(el, 'remote', 'mfe1').classList.contains('excluded')).toBe(false);
+    expect(nodeByLabel(el, 'remote', 'mfe2').classList.contains('excluded')).toBe(true);
+    // Chunk attribution ignores the filter: the mfe2-emitted stub stays.
     expect(clusterLabels(el)).toEqual(['mfe2 (1)', 'mfe2 · browser-shared (1)']);
     expect(el.querySelectorAll('.graph-node.chunk').length).toBe(1);
     expect(el.querySelectorAll('.graph-node.remote').length).toBe(3);
     expect(el.querySelectorAll('path.graph-edge').length).toBe(1);
   });
 
-  // T3-AC-03: multi-select is OR — two selected remotes keep the union of
-  // their copies, the remote column renders completely in every filter
-  // state, and Clear restores the unfiltered view.
-  it('filters by the union of selected remotes and restores on Clear', async () => {
+  // T3-AC-03: the filter is OR over the shown remotes — two shown remotes
+  // keep the union of their copies, the remote column renders completely in
+  // every filter state, and Show all restores the unfiltered view.
+  it('keeps the union of the shown remotes and restores on Show all', async () => {
     const { fixture, el } = await createViewFixture('frankenstein-live');
+    const filter = TestBed.inject(RemoteFilterStore);
     expect(el.querySelectorAll('.graph-node.dependency').length).toBe(20);
 
-    nodeByLabel(el, 'remote', 'mermaid').dispatchEvent(new MouseEvent('click'));
+    filter.showOnly(['mermaid']);
     fixture.detectChanges();
     expect(el.querySelectorAll('.graph-node.dependency').length).toBe(1);
     expect(el.querySelectorAll('.graph-node.remote').length).toBe(3);
 
-    nodeByLabel(el, 'remote', 'whiteboard').dispatchEvent(new MouseEvent('click'));
+    filter.showOnly(['mermaid', 'whiteboard']);
     fixture.detectChanges();
-    expect(textOf(el.querySelector('.graph-toolbar'))).toContain('filtering by 2 remotes');
     expect(el.querySelectorAll('.graph-node.dependency').length).toBe(8);
     expect(el.querySelectorAll('.graph-node.remote').length).toBe(3);
 
-    (el.querySelector('.graph-toolbar-clear') as HTMLButtonElement).click();
+    filter.showAll();
     fixture.detectChanges();
     expect(el.querySelectorAll('.graph-node.dependency').length).toBe(20);
-    expect(el.querySelectorAll('.graph-node.remote').length).toBe(3);
     expect(textOf(el.querySelector('.graph-toolbar-hint'))).toBe(TOOLBAR_HINT);
   });
 
-  // Exclude mode: checkboxes start all ticked, clicking a remote unticks it
-  // and hides its consumers; switching back keeps the selection as an include.
-  it('inverts the remote selection in exclude mode with checkbox feedback', async () => {
+  // Clicking a remote node hides it in the app-wide filter: checkboxes start
+  // ticked, the click unticks it and drops its consumers; a second click
+  // shows it again.
+  it('toggles a remote in the shared filter with checkbox feedback', async () => {
     const { fixture, el } = await createViewFixture('frankenstein-live');
     const checked = () =>
       Array.from(el.querySelectorAll('g.graph-node.remote'))
         .filter((node) => node.getAttribute('aria-checked') === 'true')
         .map((node) => textOf(node.querySelector('.graph-node-label')));
-    const modeButton = (label: string) =>
-      Array.from(el.querySelectorAll<HTMLButtonElement>('.graph-filter-mode-button')).find(
-        (button) => textOf(button) === label,
-      )!;
-    expect(checked()).toEqual([]);
-
-    modeButton('Exclude').click();
-    fixture.detectChanges();
-    expect(modeButton('Exclude').getAttribute('aria-pressed')).toBe('true');
     expect(checked()).toEqual(['host', 'mermaid', 'whiteboard']);
     expect(el.querySelectorAll('.graph-remote-check-mark').length).toBe(3);
-    expect(textOf(el.querySelector('.graph-toolbar-hint'))).toContain('click remotes to exclude');
 
     nodeByLabel(el, 'remote', 'whiteboard').dispatchEvent(new MouseEvent('click'));
     fixture.detectChanges();
     expect(checked()).toEqual(['host', 'mermaid']);
     expect(nodeByLabel(el, 'remote', 'whiteboard').classList.contains('excluded')).toBe(true);
-    expect(nodeByLabel(el, 'remote', 'whiteboard').classList.contains('selected')).toBe(false);
-    expect(textOf(el.querySelector('.graph-toolbar'))).toContain('excluding 1 remote');
+    expect([...TestBed.inject(RemoteFilterStore).hidden()]).toEqual(['whiteboard']);
     expect(el.querySelectorAll('.graph-node.dependency').length).toBeLessThan(20);
 
-    modeButton('Include').click();
+    nodeByLabel(el, 'remote', 'whiteboard').dispatchEvent(new MouseEvent('click'));
     fixture.detectChanges();
-    expect(checked()).toEqual(['whiteboard']);
-    expect(el.querySelectorAll('.graph-node.dependency').length).toBe(7);
+    expect(checked()).toEqual(['host', 'mermaid', 'whiteboard']);
+    expect(el.querySelectorAll('.graph-node.dependency').length).toBe(20);
   });
 
-  // T3-AC-04: the toolbar switches hint line ↔ filter state; the cap
-  // message appears only when references were actually capped.
+  // T3-AC-04: the toolbar switches hint line ↔ selection state (the remote
+  // filter lives in the shell, not here); the cap message appears only when
+  // references were actually capped.
   it('switches the toolbar states and shows the cap message only when capped', async () => {
     const { fixture, el } = await createViewFixture('co-declared-share');
     expect(textOf(el.querySelector('.graph-toolbar-hint'))).toBe(TOOLBAR_HINT);
@@ -802,16 +800,22 @@ describe('GraphView', () => {
 
     nodeByLabel(el, 'remote', 'mfe1').dispatchEvent(new MouseEvent('click'));
     fixture.detectChanges();
+    expect(textOf(el.querySelector('.graph-toolbar-hint'))).toBe(TOOLBAR_HINT);
+
+    el.querySelector('g.graph-node.dependency')!.dispatchEvent(new MouseEvent('click'));
+    fixture.detectChanges();
     expect(el.querySelector('.graph-toolbar-hint')).toBeNull();
-    expect(textOf(el.querySelector('.graph-toolbar-line'))).toBe('filtering by 1 remote');
+    expect(textOf(el.querySelector('.graph-toolbar-line'))).toBe(
+      'build files of 1 selected dependency',
+    );
     expect(el.querySelector('.graph-toolbar-clear')).not.toBeNull();
     expect(el.querySelector('.graph-toolbar-cap')).toBeNull();
   });
 
   // Codex review fix: interaction state is per capture — an in-place
-  // Refresh resets selection and hover, so no stale remote name can filter
-  // a newer capture's graph empty and no stale hover key can dim it. (A
-  // fixture switch reloads the whole app; this covers the in-place path.)
+  // Refresh resets selection and hover, and a hidden remote the newer
+  // capture no longer lists leaves the filter, so no stale name can filter
+  // the graph empty and no stale hover key can dim it.
   it('resets selection and hover when a new capture arrives', async () => {
     const provider = new FixtureSnapshotProvider('clean-skip');
     const { fixture, el } = await createViewFixture('clean-skip', [
@@ -819,11 +823,12 @@ describe('GraphView', () => {
     ]);
     nodeByLabel(el, 'remote', 'mfe1').dispatchEvent(new MouseEvent('click'));
     fixture.detectChanges();
+    el.querySelector('g.graph-node.dependency')!.dispatchEvent(new MouseEvent('click'));
     nodeByLabel(el, 'dependency', '@nf-lab/conflict-lib').dispatchEvent(
       new MouseEvent('mouseenter'),
     );
     fixture.detectChanges();
-    expect(textOf(el.querySelector('.graph-toolbar'))).toContain('filtering by 1 remote');
+    expect(textOf(el.querySelector('.graph-toolbar'))).toContain('build files of');
     expect(el.querySelectorAll('.dim').length).toBeGreaterThan(0);
 
     // The inspected content changes underneath the open panel, then Refresh.
@@ -832,7 +837,7 @@ describe('GraphView', () => {
     await settle(fixture);
 
     expect(textOf(el.querySelector('.graph-toolbar-hint'))).toBe(TOOLBAR_HINT);
-    expect(el.querySelectorAll('.graph-node.remote.selected').length).toBe(0);
+    expect(TestBed.inject(RemoteFilterStore).hidden().size).toBe(0);
     expect(el.querySelectorAll('.graph-node.dependency').length).toBe(20);
     expect(el.querySelectorAll('.dim').length).toBe(0);
     expect(el.querySelectorAll('path.graph-bundle-edge').length).toBe(0);

@@ -49,7 +49,7 @@ registrations, claim-less bindings and chunks show only when the capture has
 them.
 
 **Graph** — remotes, dependencies, and build files as one traceable picture:
-tick remotes to include or exclude their consumers, hover to trace a
+tick remotes to show or hide them (the app-wide remote filter), hover to trace a
 resolution path (a dependency's tooltip lists all its entrypoints, ↗ opens it
 in Packages), select dependencies to narrow the build files to theirs — every
 line is then drawn, white into a selected dependency, grey elsewhere — or
@@ -85,6 +85,23 @@ contradiction reads as unexplained, never guessed. A pool is pending while a
 member is `dirty` or a runtime load left its scope undecided (`cache-state`).
 Pool chips in Packages and Remotes open the card on that remote's row. The tab
 appears only when the capture carries a pool tag.
+
+**Remote filter and coverage** — the shell's `Remotes: k of N shown` picker
+lists every remote name the capture holds and hides the unticked ones in every
+tab; a refresh keeps the hidden names the new capture still lists. Names are
+the top-level keys of `remotes`, `shared-chunks` and `scoped-externals`, read
+before any value, so a remote is listed even when the entry budget cut its data
+or its registration was unreadable (up to 4096 per repository; beyond that the
+picker says how many are not listed). Coverage says what was not captured: a
+remote is `incomplete` when any of its data raised a collection error,
+`not registered` when only its name survived, and a cut share scope of
+`shared-externals` is named in the capture-status strip. Coverage is counted
+separately from the error list, so the 128-error cap cannot hide a loss.
+Narrowing collection to the selected remotes is deliberately not built: the
+budget fits about 100 remotes, and shared-externals is keyed by scope, not
+remote. If needed, the panel would pass the names into the probe as a JSON
+literal it builds itself (`(${SOURCE})(${JSON.stringify(names)})`, names
+checked with `isSafeKey`), so the page still contributes no text.
 
 Any snapshot can be exported as JSON, which doubles as a reproducible bug
 report.

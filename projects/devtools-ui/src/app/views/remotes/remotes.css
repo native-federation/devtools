@@ -42,6 +42,10 @@
   color: var(--nf-color-conflict-text);
 }
 
+.mark-coverage {
+  color: var(--nf-color-warning-text);
+}
+
 /* Capture-boundary claim in the EMPTY state — observation, not error. */
 .boundary-note {
   margin: 8px 2px 0;
