@@ -6,7 +6,7 @@
       class="nf-button remote-filter-toggle"
       [class.filtering]="vm.filtering"
       [attr.aria-expanded]="open()"
-      aria-controls="nf-remote-filter-panel"
+      [attr.aria-controls]="open() ? 'nf-remote-filter-panel' : null"
       (click)="toggleOpen()"
     >
       Remotes: {{ vm.summary }}

@@ -64,6 +64,8 @@ export interface RemotesVm {
   remoteCount: number;
   rows: TreeTableRow<RemoteRowVm>[];
   detail: RemoteDetailVm | null;
+  /** Shown in place of the detail when the selected name has no captured registration. */
+  detailNote: string | null;
   /** Capture-boundary statement — what this list cannot enumerate. */
   boundaryNote: string;
   /** Honest empty note; null while the list has rows. */
@@ -120,10 +122,17 @@ export function buildRemotesVm(model: FederationModel, ui: RemotesUiState): Remo
   const all = [...registered, ...unregistered];
   const rows = all.filter((row) => isRemoteShown(row.payload.name, hidden));
 
+  const detail = buildRemoteDetail(model, indexes, ui.selectedName);
+  const selectedUnregistered =
+    detail === null &&
+    ui.selectedName !== null &&
+    unregistered.some((row) => row.payload.name === ui.selectedName);
+
   return {
     remoteCount: model.remotes.length,
     rows,
-    detail: buildRemoteDetail(model, indexes, ui.selectedName),
+    detail,
+    detailNote: selectedUnregistered ? coverageChipOf('unregistered')!.tooltip : null,
     boundaryNote: REMOTES_BOUNDARY_NOTE,
     emptyNote:
       all.length === 0

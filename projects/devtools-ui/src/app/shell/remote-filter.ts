@@ -18,8 +18,10 @@ import { RemoteFilterVm, buildRemoteFilterVm } from './remote-filter-vm';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './remote-filter.html',
   styleUrl: './remote-filter.css',
+  host: { '(document:pointerdown)': 'closeOutside($event)' },
 })
 export class RemoteFilter {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly store = inject(FederationStore);
   protected readonly filter = inject(RemoteFilterStore);
   private readonly toggleButton = viewChild.required<ElementRef<HTMLButtonElement>>('toggle');
@@ -41,6 +43,13 @@ export class RemoteFilter {
   protected close(): void {
     this.open.set(false);
     this.toggleButton().nativeElement.focus();
+  }
+
+  // No refocus: the pointer already moved focus where the user wants it.
+  protected closeOutside(event: Event): void {
+    if (this.open() && !this.host.nativeElement.contains(event.target as Node | null)) {
+      this.open.set(false);
+    }
   }
 
   protected setQuery(query: string): void {

@@ -36,7 +36,11 @@
         </div>
 
         <div nfDetail class="remote-detail-pane">
-          <nf-remote-detail [detail]="vm.detail" />
+          @if (vm.detailNote; as note) {
+            <p class="view-observation">{{ note }}</p>
+          } @else {
+            <nf-remote-detail [detail]="vm.detail" />
+          }
         </div>
       </nf-master-detail>
     }

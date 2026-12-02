@@ -46,6 +46,22 @@ describe('Remotes tab', () => {
     expect(lost).toMatchObject({ marks: [], serves: null });
     expect(lost.coverage?.label).toBe('not registered');
   });
+
+  it('explains a selected unregistered remote instead of an empty detail', () => {
+    const snapshot = structuredClone(FIXTURES['frankenstein-live']);
+    snapshot.runtime!.remoteNames = [...snapshot.runtime!.remoteNames!, 'lost'];
+    const model = ingestSnapshot(snapshot);
+
+    const lost = buildRemotesVm(model, { selectedName: 'lost' });
+    const registered = buildRemotesVm(model, { selectedName: 'mermaid' });
+    // An unknown name (e.g. a stale `select` param) is not claimed to be listed by the registry.
+    const unknown = buildRemotesVm(model, { selectedName: 'nowhere' });
+
+    expect(lost.detail).toBeNull();
+    expect(lost.detailNote).toBe('Listed by the registry, but its registration was not captured.');
+    expect(registered.detailNote).toBeNull();
+    expect(unknown.detailNote).toBeNull();
+  });
 });
 
 describe('Packages tab', () => {
@@ -68,6 +84,22 @@ describe('Packages tab', () => {
       'every package involves only remotes hidden by the remote filter',
     );
     expect(filtered.selectedPackage).toBe(first.packageName);
+  });
+
+  // pooling-anchor: the host is involved in 1 of 2 packages. Hiding the selected participant
+  // removes its chip, so the selection must stop narrowing instead of becoming uncleareable.
+  it('treats a hidden selected participant as no selection, and restores it when shown', () => {
+    const model = modelOf('pooling-anchor');
+    const ui = { filter: 'all' as const, selectedId: null };
+    const hidden = new Set([NF_HOST]);
+
+    const selectedHidden = buildPackagesVm(model, { ...ui, selectedParticipant: NF_HOST, hidden });
+    const noneHidden = buildPackagesVm(model, { ...ui, selectedParticipant: null, hidden });
+    const selectedShown = buildPackagesVm(model, { ...ui, selectedParticipant: NF_HOST });
+
+    expect(selectedHidden).toEqual(noneHidden);
+    expect(selectedHidden.rows).toHaveLength(2);
+    expect(selectedShown.rows).toHaveLength(1);
   });
 });
 

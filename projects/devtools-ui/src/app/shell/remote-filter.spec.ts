@@ -121,4 +121,28 @@ describe('RemoteFilter', () => {
     expect(el.querySelector('.remote-filter-panel')).toBeNull();
     expect(document.activeElement).toBe(toggle);
   });
+
+  // The panel is not in the DOM while closed, so aria-controls must not point at it then.
+  it('references the panel from aria-controls only while it is open', async () => {
+    const { fixture, toggle } = await render(coverageOf());
+
+    expect(toggle.getAttribute('aria-controls')).toBe('nf-remote-filter-panel');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.hasAttribute('aria-controls')).toBe(false);
+  });
+
+  it('closes on a pointerdown outside, but not on one inside the panel', async () => {
+    const { fixture, el } = await render(coverageOf());
+
+    el.querySelector('.remote-filter-search')!.dispatchEvent(
+      new Event('pointerdown', { bubbles: true }),
+    );
+    fixture.detectChanges();
+    expect(el.querySelector('.remote-filter-panel')).not.toBeNull();
+
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    fixture.detectChanges();
+    expect(el.querySelector('.remote-filter-panel')).toBeNull();
+  });
 });

@@ -178,7 +178,11 @@ export function buildPackagesVm(model: FederationModel, ui: PackagesUiState): Pa
   );
 
   const participants = participantChips(entries).filter((chip) => isRemoteShown(chip.name, hidden));
-  const selected = ui.selectedParticipant;
+  // A hidden participant has no chip to clear, so it must not keep narrowing the list.
+  const selected =
+    ui.selectedParticipant !== null && isRemoteShown(ui.selectedParticipant, hidden)
+      ? ui.selectedParticipant
+      : null;
   const involvedEntries =
     selected === null ? entries : entries.filter((entry) => entry.involved.has(selected));
   const filters = FILTERS.map((option) => ({
