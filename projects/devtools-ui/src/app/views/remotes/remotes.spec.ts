@@ -479,6 +479,20 @@ describe('RemotesView', () => {
     expect(el.querySelector('.detail-name')?.textContent?.trim()).toBe('mfe1');
   });
 
+  // A name the registry lists without a registration: its row would otherwise open an empty pane.
+  it('explains a selected remote that has no captured registration', async () => {
+    const snapshot = structuredClone(FIXTURES['clean-skip']);
+    snapshot.runtime!.remoteNames = [...snapshot.runtime!.remoteNames!, 'lost'];
+    const fixture = await createView({ fixture: snapshot, select: 'lost' });
+    const el = fixture.nativeElement as HTMLElement;
+
+    const pane = el.querySelector<HTMLElement>('.remote-detail-pane')!;
+    expect(pane.textContent?.trim()).toBe(
+      'Listed by the registry, but its registration was not captured.',
+    );
+    expect(pane.querySelector('nf-remote-detail')).toBeNull();
+  });
+
   it('speaks the fixed vocabulary across list and detail', async () => {
     const fixture = await createView({ fixture: 'frankenstein-live', select: NF_HOST });
     const el = fixture.nativeElement as HTMLElement;

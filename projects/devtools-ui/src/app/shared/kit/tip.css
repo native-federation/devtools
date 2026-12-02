@@ -1,4 +1,5 @@
 .nf-tip {
+  box-sizing: border-box;
   position: fixed;
   z-index: 10;
   max-width: 360px;
@@ -32,15 +33,21 @@
 }
 
 .nf-tip-list {
+  max-width: min(560px, calc(100vw - 16px));
+  white-space: nowrap;
   font-family: var(--nf-font-mono);
   font-size: 11px;
 }
 
-/* A long `+N more` list reads in columns. */
-.nf-tip-columns {
-  columns: 3 8em;
+.nf-tip-list:not(.nf-tip-scroll) .nf-tip-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.nf-tip-columns .nf-tip-line {
-  break-inside: avoid;
+/* About 12 rows plus a head fit in 240px; tip.ts predicts scrolling from that (and 80-char rows). */
+.nf-tip-scroll {
+  max-height: 240px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
 }

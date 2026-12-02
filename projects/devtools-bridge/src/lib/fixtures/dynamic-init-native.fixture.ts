@@ -13,7 +13,7 @@ export const dynamicInitNativeFixture: SnapshotV1 = {
     "pageUrl": "http://localhost:4300/",
     "capturedAt": "2026-08-11T09:55:29.082Z",
     "mode": "passive",
-    "collectorVersion": "nf-devtools-collector/5"
+    "collectorVersion": "nf-devtools-collector/6"
   },
   "channels": {
     "nativeFederationGlobals": {
@@ -132,7 +132,13 @@ export const dynamicInitNativeFixture: SnapshotV1 = {
         "mapping-or-exposed": []
       }
     },
-    "generation": "v4.5"
+    "generation": "v4.5",
+    "remoteNames": [
+      "__NF-HOST__",
+      "mfe1",
+      "mfe2"
+    ],
+    "coverage": {}
   },
   "importMaps": {
     "documentMaps": [

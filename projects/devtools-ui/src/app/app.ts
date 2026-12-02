@@ -7,10 +7,18 @@ import { SnapshotExportService } from './shared/snapshot-export.service';
 import { FederationStore } from './shared/store/federation-store';
 import { hasPoolTags } from './views/pools/pools-view-model';
 import { CaptureStatusStrip } from './shell/capture-status-strip';
+import { RemoteFilter } from './shell/remote-filter';
 
 @Component({
   selector: 'nf-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, CaptureStatusStrip, NgComponentOutlet],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    CaptureStatusStrip,
+    RemoteFilter,
+    NgComponentOutlet,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

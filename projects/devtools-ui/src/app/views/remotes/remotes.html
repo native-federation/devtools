@@ -25,13 +25,22 @@
                 @if (payload.serves; as serves) {
                   <span class="mark tip" [attr.data-tip]="serves.note">{{ serves.label }}</span>
                 }
+                @if (payload.coverage; as coverage) {
+                  <span class="mark mark-coverage tip" [attr.data-tip]="coverage.tooltip">{{
+                    coverage.label
+                  }}</span>
+                }
               </span>
             </ng-template>
           </nf-tree-table>
         </div>
 
         <div nfDetail class="remote-detail-pane">
-          <nf-remote-detail [detail]="vm.detail" />
+          @if (vm.detailNote; as note) {
+            <p class="view-observation">{{ note }}</p>
+          } @else {
+            <nf-remote-detail [detail]="vm.detail" />
+          }
         </div>
       </nf-master-detail>
     }

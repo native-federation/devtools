@@ -15,6 +15,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ParticipantChip } from '../../shared/kit/participant-chip';
 import { TipHost, TipPopup } from '../../shared/kit/tip';
 import { FederationStore } from '../../shared/store/federation-store';
+import { RemoteFilterStore } from '../../shared/store/remote-filter-store';
 import {
   POOLING_DOCS_URL,
   POOLS_DEFINITION,
@@ -42,6 +43,7 @@ import {
 })
 export class PoolsView {
   private readonly store = inject(FederationStore);
+  private readonly remoteFilter = inject(RemoteFilterStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   // `/pools?select=<pool ID>&remote=<remote>` from a chip or a graph cluster; an unknown ID highlights nothing.
@@ -149,6 +151,7 @@ export class PoolsView {
           model.resolutionProjection,
           model.provenance.runtimeSource?.orchestratorVersion ?? null,
           this.lens(),
+          this.remoteFilter.hidden(),
         );
   });
 }

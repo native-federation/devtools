@@ -22,6 +22,7 @@
  */
 import type { TreeTableRow } from '../../shared/kit/tree-table';
 import type { FederationModel } from '../../shared/store/federation-model';
+import { isRemoteShown } from '../../shared/store/remote-filter-store';
 import type { PackageScopeVerdicts, SharedExternalId } from '../../shared/store/resolution';
 import { PackageDetailVm, buildDetail } from './packages-detail-vm';
 import { PackageViewVm, buildPackageView } from './packages-version-vm';
@@ -70,6 +71,8 @@ export interface PackagesUiState {
   filter: PackagesFilter;
   /** Raw participant name; null shows every package (single-select chips). */
   selectedParticipant: string | null;
+  /** Remotes hidden by the app-wide remote filter; absent hides none. */
+  hidden?: ReadonlySet<string>;
   /** Case-insensitive substring of the package name; empty or absent shows all. */
   query?: string;
   /** Defaults to `name`. */
@@ -167,10 +170,19 @@ export function buildPackagesVm(model: FederationModel, ui: PackagesUiState): Pa
   const indexes = buildCanonicalIndexes(model);
   const groups = groupPackages(model, indexes);
   const scopes = summarizeScopes(groups);
-  const entries = entriesOf(groups, model.resolutionProjection.packageScopeVerdicts, indexes);
+  const hidden = ui.hidden ?? new Set<string>();
+  const allEntries = entriesOf(groups, model.resolutionProjection.packageScopeVerdicts, indexes);
+  // A package stays listed while any remote involved in it is shown; a selected one keeps its detail.
+  const entries = allEntries.filter((entry) =>
+    [...entry.involved].some((name) => isRemoteShown(name, hidden)),
+  );
 
-  const participants = participantChips(entries);
-  const selected = ui.selectedParticipant;
+  const participants = participantChips(entries).filter((chip) => isRemoteShown(chip.name, hidden));
+  // A hidden participant has no chip to clear, so it must not keep narrowing the list.
+  const selected =
+    ui.selectedParticipant !== null && isRemoteShown(ui.selectedParticipant, hidden)
+      ? ui.selectedParticipant
+      : null;
   const involvedEntries =
     selected === null ? entries : entries.filter((entry) => entry.involved.has(selected));
   const filters = FILTERS.map((option) => ({
@@ -188,7 +200,9 @@ export function buildPackagesVm(model: FederationModel, ui: PackagesUiState): Pa
 
   const selection = parseSelection(ui.selectedId);
   const selectedEntry =
-    selection === null ? undefined : entries.find((e) => e.packageName === selection.packageName);
+    selection === null
+      ? undefined
+      : allEntries.find((e) => e.packageName === selection.packageName);
   const focusedGroup =
     selectedEntry?.groups.find((group) => group.scope === selection?.scope) ??
     selectedEntry?.groups[0];
@@ -197,6 +211,8 @@ export function buildPackagesVm(model: FederationModel, ui: PackagesUiState): Pa
   let emptyNote: string | null = null;
   if (groups.length === 0) {
     emptyNote = 'no shared packages in this capture';
+  } else if (entries.length === 0) {
+    emptyNote = 'every package involves only remotes hidden by the remote filter';
   } else if (rows.length === 0) {
     const who = selected === null ? null : participantDisplay(selected);
     const what = FILTER_NOUNS[ui.filter];

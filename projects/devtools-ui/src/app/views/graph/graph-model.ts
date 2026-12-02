@@ -1,3 +1,4 @@
+import { isRemoteShown } from '../../shared/store/remote-filter-store';
 import type {
   BundleClaim,
   CanonicalResolutionProjection,
@@ -106,12 +107,10 @@ export function buildGraphModel(
 
   // --- Consumer filter (OR over a copy's consume relations) --------------
   // The remote column is never filtered, and the honesty surfaces below
-  // (`droppedRelationIds`, `completeness`) stay selection-independent.
-  const selectedRemotes = options.selectedRemotes ?? new Set<string>();
-  const filtering = selectedRemotes.size > 0;
-  const excluding = options.filterMode === 'exclude';
-  const consumerShown = (name: string): boolean =>
-    !filtering || selectedRemotes.has(name) !== excluding;
+  // (`droppedRelationIds`, `completeness`) stay filter-independent.
+  const hiddenRemotes = options.hiddenRemotes ?? new Set<string>();
+  const filtering = hiddenRemotes.size > 0;
+  const consumerShown = (name: string): boolean => isRemoteShown(name, hiddenRemotes);
   const consumersByCopyId = new Map<string, Set<string>>();
   for (const relation of projection.consumerRelations) {
     const consumers = consumersByCopyId.get(relation.copyId) ?? new Set<string>();

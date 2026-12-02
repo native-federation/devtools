@@ -20,25 +20,6 @@
             </button>
           }
         </div>
-        <div
-          class="graph-group-by graph-filter-mode"
-          role="group"
-          aria-label="remote selection mode"
-        >
-          <span class="graph-group-by-label">selection</span>
-          @for (option of filterModeOptions; track option.value) {
-            <button
-              type="button"
-              class="nf-button graph-filter-mode-button"
-              [class.active]="filterMode() === option.value"
-              [attr.aria-pressed]="filterMode() === option.value"
-              [attr.data-tip]="option.hint"
-              (click)="setFilterMode(option.value)"
-            >
-              {{ option.label }}
-            </button>
-          }
-        </div>
         @if (selectionLine(); as line) {
           <span class="graph-toolbar-line">{{ line }}</span>
           <button type="button" class="nf-button graph-toolbar-clear" (click)="clearSelection()">
@@ -46,9 +27,9 @@
           </button>
         } @else {
           <span class="graph-toolbar-line graph-toolbar-hint">
-            click remotes to {{ filterMode() }} · click dependencies to show their build files ·
-            click a build to expand · hover to trace · dashed node = isolated copy · dotted edge =
-            served by another remote
+            click remotes to show or hide them in every tab · click dependencies to show their build
+            files · click a build to expand · hover to trace · dashed node = isolated copy · dotted
+            edge = served by another remote
           </span>
         }
         @if (vm.cappedEdges > 0) {
@@ -153,8 +134,7 @@
                 <g
                   class="graph-node remote"
                   [class.host]="node.isHost"
-                  [class.selected]="filterMode() === 'include' && selectedRemotes().has(node.id)"
-                  [class.excluded]="filterMode() === 'exclude' && selectedRemotes().has(node.id)"
+                  [class.excluded]="!remoteChecked(node.id)"
                   role="checkbox"
                   [attr.aria-checked]="remoteChecked(node.id)"
                   [class.dim]="nodeDimmed(node.key)"

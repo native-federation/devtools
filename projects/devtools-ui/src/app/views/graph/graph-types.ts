@@ -82,12 +82,6 @@ export const GROUP_BY_OPTIONS = [
 ] as const;
 export type GroupBy = (typeof GROUP_BY_OPTIONS)[number]['value'];
 
-export const FILTER_MODE_OPTIONS = [
-  { value: 'include', label: 'Include', hint: 'show only the consumers of the selected remotes' },
-  { value: 'exclude', label: 'Exclude', hint: 'hide the consumers of the selected remotes' },
-] as const;
-export type FilterMode = (typeof FILTER_MODE_OPTIONS)[number]['value'];
-
 export type GraphColumnKey = 'remotes' | 'dependencies' | 'chunks';
 
 export interface GraphColumn {
@@ -281,18 +275,16 @@ export interface GraphBuildOptions {
    */
   participantColors?: ReadonlyMap<string, number>;
   /**
-   * Consumer filter: with a non-empty selection a copy is kept when at
-   * least one of its consume relations names a selected remote (OR), and
-   * consume edges from unselected remotes drop. The remote column always
-   * renders completely, and chunk attribution follows the kept copies'
-   * claims regardless of the emitter's selection state — the emitter is
+   * Remotes hidden by the remote filter: with a non-empty set a copy is
+   * kept when at least one of its consume relations names a shown remote
+   * (OR), and consume edges from hidden remotes drop. The remote column
+   * always renders completely, and chunk attribution follows the kept
+   * copies' claims whether or not the emitter is hidden — the emitter is
    * not the consumer. Capture honesty (`droppedRelationIds`,
-   * `completeness`) stays selection-independent: a relation removed by the
+   * `completeness`) stays filter-independent: a relation removed by the
    * filter is filtered, never "dropped".
    */
-  selectedRemotes?: ReadonlySet<string>;
-  /** `exclude` inverts the selection: every remote except the selected ones counts. Defaults to `include`. */
-  filterMode?: FilterMode;
+  hiddenRemotes?: ReadonlySet<string>;
   /** Dependency-column clustering; defaults to `provider`. The node and edge set never depends on it. */
   groupBy?: GroupBy;
   /**

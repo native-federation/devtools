@@ -7,9 +7,9 @@
  */
 export const DEFAULT_LIMITS = Object.freeze({
   maxDepth: 12,
-  maxEntries: 512,
-  maxObjectKeys: 128,
-  maxArrayItems: 128,
+  maxEntries: 16384,
+  maxObjectKeys: 4096,
+  maxArrayItems: 4096,
   maxStringLength: 4096,
   maxErrorDetailLength: 512,
   maxErrors: 128,
@@ -20,4 +20,4 @@ export const DEFAULT_LIMITS = Object.freeze({
 export type CollectorLimits = typeof DEFAULT_LIMITS;
 
 /** Version stamp the mapper writes into `SnapshotV1.capture.collectorVersion`. */
-export const COLLECTOR_VERSION = 'nf-devtools-collector/5';
+export const COLLECTOR_VERSION = 'nf-devtools-collector/6';

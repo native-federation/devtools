@@ -5,7 +5,7 @@ import { ChromeSnapshotProvider } from './chrome-snapshot-provider';
 // Raw probe results as they come back over the DevTools eval boundary —
 // minimal but schema-valid shapes (see the collector's passive probe).
 const rawProbe = (importShim: Record<string, unknown>) => ({
-  schemaVersion: 'passive-probe/5',
+  schemaVersion: 'passive-probe/6',
   page: { origin: 'https://lab.example', path: '/app', readyState: 'complete' },
   globals: {
     nativeFederation: { present: false },
@@ -15,13 +15,16 @@ const rawProbe = (importShim: Record<string, unknown>) => ({
   errors: [],
 });
 
-// A passive-probe/5 result carrying the runtime source the storage gate reads.
+// A passive-probe/6 result carrying the runtime source the storage gate reads.
 const rawSourcedProbe = (
   source: Record<string, unknown>,
   nativeFederation: Record<string, unknown> = { present: false },
 ) => {
   const probe = rawProbe({ present: false });
-  return { ...probe, globals: { ...probe.globals, nativeFederation: { ...nativeFederation, source } } };
+  return {
+    ...probe,
+    globals: { ...probe.globals, nativeFederation: { ...nativeFederation, source } },
+  };
 };
 
 const RAW_STORAGE = {

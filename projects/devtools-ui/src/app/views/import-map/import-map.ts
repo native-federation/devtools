@@ -12,6 +12,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { ParticipantChip } from '../../shared/kit/participant-chip';
 import { FederationStore } from '../../shared/store/federation-store';
+import { RemoteFilterStore } from '../../shared/store/remote-filter-store';
 import {
   IMPORT_MAP_SECTION_CONTRACT,
   ImportMapGroupVm,
@@ -40,6 +41,7 @@ import {
 })
 export class ImportMapView {
   private readonly store = inject(FederationStore);
+  private readonly remoteFilter = inject(RemoteFilterStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly sectionContract = IMPORT_MAP_SECTION_CONTRACT;
@@ -54,7 +56,10 @@ export class ImportMapView {
     if (model === null) {
       return null;
     }
-    return buildImportMapVm(model, { selected: this.selected() });
+    return buildImportMapVm(model, {
+      selected: this.selected(),
+      hidden: this.remoteFilter.hidden(),
+    });
   });
 
   /** Explicit fold choices per section; absent = the selection decides. */

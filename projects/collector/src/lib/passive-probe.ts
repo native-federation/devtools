@@ -40,19 +40,25 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
   "use strict";
 
   const limits = Object.freeze({
-    maxArrayItems: 128,
+    maxArrayItems: 4096,
+    maxEntries: 16384,
     maxErrors: 128,
     maxImportMaps: 32,
-    maxImportMapTextLength: 131072,
+    maxImportMapTextLength: 1048576,
+    maxImportMapTotalLength: 4194304,
     maxNamespaces: 8,
-    maxObjectKeys: 128,
-    maxStringLength: 4096,
-    maxTotalEntries: 512
+    maxObjectKeys: 4096,
+    maxRepositoryChars: 4194304,
+    maxStringLength: 4096
   });
   const errors = [];
   let retainedEntries = 0;
+  let retainedChars = 0;
+  // Counts every error, also those past maxErrors, so coverage cannot be crowded out of the error list.
+  let issues = 0;
 
   const addError = (stage, code, path, observed) => {
+    issues += 1;
     if (errors.length >= limits.maxErrors) return;
     const detail = {};
     if (typeof path === "string") detail.path = path.slice(0, 512);
@@ -82,7 +88,14 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
   const boundedString = (value, path) => {
     if (typeof value !== "string") return null;
     if (value.length > limits.maxStringLength) addError("probe", "string-limit", path, value.length);
-    return value.slice(0, limits.maxStringLength);
+    const sliced = value.slice(0, limits.maxStringLength);
+    // Bounds the eval transfer: one aliased page string can be referenced thousands of times.
+    if (retainedChars + sliced.length > limits.maxRepositoryChars) {
+      addError("probe", "string-budget-limit", path, value.length);
+      return null;
+    }
+    retainedChars += sliced.length;
+    return sliced;
   };
   const readData = (value, key, path) => {
     if (!isObjectLike(value)) return { status: "invalid" };
@@ -99,25 +112,29 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
       return { status: "error" };
     }
   };
-  const ownKeys = (value, path) => {
-    if (!isObjectLike(value)) return [];
+  const listKeys = (value, path) => {
+    if (!isObjectLike(value)) return { keys: [], observed: 0 };
     let keys;
     try {
       keys = Object.keys(value);
     } catch {
       addError("probe", "keys-unavailable", path);
-      return [];
+      return { keys: [], observed: 0 };
     }
-    const remaining = Math.max(0, limits.maxTotalEntries - retainedEntries);
+    const remaining = Math.max(0, limits.maxEntries - retainedEntries);
     const maximum = Math.min(limits.maxObjectKeys, remaining);
     if (keys.length > maximum) addError("probe", "object-key-limit", path, keys.length);
     const output = [];
+    let unsafe = 0;
     for (let index = 0; index < keys.length && output.length < maximum; index += 1) {
       if (isSafeKey(keys[index])) output.push(keys[index]);
+      else unsafe += 1;
     }
+    if (unsafe > 0) addError("probe", "unsafe-key", path, unsafe);
     retainedEntries += output.length;
-    return output;
+    return { keys: output, observed: keys.length };
   };
+  const ownKeys = (value, path) => listKeys(value, path).keys;
   const arrayLength = (value, path) => {
     let array;
     try {
@@ -129,7 +146,7 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
     if (!array) return null;
     const length = readData(value, "length", path + ".length");
     if (length.status !== "data" || !Number.isSafeInteger(length.value) || length.value < 0) return null;
-    const remaining = Math.max(0, limits.maxTotalEntries - retainedEntries);
+    const remaining = Math.max(0, limits.maxEntries - retainedEntries);
     const maximum = Math.min(limits.maxArrayItems, remaining);
     if (length.value > maximum) addError("probe", "array-item-limit", path, length.value);
     const retained = Math.min(length.value, maximum);
@@ -248,6 +265,14 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
       const keys = ownKeys(value, path);
       for (let index = 0; index < keys.length; index += 1) {
         const key = keys[index];
+        // Depth-0 keys are remote and scope names, already bounded by the key caps.
+        if (depth > 0) {
+          if (retainedChars + key.length > limits.maxRepositoryChars) {
+            addError("probe", "string-budget-limit", path + ".entry", key.length);
+            continue;
+          }
+          retainedChars += key.length;
+        }
         const item = readData(value, key, path + ".entry");
         if (item.status !== "data") continue;
         const projected = project(item.value, schema.value, path + ".entry", depth + 1);
@@ -256,6 +281,24 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
       return output;
     }
     return undefined;
+  };
+
+  // A repository's top-level keys (remote names, or share scopes) are listed before any value is read,
+  // so they survive every later limit; a key whose subtree raised an issue is reported as partial.
+  const projectRepository = (value, schema, path) => {
+    if (!isObjectLike(value)) return undefined;
+    const listed = listKeys(value, path);
+    const output = {};
+    const partial = [];
+    for (let index = 0; index < listed.keys.length; index += 1) {
+      const key = listed.keys[index];
+      const before = issues;
+      const item = readData(value, key, path + ".entry");
+      const projected = item.status === "data" ? project(item.value, schema.value, path + ".entry", 1) : undefined;
+      if (projected !== undefined) defineSafe(output, key.slice(0, limits.maxStringLength), projected);
+      if (issues > before) partial.push(key);
+    }
+    return { value: output, keys: listed.keys, partial, keysObserved: listed.observed };
   };
 
   const descriptorSummary = (name) => {
@@ -327,16 +370,38 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
         continue;
       }
       const valueType = repository.value === null ? "null" : typeof repository.value;
-      const projected = project(repository.value, repositorySchemas[name], "repository." + name, 0);
-      nativeSummary.repositories[name] = projected === undefined
+      const schema = repositorySchemas[name];
+      const path = "repository." + name;
+      // One budget per repository, as on the host: a large repository must not starve the next.
+      retainedEntries = 0;
+      retainedChars = 0;
+      if (schema.type !== "map") {
+        const projected = project(repository.value, schema, path, 0);
+        nativeSummary.repositories[name] = projected === undefined
+          ? { present: true, descriptor: "data", valueType }
+          : { present: true, descriptor: "data", valueType, value: projected };
+        continue;
+      }
+      const projection = projectRepository(repository.value, schema, path);
+      nativeSummary.repositories[name] = projection === undefined
         ? { present: true, descriptor: "data", valueType }
-        : { present: true, descriptor: "data", valueType, value: projected };
+        : {
+            present: true,
+            descriptor: "data",
+            valueType,
+            value: projection.value,
+            keys: projection.keys,
+            partial: projection.partial,
+            keysObserved: projection.keysObserved
+          };
     }
   }
 
   const importShimSummary = descriptorSummary("importShim");
   if (Object.prototype.hasOwnProperty.call(importShimSummary, "value")) delete importShimSummary.value;
 
+  // A hostile last repository must not starve the page metadata.
+  retainedChars = 0;
   const page = { origin: null, path: null, readyState: null };
   try {
     page.origin = boundedString(globalThis.location.origin, "page.origin");
@@ -353,6 +418,7 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
     const retained = Math.min(observed, limits.maxImportMaps);
     if (observed > retained) addError("probe", "import-map-count-limit", "importMaps", observed);
     const collected = [];
+    let importMapChars = 0;
     for (let index = 0; index < retained; index += 1) {
       const node = nodes[index];
       let type = null;
@@ -369,6 +435,12 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
         addError("probe", "import-map-text-limit", "importMaps[" + index + "]", text.length);
         text = text.slice(0, limits.maxImportMapTextLength);
       }
+      const remaining = limits.maxImportMapTotalLength - importMapChars;
+      if (text.length > remaining) {
+        addError("probe", "import-map-text-limit", "importMaps[" + index + "]", text.length);
+        text = text.slice(0, remaining);
+      }
+      importMapChars += text.length;
       collected.push({ index, type, text });
     }
     importMaps = collected;
@@ -377,7 +449,7 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
   }
 
   return {
-    schemaVersion: "passive-probe/5",
+    schemaVersion: "passive-probe/6",
     page,
     globals: {
       orchestrator: orchestratorSummary,

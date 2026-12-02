@@ -16,12 +16,13 @@
  * hostile page — nothing from it is trusted until it passed this
  * projection (which also sanitizes every `url`-typed field).
  */
-import { appendError } from './errors';
+import { appendError, type CollectionError } from './errors';
 import {
   boundedString,
   childContext,
   defineSafe,
   isObjectLike,
+  listOwnKeys,
   readDataProperty,
   safeArrayLength,
   safeOwnKeys,
@@ -37,6 +38,8 @@ export type SchemaNode =
   | { type: 'array'; item: SchemaNode }
   | { type: 'record'; fields: Record<string, SchemaNode> }
   | { type: 'map'; value: SchemaNode };
+
+export type MapSchemaNode = Extract<SchemaNode, { type: 'map' }>;
 
 const string: SchemaNode = Object.freeze({ type: 'string' });
 const url: SchemaNode = Object.freeze({ type: 'url' });
@@ -83,7 +86,7 @@ const external: SchemaNode = {
     versions: { type: 'array', item: version },
   },
 };
-const externalScopes: SchemaNode = {
+const externalScopes: MapSchemaNode = {
   type: 'map',
   value: { type: 'map', value: external },
 };
@@ -97,7 +100,7 @@ const scopedPackage: SchemaNode = {
     tag: string,
   },
 };
-const scopedScopes: SchemaNode = {
+const scopedScopes: MapSchemaNode = {
   type: 'map',
   value: { type: 'map', value: scopedPackage },
 };
@@ -118,13 +121,13 @@ const remote: SchemaNode = {
 };
 
 export const REPOSITORY_SCHEMAS = Object.freeze({
-  remotes: { type: 'map', value: remote } as SchemaNode,
+  remotes: { type: 'map', value: remote } as MapSchemaNode,
   'scoped-externals': scopedScopes,
   'shared-externals': externalScopes,
   'shared-chunks': {
     type: 'map',
     value: { type: 'map', value: { type: 'array', item: string } },
-  } as SchemaNode,
+  } as MapSchemaNode,
   'cache-state': {
     type: 'record',
     fields: { undecidedScopes: { type: 'array', item: string }, version: string },
@@ -261,4 +264,48 @@ export function projectSchema(
     return output;
   }
   return undefined;
+}
+
+export interface RepositoryProjection {
+  value: Record<string, unknown>;
+  /** Every top-level key listed, also those whose value was later lost. */
+  keys: string[];
+  /** Top-level keys whose subtree raised a collection error. */
+  partial: string[];
+  /** Raw top-level key count, before caps and the safe-key filter. */
+  keysObserved: number;
+}
+
+// Host mirror of the probe's projectRepository: each key gets its own error list, so attribution does
+// not depend on room left under maxErrors.
+export function projectRepository(
+  value: unknown,
+  schema: MapSchemaNode,
+  context: SafeContext,
+): RepositoryProjection | undefined {
+  if (!isObjectLike(value)) {
+    return undefined;
+  }
+  const listed = listOwnKeys(value, context);
+  const output: Record<string, unknown> = {};
+  const partial: string[] = [];
+  for (const key of listed.keys) {
+    const keyErrors: CollectionError[] = [];
+    const entryContext = { ...context, errors: keyErrors, path: `${context.path}.entry` };
+    const entry = readDataProperty(value, key, entryContext);
+    const projected =
+      entry.status === 'data'
+        ? projectSchema(entry.value, schema.value, entryContext, 1)
+        : undefined;
+    if (projected !== undefined) {
+      defineSafe(output, key.slice(0, context.limits.maxStringLength), projected);
+    }
+    if (keyErrors.length > 0) {
+      partial.push(key);
+      for (const error of keyErrors) {
+        if (context.errors.length < context.limits.maxErrors) context.errors.push(error);
+      }
+    }
+  }
+  return { value: output, keys: listed.keys, partial, keysObserved: listed.observed };
 }

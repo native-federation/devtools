@@ -21,6 +21,7 @@ function capturedSource(fixtureId: FixtureId): CaptureStatusSource {
     effectiveMap: model.effectiveMap,
     generation: deriveFederation(model).generationBadge.generation,
     runtimeSource: model.provenance.runtimeSource,
+    coverage: model.coverage,
   };
 }
 
@@ -76,6 +77,39 @@ describe('buildCaptureStatus', () => {
   it('keeps the whole strip quiet for the healthy native fixture', () => {
     const vm = buildCaptureStatus(capturedSource('dynamic-init-native'));
     expect(vm).toEqual({ noFederation: null, entries: [], generation: INFERRED_V45, source: null });
+  });
+
+  // Coverage: a readable registry that still lost data marks the runtime tabs partial.
+  it('marks Packages and Remotes partial when the capture is incomplete', () => {
+    const source = capturedSource('dynamic-init-native');
+    if (source.status !== 'captured') throw new Error('expected a captured source');
+    const vm = buildCaptureStatus({
+      ...source,
+      coverage: {
+        ...source.coverage!,
+        byRemote: new Map(
+          [...source.coverage!.byRemote.keys()].map((name) => [name, 'incomplete']),
+        ),
+        incompleteScopes: ['ng21'],
+        unlistedRemotes: 3,
+      },
+    });
+
+    const tooltip = vm?.entries.find((entry) => entry.tab === 'Remotes')?.indicator;
+    expect(vm?.entries.map((entry) => entry.tab)).toEqual(['Packages', 'Remotes', 'Diagnostics']);
+    expect(tooltip).toEqual({
+      kind: 'partial',
+      tooltip: `capture incomplete: ${source.coverage!.remoteNames.length} remotes incomplete; share scopes incomplete: ng21; 3 remote keys could not be listed`,
+    });
+  });
+
+  // Older snapshots carry no coverage: the strip claims nothing about it.
+  it('stays quiet when coverage is unknown', () => {
+    const source = capturedSource('dynamic-init-native');
+    if (source.status !== 'captured') throw new Error('expected a captured source');
+    const vm = buildCaptureStatus({ ...source, coverage: { ...source.coverage!, known: false } });
+
+    expect(vm?.entries).toEqual([]);
   });
 
   it('keeps the whole strip quiet for the healthy shim fixture', () => {

@@ -13,7 +13,7 @@ export const strictUncoveredFixture: SnapshotV1 = {
     "pageUrl": "http://localhost:4300/",
     "capturedAt": "2026-10-21T04:36:55.831Z",
     "mode": "passive",
-    "collectorVersion": "nf-devtools-collector/5"
+    "collectorVersion": "nf-devtools-collector/6"
   },
   "channels": {
     "nativeFederationGlobals": {
@@ -183,7 +183,14 @@ export const strictUncoveredFixture: SnapshotV1 = {
     "cacheState": {
       "version": "4.8.0",
       "undecidedScopes": []
-    }
+    },
+    "remoteNames": [
+      "__NF-HOST__",
+      "mfe1",
+      "mfe2",
+      "mfe3"
+    ],
+    "coverage": {}
   },
   "importMaps": {
     "documentMaps": [

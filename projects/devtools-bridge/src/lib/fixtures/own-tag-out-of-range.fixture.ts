@@ -13,7 +13,7 @@ export const ownTagOutOfRangeFixture: SnapshotV1 = {
     "pageUrl": "http://localhost:4300/",
     "capturedAt": "2026-10-20T08:59:10.425Z",
     "mode": "passive",
-    "collectorVersion": "nf-devtools-collector/5"
+    "collectorVersion": "nf-devtools-collector/6"
   },
   "channels": {
     "nativeFederationGlobals": {
@@ -110,7 +110,12 @@ export const ownTagOutOfRangeFixture: SnapshotV1 = {
     "cacheState": {
       "version": "4.8.0",
       "undecidedScopes": []
-    }
+    },
+    "remoteNames": [
+      "__NF-HOST__",
+      "mfe1"
+    ],
+    "coverage": {}
   },
   "importMaps": {
     "documentMaps": [

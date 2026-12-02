@@ -47,6 +47,7 @@
       @for (extra of shellExtras; track $index) {
         <ng-container *ngComponentOutlet="extra" />
       }
+      <nf-remote-filter />
       <nf-capture-status-strip />
     </div>
   }

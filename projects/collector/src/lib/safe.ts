@@ -16,6 +16,8 @@
  * shim-map-probe.ts) inline private copies of these routines because a
  * single eval expression cannot import anything. A behavioral change here
  * usually needs mirroring there — the passivity harness covers both sides.
+ * The per-repository character budget is probe-only: it bounds the eval
+ * transfer, and JSON.parse'd storage text cannot alias strings.
  */
 import { appendError, type CollectionError } from './errors';
 import type { CollectorLimits } from './constants';
@@ -32,8 +34,7 @@ export interface SafeContext {
 }
 
 export type ReadResult =
-  | { status: 'invalid' | 'missing' | 'accessor' | 'error' }
-  | { status: 'data'; value: unknown };
+  { status: 'invalid' | 'missing' | 'accessor' | 'error' } | { status: 'data'; value: unknown };
 
 export function isObjectLike(value: unknown): value is object {
   return value !== null && (typeof value === 'object' || typeof value === 'function');
@@ -73,8 +74,16 @@ export function dataValue(value: unknown, key: string, context?: SafeContext): u
 }
 
 export function safeOwnKeys(value: unknown, context?: SafeContext): string[] {
+  return listOwnKeys(value, context).keys;
+}
+
+/** `keys` as `safeOwnKeys` retains them; `observed` is the raw own-key count before any cap or filter. */
+export function listOwnKeys(
+  value: unknown,
+  context?: SafeContext,
+): { keys: string[]; observed: number } {
   if (!isObjectLike(value)) {
-    return [];
+    return { keys: [], observed: 0 };
   }
   let keys: string[];
   try {
@@ -85,7 +94,7 @@ export function safeOwnKeys(value: unknown, context?: SafeContext): string[] {
         path: context.path,
       });
     }
-    return [];
+    return { keys: [], observed: 0 };
   }
 
   const remaining = context?.state
@@ -99,11 +108,18 @@ export function safeOwnKeys(value: unknown, context?: SafeContext): string[] {
       retained: maximum,
     });
   }
-  const retained = keys.slice(0, maximum).filter(isSafeDynamicKey);
+  const sliced = keys.slice(0, maximum);
+  const retained = sliced.filter(isSafeDynamicKey);
+  if (context && retained.length < sliced.length) {
+    appendError(context.errors, context.limits, context.stage, 'unsafe-key', {
+      path: context.path,
+      observed: sliced.length - retained.length,
+    });
+  }
   if (context?.state) {
     context.state.entries += retained.length;
   }
-  return retained;
+  return { keys: retained, observed: keys.length };
 }
 
 export function safeArrayLength(value: unknown, context?: SafeContext): number | null {

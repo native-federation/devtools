@@ -1,6 +1,8 @@
 import { ChannelStateV1, ChannelsV1, RuntimeSourceV1, SnapshotGenerationV1 } from 'devtools-bridge';
 
+import type { CaptureCoverage } from '../shared/store/capture-coverage';
 import { EffectiveMap, MapMode } from '../shared/store/federation-model';
+import { countClaim } from '../shared/view-conventions';
 
 /** The four nav tabs the strip signals for, in nav order. */
 export type StripTab = 'Packages' | 'Remotes' | 'Import Map' | 'Diagnostics';
@@ -63,6 +65,7 @@ export type CaptureStatusSource =
       generation: SnapshotGenerationV1;
       /** Absent for snapshots from collectors before runtime-source discovery. */
       runtimeSource?: RuntimeSourceV1 | null;
+      coverage?: CaptureCoverage;
     };
 
 /**
@@ -85,7 +88,9 @@ export function buildCaptureStatus(source: CaptureStatusSource): CaptureStatusVm
   }
 
   const runtimeSource = source.runtimeSource ?? null;
-  const globals = globalsIndicator(source.channels.nativeFederationGlobals, runtimeSource);
+  const globals =
+    globalsIndicator(source.channels.nativeFederationGlobals, runtimeSource) ??
+    coverageIndicator(source.coverage);
   const importMap = importMapIndicator(source.channels, source.mapMode, source.effectiveMap);
   const generation = generationBadge(source.generation, runtimeSource);
   const sourceBadge = runtimeSourceBadge(runtimeSource);
@@ -130,6 +135,30 @@ function globalsIndicator(
     case 'not-recognized':
       return { kind: 'warning', tooltip: channel.reason };
   }
+}
+
+// A readable registry can still be incomplete; unknown coverage (older snapshots) stays quiet.
+function coverageIndicator(coverage: CaptureCoverage | undefined): StripIndicator | null {
+  if (coverage === undefined || !coverage.known) {
+    return null;
+  }
+  const states = [...coverage.byRemote.values()];
+  const count = (state: string) => states.filter((candidate) => candidate === state).length;
+  const parts = [
+    count('incomplete') > 0 ? `${countClaim(count('incomplete'), 'remote')} incomplete` : null,
+    count('unregistered') > 0
+      ? `${countClaim(count('unregistered'), 'remote')} not registered`
+      : null,
+    coverage.incompleteScopes.length > 0
+      ? `share scopes incomplete: ${coverage.incompleteScopes.join(', ')}`
+      : null,
+    coverage.unlistedRemotes > 0
+      ? `${countClaim(coverage.unlistedRemotes, 'remote key')} could not be listed`
+      : null,
+  ].filter((part) => part !== null);
+  return parts.length === 0
+    ? null
+    : { kind: 'partial', tooltip: `capture incomplete: ${parts.join('; ')}` };
 }
 
 /**
