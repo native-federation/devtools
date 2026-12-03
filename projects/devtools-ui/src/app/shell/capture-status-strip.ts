@@ -25,8 +25,8 @@ export class CaptureStatusStrip {
       return { status: state.status };
     }
     const model = this.store.model();
-    // The model is non-null whenever a snapshot is captured; the fallback only satisfies the
-    // type system.
+    // A captured snapshot whose ingest failed has no model; the panel then shows its notice and
+    // the strip claims nothing.
     if (model === null) {
       return { status: 'capturing' };
     }

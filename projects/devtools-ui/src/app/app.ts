@@ -38,9 +38,11 @@ export class App {
 
   // Held through a refresh or a failed capture, so a blocked panel never flashes its views. A
   // registry the panel does not read ('disabled', 'too new') explains an ingest failure, so it wins.
+  // 'uninterpretable' describes a snapshot a failed capture no longer holds, so the error drops it.
   protected readonly block = linkedSignal<SnapshotState, PanelBlock | null>({
     source: this.store.state,
     computation: (state, previous) => {
+      if (state.status === 'error' && previous?.value?.kind === 'uninterpretable') return null;
       if (state.status !== 'captured') return previous?.value ?? null;
       const message = this.store.ingestError();
       return (

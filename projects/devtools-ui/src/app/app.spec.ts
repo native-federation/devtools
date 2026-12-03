@@ -208,6 +208,42 @@ describe('App', () => {
     expect(el.querySelectorAll('.shell-nav a')).toHaveLength(0);
   });
 
+  // An uninterpretable notice describes the snapshot it was built from; once a refresh fails, no
+  // snapshot is held, so the panel shows the failed capture as it does without a block.
+  it('drops the uninterpretable notice when the next capture fails', async () => {
+    const snapshot = structuredClone(FIXTURES['frankenstein-live']) as SnapshotV1;
+    const [first] = Object.values(snapshot.runtime!.sharedExternals['__GLOBAL__']);
+    (first.versions[0] as { remotes: unknown }).remotes = null;
+    let rejectSecond!: (error: Error) => void;
+    let calls = 0;
+    TestBed.overrideProvider(SNAPSHOT_PROVIDER, {
+      useValue: {
+        captureSnapshot: () =>
+          calls++ === 0
+            ? Promise.resolve(snapshot)
+            : new Promise<SnapshotV1>((_, reject) => (rejectSecond = reject)),
+      },
+    });
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/packages');
+    await settle(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.uninterpretable-capture')).not.toBeNull();
+
+    el.querySelector<HTMLButtonElement>('.shell-refresh')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.uninterpretable-capture')).not.toBeNull();
+
+    rejectSecond(new Error('inspected page went away'));
+    await settle(fixture);
+    expect(el.querySelector('.uninterpretable-capture')).toBeNull();
+    expect(el.querySelector('.view-observation')?.textContent).toBe(
+      'no captured snapshot to render',
+    );
+    expect(el.querySelector('.shell-status')).toBeNull();
+    expect(el.querySelector<HTMLButtonElement>('.shell-export')!.disabled).toBe(true);
+  });
+
   it('keeps the views for a v4 orchestrator', async () => {
     TestBed.overrideProvider(SNAPSHOT_PROVIDER, {
       useValue: new SequenceSnapshotProvider(['pool-showcase']),
