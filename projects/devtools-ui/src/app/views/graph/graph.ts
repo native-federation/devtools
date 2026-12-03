@@ -116,10 +116,12 @@ export class GraphView {
         });
   });
 
-  protected readonly emptyNote = computed(() => {
+  protected readonly registryNote = computed(() => {
     const model = this.store.model();
-    return (model === null ? null : registryNote(model)) ?? 'Nothing to graph.';
+    return model === null ? null : registryNote(model);
   });
+
+  protected readonly emptyNote = computed(() => this.registryNote() ?? 'Nothing to graph.');
 
   /** Undirected adjacency — derived once per model, not per hover. */
   private readonly adjacency = computed<ReadonlyMap<string, ReadonlySet<string>>>(() => {

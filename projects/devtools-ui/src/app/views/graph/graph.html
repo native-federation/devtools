@@ -4,6 +4,9 @@
     @if (vm.empty) {
       <p class="view-observation">{{ emptyNote() }}</p>
     } @else {
+      @if (registryNote(); as note) {
+        <p class="view-observation registry-note">{{ note }}</p>
+      }
       <div class="graph-toolbar">
         <div class="graph-group-by" role="group" aria-label="group dependencies by">
           <span class="graph-group-by-label">group by</span>

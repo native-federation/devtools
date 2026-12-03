@@ -22,6 +22,7 @@ import { FederationStore } from '../../shared/store/federation-store';
 import { RemoteFilterStore } from '../../shared/store/remote-filter-store';
 import { ingestSnapshot } from '../../shared/store/ingest';
 import { registryReasonOf } from '../../shared/testing/registry-reason';
+import { SAVE_FAILED_NOTE, saveFailedSnapshot } from '../../shared/testing/save-failed';
 import { provideParticipantColors } from '../../shared/store/participant-colors-provider';
 import type {
   BundleClaim,
@@ -630,6 +631,28 @@ describe('GraphView', () => {
   // Codex review fix (T2-AC-07): a capture can diverge without yielding a
   // single node — the footer must render next to the empty state, or an
   // incomplete capture looks merely blank.
+  // s38a: the remotes were saved, their shared externals were not, so the graph draws remote nodes
+  // without a single dependency; without the note that reads as a page that shares nothing.
+  it('names a failed save above a populated graph', async () => {
+    await TestBed.configureTestingModule({
+      imports: [GraphView],
+      providers: [
+        provideRouter([]),
+        provideParticipantColors(),
+        {
+          provide: FederationStore,
+          useValue: { model: signal(ingestSnapshot(saveFailedSnapshot({ partial: true }))) },
+        },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(GraphView);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('svg')).not.toBeNull();
+    expect(textOf(el.querySelector('.registry-note'))).toBe(SAVE_FAILED_NOTE);
+  });
+
   it('renders the divergence footer even when the capture yields no nodes', async () => {
     const el = await createSeededView(
       seededProjection({
