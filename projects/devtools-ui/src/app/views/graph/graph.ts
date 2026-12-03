@@ -13,7 +13,7 @@ import { PARTICIPANT_COLOR_LOOKUP } from '../../shared/kit/participant-colors';
 import { TipHost, TipPopup } from '../../shared/kit/tip';
 import { FederationStore } from '../../shared/store/federation-store';
 import { RemoteFilterStore, isRemoteShown } from '../../shared/store/remote-filter-store';
-import { countClaim, registryChannelNote } from '../../shared/view-conventions';
+import { countClaim, registryNote } from '../../shared/view-conventions';
 import { nodeKeyOf } from './graph-element-factories';
 import { buildGraphModel, graphAdjacencyOf } from './graph-model';
 import { BundleEdgeRef, GROUP_BY_OPTIONS, GraphEdge, GraphModel, GroupBy } from './graph-types';
@@ -118,7 +118,7 @@ export class GraphView {
 
   protected readonly emptyNote = computed(() => {
     const model = this.store.model();
-    return (model === null ? null : registryChannelNote(model)) ?? 'Nothing to graph.';
+    return (model === null ? null : registryNote(model)) ?? 'Nothing to graph.';
   });
 
   /** Undirected adjacency — derived once per model, not per hover. */

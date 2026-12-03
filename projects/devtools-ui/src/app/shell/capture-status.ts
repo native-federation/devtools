@@ -2,7 +2,7 @@ import { ChannelStateV1, ChannelsV1, RuntimeSourceV1, SnapshotGenerationV1 } fro
 
 import type { CaptureCoverage } from '../shared/store/capture-coverage';
 import { EffectiveMap, MapMode } from '../shared/store/federation-model';
-import { countClaim } from '../shared/view-conventions';
+import { countClaim, saveFailedNote } from '../shared/view-conventions';
 
 export type StripTab = 'Packages' | 'Remotes' | 'Import Map';
 
@@ -136,12 +136,9 @@ function partialIndicator(
   runtimeSource: RuntimeSourceV1 | null,
   coverage: CaptureCoverage | undefined,
 ): StripIndicator | null {
-  const notes = [
-    saveFailed
-      ? `the orchestrator could not save to ${runtimeSource?.storage ?? 'its storage'}; the panel shows only what was saved`
-      : null,
-    coverageNote(coverage),
-  ].filter((note) => note !== null);
+  const notes = [saveFailed ? saveFailedNote(runtimeSource) : null, coverageNote(coverage)].filter(
+    (note) => note !== null,
+  );
   return notes.length === 0 ? null : { kind: 'partial', tooltip: notes.join('; ') };
 }
 

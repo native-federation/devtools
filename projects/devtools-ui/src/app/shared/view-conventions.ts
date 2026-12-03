@@ -10,7 +10,7 @@
  * copy semantics. This deliberately does NOT live in the kit — the kit
  * interprets no registry names.
  */
-import { NF_HOST } from 'devtools-bridge';
+import { NF_HOST, type RuntimeSourceV1 } from 'devtools-bridge';
 
 import type { FederationModel } from './store/federation-model';
 import type {
@@ -48,9 +48,19 @@ export function packageId(scope: string, packageName: string): string {
   return `${scope}|${packageName}`;
 }
 
-export function registryChannelNote(model: FederationModel): string | null {
+export function saveFailedNote(runtimeSource: RuntimeSourceV1 | null): string {
+  return `the orchestrator could not save to ${runtimeSource?.storage ?? 'its storage'}; the panel shows only what was saved`;
+}
+
+// A failed save leaves the channel available but the registry short of what was not saved, so a
+// view that reads empty must say so instead of claiming the page has nothing.
+export function registryNote(model: FederationModel): string | null {
   const channel = model.channels.nativeFederationGlobals;
-  return channel.state === 'available' ? null : channel.reason;
+  const notes = [
+    channel.state === 'available' ? null : channel.reason,
+    model.provenance.saveFailed ? saveFailedNote(model.provenance.runtimeSource) : null,
+  ].filter((note) => note !== null);
+  return notes.length === 0 ? null : notes.join('; ');
 }
 
 /** Display form of a participant — the `__NF-HOST__` sentinel reads as 'host'. */

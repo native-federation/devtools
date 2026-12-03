@@ -98,6 +98,7 @@ async function createSeededViewFixture(projection: CanonicalResolutionProjection
             resolutionProjection: projection,
             coverage: deriveCaptureCoverage(null),
             channels: { nativeFederationGlobals: { state: 'available' } },
+            provenance: { saveFailed: false },
           } as FederationModel),
         },
       },

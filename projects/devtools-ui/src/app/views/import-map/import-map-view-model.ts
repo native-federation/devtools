@@ -56,7 +56,7 @@ import {
   isHostRemote,
   packageId,
   participantDisplay,
-  registryChannelNote,
+  registryNote,
 } from '../../shared/view-conventions';
 
 /** Caller-owned UI state — the `select` payload seeds row highlighting. */
@@ -839,7 +839,7 @@ export function buildImportMapVm(model: FederationModel, ui: ImportMapUiState): 
     return {
       sections: [],
       caption: IMPORT_MAP_CAPTION,
-      registryNote: registryChannelNote(model),
+      registryNote: registryNote(model),
       emptyNote: 'no import map recorded in this capture',
     };
   }
@@ -1017,7 +1017,7 @@ export function buildImportMapVm(model: FederationModel, ui: ImportMapUiState): 
   return {
     sections,
     caption: IMPORT_MAP_CAPTION,
-    registryNote: registryChannelNote(model),
+    registryNote: registryNote(model),
     emptyNote:
       sections.length > 0
         ? null

@@ -20,6 +20,7 @@ import {
   copySourceVmOf,
   countClaim,
   participantDisplay,
+  registryNote,
   targetFileName,
 } from '../../shared/view-conventions';
 import { RunsVm, buildRuns } from './remotes-runs-vm';
@@ -156,6 +157,7 @@ export interface RemoteDetailVm {
   warnings: AnnotationVm[];
   exposes: ExposeVm[];
   runs: RunsVm;
+  runsEmptyNote: string;
   /** Consumer-copy relations without an own claim. */
   relationOnly: RelationConsumerVm[];
   chunks: RemoteChunkSectionVm;
@@ -564,6 +566,7 @@ export function buildRemoteDetail(
     warnings: warningsOf(remote, model, indexes),
     exposes: exposesOf(remote),
     runs,
+    runsEmptyNote: registryNote(model) ?? 'declares no shared packages',
     relationOnly: relationOnlyOf(remote, model, indexes),
     chunks: chunksOf(remote, display, model, indexes),
     scoped: scopedOf(remote, display, model, indexes),
