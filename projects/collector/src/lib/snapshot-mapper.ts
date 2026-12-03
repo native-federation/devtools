@@ -441,6 +441,22 @@ function mapWebStorage(
       appendError(errors, limits, 'mapper', 'storage-json-invalid', { path: `${name}.${key}` });
     }
   }
+  // Orchestrator 4.9+ stores a null cache-state after a failed write and keeps the registry in
+  // memory; with nothing else stored, the registry was never saved, not empty.
+  const cacheState = repositories[CACHE_STATE_KEY];
+  if (
+    dataValue(cacheState, 'present') === true &&
+    dataValue(cacheState, 'value') === null &&
+    REPOSITORY_KEYS.every((key) => dataValue(repositories[key], 'present') !== true)
+  ) {
+    return {
+      nfChannel: {
+        state: 'unavailable',
+        reason: `${name} holds no Native Federation state: the orchestrator could not save to it and runs from memory`,
+      },
+      runtime: null,
+    };
+  }
   return mapRepositories(repositories, name, errors, limits);
 }
 
