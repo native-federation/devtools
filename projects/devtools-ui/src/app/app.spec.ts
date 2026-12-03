@@ -278,7 +278,7 @@ describe('App', () => {
     const warnings = Array.from(el.querySelectorAll<HTMLElement>('.strip-warning'));
     expect(warnings.length).toBeGreaterThan(0);
     expect(warnings[0].title).toBe(
-      'the orchestrator has registered nothing yet: initFederation failed or is still running',
+      'the orchestrator holds no remotes or externals yet: initFederation is still running, failed, or had nothing to register',
     );
   });
 

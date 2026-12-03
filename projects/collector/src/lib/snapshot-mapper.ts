@@ -76,7 +76,7 @@ export interface CaptureContext {
  * absent on non-dense builds). An explicitly absent repository is the
  * observation "zero entries" and maps to an empty projection; an
  * unreadable one still means `not-recognized`, and so does a global carrying
- * NONE of the four keys: behind the hook, the orchestrator has registered nothing yet.
+ * NONE of the four keys.
  */
 const REPOSITORY_KEYS = [
   'remotes',
@@ -544,7 +544,7 @@ function mapRepositories(
       nfChannel: {
         state: 'not-recognized',
         reason:
-          'the orchestrator has registered nothing yet: initFederation failed or is still running',
+          'the orchestrator holds no remotes or externals yet: initFederation is still running, failed, or had nothing to register',
       },
       runtime: null,
     };

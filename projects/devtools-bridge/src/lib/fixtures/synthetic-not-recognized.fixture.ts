@@ -19,7 +19,7 @@ export const syntheticNotRecognizedFixture = {
     nativeFederationGlobals: {
       state: 'not-recognized',
       reason:
-        'the orchestrator has registered nothing yet: initFederation failed or is still running',
+        'the orchestrator holds no remotes or externals yet: initFederation is still running, failed, or had nothing to register',
     },
     domImportMaps: { state: 'available' },
     importShim: { state: 'available' },
