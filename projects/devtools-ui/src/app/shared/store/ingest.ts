@@ -8,15 +8,13 @@
  *   `shared-chunks` bundle lists (v4/dense). Reclassified entries
  *   become chunk groups of their owning remote and never count as
  *   packages; true scoped packages stay scoped externals.
- * - Version rows sort (semver tag desc, action) in the store — the
- *   registry's semver order is reliable, its same-tag tie order is not.
  * - An absent repository key equals `{}` (the mapper already projects
  *   lazily-absent keys to empty containers; `runtime: null` means the
  *   whole channel was missing — the one zero-entry accessor lives here).
  * - Expose joining tolerates the literal `/./` infix: live maps join
  *   naively (`<remoteName>/./<moduleName>`).
  * - Secondary-entry externals (`pkg/subpath`) stay their own externals —
- *   parent linking is a Task-7 derivation.
+ *   the views nest them by the orchestrator's package rule.
  * - Load-time-relative values (relative map targets, remote scope URLs)
  *   resolve against the recovered parse-time base
  *   (`deriveResolutionBase`), not `capture.pageUrl` — SPA navigation moves
@@ -27,13 +25,11 @@ import { NF_HOST, type SnapshotV1 } from 'devtools-bridge';
 import { servesStrictTags } from '../supported-orchestrator';
 import { deriveCaptureCoverage } from './capture-coverage';
 import type {
-  ChunkGroup,
   EffectiveMap,
   ExposeJoin,
   FederationModel,
   ImportMapEntryRow,
   RemoteEntity,
-  ScopedPackageRow,
 } from './federation-model';
 import {
   deriveResolutionBase,
@@ -42,7 +38,6 @@ import {
   resolveUrl,
 } from './merge-document-maps';
 import {
-  CHUNK_PSEUDO_PACKAGE_PREFIX,
   aggregatePackageMeasures,
   attachBundleClaimIds,
   attachCopyIds,
@@ -56,7 +51,6 @@ import {
   deriveTagPools,
   materializeResolvedCopies,
   normalizeRegistryEvidence,
-  projectSharedRows,
   resolveEffectiveConsumerBindings,
 } from './resolution';
 
@@ -76,11 +70,9 @@ export function ingestSnapshot(snapshot: SnapshotV1): FederationModel {
   );
   const baseUrl = resolutionBase.url;
   const effectiveMap = mergeDocumentMaps(tags, baseUrl);
-  const mapTargets = collectTargets(effectiveMap);
 
   const runtime = snapshot.runtime;
   const remotesRepo = runtime?.remotes ?? {};
-  const scopedRepo = runtime?.scopedExternals ?? {};
   const chunksRepo = runtime?.sharedChunks ?? {};
 
   const remotes: RemoteEntity[] = Object.entries(remotesRepo).map(([name, remote]) => ({
@@ -105,10 +97,6 @@ export function ingestSnapshot(snapshot: SnapshotV1): FederationModel {
     effectiveMap,
     consumerScopeUrlByRemote: scopeUrlByRemote,
   });
-  const sharedRows = projectSharedRows(registryEvidence, {
-    effectiveConsumerResolutions,
-  });
-
   const resolutionClaims = deriveResolutionClaims(registryEvidence, effectiveConsumerResolutions, {
     remoteScopeUrlByName: scopeUrlByRemote,
     hostRemote: NF_HOST,
@@ -178,50 +166,6 @@ export function ingestSnapshot(snapshot: SnapshotV1): FederationModel {
     }),
   });
 
-  const scopedPackages: ScopedPackageRow[] = [];
-  const chunkGroups: ChunkGroup[] = [];
-  for (const [scope, packages] of Object.entries(scopedRepo)) {
-    for (const [packageName, scopedPackage] of Object.entries(packages)) {
-      if (packageName.startsWith(CHUNK_PSEUDO_PACKAGE_PREFIX)) {
-        const files = Object.values(scopedPackage.entries);
-        chunkGroups.push({
-          owningRemote: scope,
-          bundleName: scopedPackage.bundle,
-          pseudoPackage: packageName,
-          origin: 'scoped-pseudo-external',
-          files,
-          mapped: allFilesMapped(files, scope, scopeUrlByRemote, baseUrl, mapTargets),
-        });
-      } else {
-        scopedPackages.push({
-          scope,
-          packageName,
-          tag: scopedPackage.tag,
-          bundle: scopedPackage.bundle,
-          entries: scopedPackage.entries,
-        });
-      }
-    }
-  }
-  for (const [remoteName, bundles] of Object.entries(chunksRepo)) {
-    for (const [bundleName, files] of Object.entries(bundles)) {
-      // The registry writes structural zero-entry bundle lists
-      // ('mapping-or-exposed' is empty in every capture — nothing may
-      // depend on its contents); zero files contribute zero chunks.
-      if (files.length === 0) {
-        continue;
-      }
-      chunkGroups.push({
-        owningRemote: remoteName,
-        bundleName,
-        pseudoPackage: null,
-        origin: 'shared-chunks',
-        files,
-        mapped: allFilesMapped(files, remoteName, scopeUrlByRemote, baseUrl, mapTargets),
-      });
-    }
-  }
-
   const importMapEntries: ImportMapEntryRow[] = [];
   for (const [specifier, target] of Object.entries(effectiveMap.imports)) {
     importMapEntries.push({
@@ -260,10 +204,7 @@ export function ingestSnapshot(snapshot: SnapshotV1): FederationModel {
     registryEvidence,
     effectiveConsumerResolutions,
     resolutionProjection,
-    sharedRows,
-    scopedPackages,
     remotes,
-    chunkGroups,
     importMapEntries,
   };
 }
@@ -292,27 +233,6 @@ function joinExpose(
 
 function collapseDotInfix(specifier: string): string {
   return specifier.replace(/\/\.\//g, '/');
-}
-
-function allFilesMapped(
-  files: string[],
-  owningRemote: string,
-  scopeUrlByRemote: Map<string, string>,
-  resolutionBaseUrl: string,
-  mapTargets: Set<string>,
-): boolean {
-  const base = scopeUrlByRemote.get(owningRemote) ?? resolutionBaseUrl;
-  return files.every((file) => mapTargets.has(resolveUrl(file, base)));
-}
-
-function collectTargets(effectiveMap: EffectiveMap): Set<string> {
-  const targets = new Set(Object.values(effectiveMap.imports));
-  for (const scopeImports of Object.values(effectiveMap.scopes)) {
-    for (const target of Object.values(scopeImports)) {
-      targets.add(target);
-    }
-  }
-  return targets;
 }
 
 function hasOwn(record: Record<string, unknown>, key: string): boolean {

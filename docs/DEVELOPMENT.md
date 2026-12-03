@@ -112,8 +112,9 @@ checked with `isSafeKey`), so the page still contributes no text.
 Any snapshot can be exported as JSON, which doubles as a reproducible bug
 report.
 
-In progress: **Diagnostics** (registry↔map lint) and global search. The data
-layer behind them is in place — the views are not.
+In progress: **Diagnostics** (registry↔map lint) and global search. Neither has
+a view or data layer yet; Diagnostics will be built on the resolution projection
+the other tabs read.
 
 ## Design constraints
 
