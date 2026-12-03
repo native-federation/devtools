@@ -104,6 +104,23 @@ describe('RemoteFilter', () => {
     expect(el.querySelector('.remote-filter-count')?.textContent).toContain('10 of 60 shown');
   });
 
+  // Showing only zero matches would hide every remote in every tab.
+  it('disables Only matching when the search matches no remote', async () => {
+    const { fixture, el } = await render(coverageOf());
+    const search = el.querySelector<HTMLInputElement>('.remote-filter-search')!;
+    search.value = 'no-such-remote';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const onlyMatching = Array.from(el.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Only matching',
+    )!;
+    expect(onlyMatching.disabled).toBe(true);
+    onlyMatching.click();
+    fixture.detectChanges();
+    expect(TestBed.inject(RemoteFilterStore).hidden().size).toBe(0);
+  });
+
   it('toggles a remote from its checkbox', async () => {
     const { fixture, el } = await render(coverageOf());
 

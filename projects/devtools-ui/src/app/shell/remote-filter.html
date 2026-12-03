@@ -33,7 +33,7 @@
           <button
             type="button"
             class="nf-button"
-            [disabled]="query().trim() === ''"
+            [disabled]="query().trim() === '' || vm.matchingNames.length === 0"
             (click)="filter.showOnly(vm.matchingNames)"
           >
             Only matching
