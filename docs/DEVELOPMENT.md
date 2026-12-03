@@ -82,7 +82,7 @@ orchestrator's `serves` check, never a re-run of the election), next to where
 each actually runs. Membership is rebuilt from the stored tags as the
 orchestrator that stored them forms it; placement is read off the rows pooling
 wrote back (`servedBy`, `scope`), the reason is recomputed with the
-orchestrator 4.8 rules and checked against the stored `poolCause`; a
+orchestrator 4.8–4.10 rules and checked against the stored `poolCause`; a
 contradiction reads as unexplained, never guessed. A pool is pending while a
 member is `dirty` or a runtime load left its scope undecided (`cache-state`).
 Pool chips in Packages and Remotes open the card on that remote's row. The tab

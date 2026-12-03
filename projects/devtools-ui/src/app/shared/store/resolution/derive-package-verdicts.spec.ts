@@ -161,6 +161,85 @@ describe('derivePackageVerdicts — version statuses', () => {
     expect(version.merged).toBe(false);
   });
 
+  // `strictTagScopes` (4.8+) serves a strict tag from the record named after the package, whether or
+  // not its copy lists the root. Here a dense mfe1 names `lib` for `lib/sub` only, and mfe2's flat
+  // `lib/other` comes first in record order; mfe2 runs its own copy, off mfe1's build.
+  it('strict: the record named after the package leads, even without the root entry', () => {
+    const declaration = (name: string, specifier: string, file: string) => ({
+      name,
+      requiredVersion: '1.0.0',
+      strictVersion: true,
+      file: null,
+      entries: { [specifier]: file },
+      cached: true,
+      bundle: null,
+      servedFiles: [{ entry: specifier, file }],
+      generation: 'v4.5' as const,
+    });
+    const shareRow = (remote: ReturnType<typeof declaration> & { dense?: true }) => ({
+      dirty: false,
+      versions: [{ tag: '1.0.0', action: 'share' as const, host: false, remotes: [remote] }],
+    });
+    const snapshot: SnapshotV1 = {
+      schemaVersion: 1,
+      capture: {
+        pageUrl: 'https://seed.example/',
+        capturedAt: '2026-12-03T00:00:00.000Z',
+        mode: 'passive',
+        collectorVersion: 'seed/1',
+      },
+      channels: {
+        nativeFederationGlobals: { state: 'available' },
+        domImportMaps: { state: 'available' },
+        importShim: { state: 'unavailable', reason: 'seed: no shim' },
+      },
+      runtime: {
+        remotes: {
+          [NF_HOST]: { scopeUrl: 'https://seed.example/', exposes: [], integrity: {} },
+          mfe1: { scopeUrl: 'https://seed.example/mfe1/', exposes: [], integrity: {} },
+          mfe2: { scopeUrl: 'https://seed.example/mfe2/', exposes: [], integrity: {} },
+        },
+        scopedExternals: {},
+        sharedExternals: {
+          strict: {
+            'lib/other': shareRow(declaration('mfe2', 'lib/other', 'other.js')),
+            lib: shareRow({ ...declaration('mfe1', 'lib/sub', 'sub.js'), dense: true }),
+          },
+        },
+        sharedChunks: {},
+        generation: 'v4.5',
+      },
+      importMaps: {
+        documentMaps: [
+          {
+            kind: 'importmap',
+            parsed: true,
+            importCount: 0,
+            scopeCount: 2,
+            imports: [],
+            scopes: [
+              { scope: './mfe1/', imports: [{ specifier: 'lib/sub', target: './mfe1/sub.js' }] },
+              {
+                scope: './mfe2/',
+                imports: [{ specifier: 'lib/other', target: './mfe2/other.js' }],
+              },
+            ],
+            integrity: {},
+          },
+        ],
+        effective: null,
+      },
+      errors: [],
+    };
+    const other = verdictsOf(snapshot).find(
+      (v) => v.shareScope === 'strict' && v.packageName === 'lib/other',
+    )!;
+    expect(byRemote(other)['mfe2']).toMatchObject({
+      verdict: 'own-copy',
+      reason: { scope: 'package', build: 'mfe1' },
+    });
+  });
+
   // Before 4.8 the strict map stitched entrypoints; no shipper resolves to its own copy there.
   it('strict-scope (4.6): no strict shipper reads as falling back', () => {
     const strict = verdictsOf(FIXTURES['strict-scope']).filter((v) => v.shareScope === 'strict');
