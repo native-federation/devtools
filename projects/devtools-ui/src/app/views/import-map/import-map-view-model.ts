@@ -985,7 +985,7 @@ export function buildImportMapVm(model: FederationModel, ui: ImportMapUiState): 
       drafts.push(draft);
     }
     const row = rowOf(entry);
-    if (rowShown(row, ui.hidden ?? new Set())) {
+    if (rowShown(row, draft.owner, ui.hidden ?? new Set())) {
       draft.rows.push(row);
     }
   }
@@ -1030,11 +1030,21 @@ export function buildImportMapVm(model: FederationModel, ui: ImportMapUiState): 
 }
 
 // An entry without any attributed remote stays visible: the filter cannot say whose it is.
-function rowShown(row: ImportMapRowVm, hidden: ReadonlySet<string>): boolean {
+function rowShown(
+  row: ImportMapRowVm,
+  owner: SectionOwnerVm | null,
+  hidden: ReadonlySet<string>,
+): boolean {
   const remotes = [
     ...row.sources.flatMap((source) => (source.remoteSelect === null ? [] : [source.remoteSelect])),
     ...row.claims.map((claim) => claim.select),
     ...row.claimlessConsumers.map((consumer) => consumer.select),
+    ...row.exposes.map((expose) => expose.select),
+    ...(owner?.kind === 'remote'
+      ? [owner.remote]
+      : owner?.kind === 'shared-scope-url'
+        ? owner.remotes.map((remote) => remote.remote)
+        : []),
   ];
   return remotes.length === 0 || remotes.some((name) => isRemoteShown(name, hidden));
 }
