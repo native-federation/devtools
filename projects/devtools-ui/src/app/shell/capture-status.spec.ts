@@ -8,12 +8,11 @@ import {
   SnapshotV1,
 } from 'devtools-bridge';
 
-import { deriveFederation } from '../shared/store/derivations';
 import { EffectiveMap, MapMode } from '../shared/store/federation-model';
 import { ingestSnapshot } from '../shared/store/ingest';
 import { CaptureStatusSource, buildCaptureStatus } from './capture-status';
 
-/** Captured source built through the real ingest → derive chain. */
+/** Captured source built through the real ingest. */
 function capturedSource(fixtureId: FixtureId): CaptureStatusSource {
   const model = ingestSnapshot(FIXTURES[fixtureId]);
   return {
@@ -21,7 +20,6 @@ function capturedSource(fixtureId: FixtureId): CaptureStatusSource {
     channels: model.channels,
     mapMode: model.mapMode,
     effectiveMap: model.effectiveMap,
-    generation: deriveFederation(model).generationBadge.generation,
     runtimeSource: model.provenance.runtimeSource,
     coverage: model.coverage,
   };
@@ -40,10 +38,7 @@ const NON_EMPTY_MAP: EffectiveMap = {
 };
 const EMPTY_MAP: EffectiveMap = { imports: {}, scopes: {}, integrity: {} };
 
-const INFERRED_TOOLTIP =
-  'Orchestrator generation inferred from the registry format (snapshot provenance)';
 const REPORTED_TOOLTIP = 'Orchestrator version reported by the runtime (snapshot provenance)';
-const INFERRED_V45 = { label: 'v4.5', tooltip: INFERRED_TOOLTIP };
 
 const DESCRIPTOR_SOURCE: RuntimeSourceV1 = {
   storage: 'globalThis',
@@ -58,8 +53,8 @@ function seeded(
     channels: ChannelsV1;
     mapMode: MapMode;
     effectiveMap: EffectiveMap;
-    generation: SnapshotGenerationV1;
     runtimeSource: RuntimeSourceV1;
+    generation: SnapshotGenerationV1;
   }>,
 ): CaptureStatusSource {
   return {
@@ -67,7 +62,6 @@ function seeded(
     channels: HEALTHY_CHANNELS,
     mapMode: 'shim',
     effectiveMap: NON_EMPTY_MAP,
-    generation: 'v4.5',
     ...overrides,
   };
 }
@@ -77,7 +71,7 @@ describe('buildCaptureStatus', () => {
   // renders the Import Map channel quietly: no partial, no warning.
   it('keeps the whole strip quiet for the healthy native fixture', () => {
     const vm = buildCaptureStatus(capturedSource('dynamic-init-native'));
-    expect(vm).toEqual({ noFederation: null, entries: [], generation: INFERRED_V45, source: null });
+    expect(vm).toEqual({ noFederation: null, entries: [], generation: null, source: null });
   });
 
   // Coverage: a readable registry that still lost data marks the runtime tabs partial.
@@ -97,7 +91,7 @@ describe('buildCaptureStatus', () => {
     });
 
     const tooltip = vm?.entries.find((entry) => entry.tab === 'Remotes')?.indicator;
-    expect(vm?.entries.map((entry) => entry.tab)).toEqual(['Packages', 'Remotes', 'Diagnostics']);
+    expect(vm?.entries.map((entry) => entry.tab)).toEqual(['Packages', 'Remotes']);
     expect(tooltip).toEqual({
       kind: 'partial',
       tooltip: `capture incomplete: ${source.coverage!.remoteNames.length} remotes incomplete; share scopes incomplete: ng21; 3 remote keys could not be listed`,
@@ -117,7 +111,6 @@ describe('buildCaptureStatus', () => {
       channels: model.channels,
       mapMode: model.mapMode,
       effectiveMap: model.effectiveMap,
-      generation: deriveFederation(model).generationBadge.generation,
       runtimeSource: model.provenance.runtimeSource,
       coverage: model.coverage,
       saveFailed: model.provenance.saveFailed,
@@ -141,7 +134,7 @@ describe('buildCaptureStatus', () => {
 
   it('keeps the whole strip quiet for the healthy shim fixture', () => {
     const vm = buildCaptureStatus(capturedSource('dynamic-init-shim'));
-    expect(vm).toEqual({ noFederation: null, entries: [], generation: INFERRED_V45, source: null });
+    expect(vm).toEqual({ noFederation: null, entries: [], generation: null, source: null });
   });
 
   // T8-AC-04 (SEEDED): shim tags present but the shim yielded nothing —
@@ -159,13 +152,6 @@ describe('buildCaptureStatus', () => {
       {
         tab: 'Import Map',
         indicator: { kind: 'partial', tooltip: 'window.importShim is not present' },
-      },
-      {
-        tab: 'Diagnostics',
-        indicator: {
-          kind: 'partial',
-          tooltip: 'import-map layer: window.importShim is not present',
-        },
       },
     ]);
   });
@@ -201,7 +187,7 @@ describe('buildCaptureStatus', () => {
   });
 
   // T8-AC-05: a not-recognized channel renders in warning tone with the
-  // reason verbatim; the warning propagates into Diagnostics.
+  // reason verbatim.
   it('renders not-recognized globals as warnings with the verbatim reason', () => {
     const vm = buildCaptureStatus(capturedSource('synthetic-not-recognized'));
     const reason =
@@ -209,10 +195,6 @@ describe('buildCaptureStatus', () => {
     expect(vm?.entries).toEqual([
       { tab: 'Packages', indicator: { kind: 'warning', tooltip: reason } },
       { tab: 'Remotes', indicator: { kind: 'warning', tooltip: reason } },
-      {
-        tab: 'Diagnostics',
-        indicator: { kind: 'warning', tooltip: `runtime layer: ${reason}` },
-      },
     ]);
   });
 
@@ -233,18 +215,10 @@ describe('buildCaptureStatus', () => {
       tooltip: 'window.__NATIVE_FEDERATION__ is not defined',
     };
 
-    // Native tags with content: Import Map quiet, Diagnostics partial
-    // (runtime layer missing).
+    // Native tags with content: Import Map quiet.
     expect(missingChannel?.entries).toEqual([
       { tab: 'Packages', indicator: globalsOff },
       { tab: 'Remotes', indicator: globalsOff },
-      {
-        tab: 'Diagnostics',
-        indicator: {
-          kind: 'partial',
-          tooltip: 'runtime layer: window.__NATIVE_FEDERATION__ is not defined',
-        },
-      },
     ]);
 
     // No import-map evidence either: all tabs would be off — the strip
@@ -263,20 +237,15 @@ describe('buildCaptureStatus', () => {
     expect(missingChannel).not.toEqual(emptyPage);
   });
 
-  // T8-AC-08: the generation badge is provenance surfaced by the shell —
-  // v4 live, v4.5 lab, and 'unknown' suppresses the badge.
-  it('passes the generation badge through and suppresses unknown', () => {
-    expect(buildCaptureStatus(capturedSource('frankenstein-live'))?.generation).toEqual({
-      label: 'v4',
-      tooltip: INFERRED_TOOLTIP,
-    });
-    expect(buildCaptureStatus(capturedSource('clean-skip'))?.generation).toEqual(INFERRED_V45);
+  // The hook reports the version from 4.7 on (the orchestrator's build constant, else 'dev'); the
+  // test corpus's pre-4.7 captures get a version-less hook, so their badge stays hidden.
+  it('shows no badge without a reported version', () => {
+    expect(buildCaptureStatus(capturedSource('frankenstein-live'))?.generation).toBeNull();
+    expect(buildCaptureStatus(capturedSource('clean-skip'))?.generation).toBeNull();
     expect(buildCaptureStatus(capturedSource('synthetic-empty-page'))?.generation).toBeNull();
   });
 
-  // The registry-format generation is the pre-4.7 inference; a version the
-  // runtime reports in its storage descriptor replaces it on the badge.
-  it('prefers the reported orchestrator version over the inferred generation', () => {
+  it('shows the orchestrator version the runtime reports', () => {
     expect(buildCaptureStatus(seeded({ runtimeSource: DESCRIPTOR_SOURCE }))?.generation).toEqual({
       label: '4.7.0',
       tooltip: REPORTED_TOOLTIP,
@@ -288,13 +257,21 @@ describe('buildCaptureStatus', () => {
     });
   });
 
-  it('keeps a mixed registry format visible in the tooltip when the version wins', () => {
+  it('keeps a mixed registry format visible in the tooltip', () => {
     const vm = buildCaptureStatus(
       seeded({ generation: 'mixed', runtimeSource: DESCRIPTOR_SOURCE }),
     );
     expect(vm?.generation).toEqual({
       label: '4.7.0',
       tooltip: `${REPORTED_TOOLTIP}; registry format is mixed across participants`,
+    });
+  });
+
+  it("shows a 'dev' build's version as reported", () => {
+    const dev = { ...DESCRIPTOR_SOURCE, orchestratorVersion: 'dev' };
+    expect(buildCaptureStatus(seeded({ runtimeSource: dev }))?.generation).toEqual({
+      label: 'dev',
+      tooltip: REPORTED_TOOLTIP,
     });
   });
 

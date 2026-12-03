@@ -104,5 +104,5 @@
   padding: 8px 12px;
 }
 
-/* View-level classes (h1, .view-placeholder, …) live in the global
+/* View-level classes (h1, .view-observation, …) live in the global
  * styles.css — routed views are outside this component's style scope. */

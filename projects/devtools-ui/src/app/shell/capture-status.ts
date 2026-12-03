@@ -4,8 +4,8 @@ import type { CaptureCoverage } from '../shared/store/capture-coverage';
 import { EffectiveMap, MapMode } from '../shared/store/federation-model';
 import { countClaim } from '../shared/view-conventions';
 
-/** The four nav tabs the strip signals for, in nav order. */
-export type StripTab = 'Packages' | 'Remotes' | 'Import Map' | 'Diagnostics';
+/** The nav tabs the strip signals for, in nav order. */
+export type StripTab = 'Packages' | 'Remotes' | 'Import Map';
 
 /**
  * Non-quiet channel indicator of one tab. `available` never appears here —
@@ -29,7 +29,7 @@ export interface RuntimeSourceBadge {
 }
 
 export interface GenerationBadgeVm {
-  /** Exact version (`4.7.0`) or registry-format generation (`v4.5`). */
+  /** The orchestrator version the hook reports (`4.7.0`, `dev`). */
   label: string;
   tooltip: string;
 }
@@ -60,20 +60,19 @@ export type CaptureStatusSource =
       channels: ChannelsV1;
       mapMode: MapMode;
       effectiveMap: EffectiveMap;
-      generation: SnapshotGenerationV1;
       /** Absent for snapshots from collectors before runtime-source discovery. */
       runtimeSource?: RuntimeSourceV1 | null;
       coverage?: CaptureCoverage;
       saveFailed?: boolean;
+      generation?: SnapshotGenerationV1;
     };
 
 /**
  * Pure strip view model over the captured evidence — the vm layer of
  * the four-layer data path (see `FederationStore`). Spec 4.6 mapping:
  * Packages and Remotes reflect `nativeFederationGlobals`; Import Map
- * aggregates `domImportMaps` + `importShim`; Diagnostics depends on both
- * layers. While capturing and on capture error no channel state is
- * claimed at all (`null`).
+ * aggregates `domImportMaps` + `importShim`. While capturing and on capture
+ * error no channel state is claimed at all (`null`).
  *
  * Mode comes from observed tag types (`mapMode`), never from
  * populated-channel counts — an empty `importShim.getImportMap()` is the
@@ -91,7 +90,7 @@ export function buildCaptureStatus(source: CaptureStatusSource): CaptureStatusVm
     globalsIndicator(source.channels.nativeFederationGlobals, runtimeSource) ??
     partialIndicator(source.saveFailed === true, runtimeSource, source.coverage);
   const importMap = importMapIndicator(source.channels, source.mapMode, source.effectiveMap);
-  const generation = generationBadge(source.generation, runtimeSource);
+  const generation = generationBadge(runtimeSource, source.generation);
   const sourceBadge = runtimeSourceBadge(runtimeSource);
 
   if (globals?.kind === 'off' && importMap?.kind === 'off') {
@@ -109,10 +108,6 @@ export function buildCaptureStatus(source: CaptureStatusSource): CaptureStatusVm
   }
   if (importMap) {
     entries.push({ tab: 'Import Map', indicator: importMap });
-  }
-  const diagnostics = diagnosticsIndicator(globals, importMap);
-  if (diagnostics) {
-    entries.push({ tab: 'Diagnostics', indicator: diagnostics });
   }
 
   return { noFederation: null, entries, generation, source: sourceBadge };
@@ -173,31 +168,21 @@ function coverageNote(coverage: CaptureCoverage | undefined): string | null {
   return parts.length === 0 ? null : `capture incomplete: ${parts.join('; ')}`;
 }
 
-/**
- * One badge, one evidence: the registry-format generation is the pre-4.7
- * inference; from orchestrator 4.7 on, the version the runtime reports in
- * its storage descriptor (`runtimeSource.orchestratorVersion`) is preferred.
- */
+// Orchestrator 4.7 keeps a web-storage cache an older orchestrator left (no cache-state stamp
+// before 4.8), so its `file`-spelled participants can sit next to `entries`-spelled ones.
 function generationBadge(
-  generation: SnapshotGenerationV1,
   runtimeSource: RuntimeSourceV1 | null,
+  generation: SnapshotGenerationV1 | undefined,
 ): GenerationBadgeVm | null {
   const version = runtimeSource?.orchestratorVersion ?? null;
-  if (version !== null) {
-    return {
-      label: version,
-      tooltip:
-        'Orchestrator version reported by the runtime (snapshot provenance)' +
-        (generation === 'mixed' ? '; registry format is mixed across participants' : ''),
-    };
-  }
-  if (generation === 'unknown') {
-    return null;
-  }
-  return {
-    label: generation,
-    tooltip: 'Orchestrator generation inferred from the registry format (snapshot provenance)',
-  };
+  return version === null
+    ? null
+    : {
+        label: version,
+        tooltip:
+          'Orchestrator version reported by the runtime (snapshot provenance)' +
+          (generation === 'mixed' ? '; registry format is mixed across participants' : ''),
+      };
 }
 
 const DEFAULT_NAMESPACE = '__NATIVE_FEDERATION__';
@@ -264,28 +249,4 @@ function isEmptyMap(map: EffectiveMap): boolean {
     Object.keys(map.imports).length === 0 &&
     Object.values(map.scopes).every((scope) => Object.keys(scope).length === 0)
   );
-}
-
-/**
- * Diagnostics lints registry ↔ map, so it needs both layers: a warning on
- * either side propagates, one unhealthy side renders partial. Never
- * called with both sides off — that collapses to the no-federation
- * summary before any per-tab entry is built.
- */
-function diagnosticsIndicator(
-  runtimeSide: StripIndicator | null,
-  mapSide: StripIndicator | null,
-): StripIndicator | null {
-  if (runtimeSide === null && mapSide === null) {
-    return null;
-  }
-  const parts = [
-    ...(runtimeSide ? [`runtime layer: ${runtimeSide.tooltip}`] : []),
-    ...(mapSide ? [`import-map layer: ${mapSide.tooltip}`] : []),
-  ];
-  const tooltip = parts.join('; ');
-  if (runtimeSide?.kind === 'warning' || mapSide?.kind === 'warning') {
-    return { kind: 'warning', tooltip };
-  }
-  return { kind: 'partial', tooltip };
 }
