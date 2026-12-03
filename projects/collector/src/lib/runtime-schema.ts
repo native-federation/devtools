@@ -334,6 +334,11 @@ export function projectRepository(
         : undefined;
     if (projected !== undefined) {
       defineSafe(output, key.slice(0, context.limits.maxStringLength), projected);
+    } else if (entry.status === 'data' && keyErrors.length === 0) {
+      // A share scope or chunk provider that is not an object; a remote reports its own.
+      appendError(keyErrors, context.limits, context.stage, 'record-invalid', {
+        path: entryContext.path,
+      });
     }
     if (keyErrors.length > 0) {
       partial.push(key);

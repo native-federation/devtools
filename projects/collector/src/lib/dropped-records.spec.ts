@@ -113,6 +113,19 @@ describe('dropped registry records', () => {
     expect(codesOf(snapshot)).toEqual(['record-invalid', 'record-invalid']);
   });
 
+  it.each([
+    ['shared-externals', { __GLOBAL__: 5 }],
+    ['scoped-externals', { mfe1: 'x' }],
+    ['shared-chunks', { p: 5 }],
+  ])('reports a %s scope that is not an object', (repository, value) => {
+    const snapshot = captureLocalStorage({ remotes: { mfe1: MFE1 }, [repository]: value });
+
+    expect(codesOf(snapshot)).toEqual(['record-invalid']);
+    expect(snapshot.runtime!.coverage).toEqual({
+      [repository]: { partial: Object.keys(value) },
+    });
+  });
+
   it('keeps reporting incomplete records once each', () => {
     const snapshot = captureLocalStorage({
       remotes: { mfe1: MFE1, noScope: { exposes: [], integrity: {} } },
