@@ -41,6 +41,7 @@ import {
   resolveUrl,
 } from './merge-document-maps';
 import {
+  CHUNK_PSEUDO_PACKAGE_PREFIX,
   aggregatePackageMeasures,
   attachBundleClaimIds,
   attachCopyIds,
@@ -57,9 +58,6 @@ import {
   projectSharedRows,
   resolveEffectiveConsumerBindings,
 } from './resolution';
-
-/** Stable specifier marker of chunk pseudo-externals in both generations. */
-const CHUNK_PSEUDO_PACKAGE_PREFIX = '@nf-internal/';
 
 export function ingestSnapshot(snapshot: SnapshotV1): FederationModel {
   const pageUrl = snapshot.capture.pageUrl;
