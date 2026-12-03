@@ -742,6 +742,9 @@ function toCacheState(
     createContext(limits, errors, 'mapper', `repository.${CACHE_STATE_KEY}`),
   ) as { version?: string; undecidedScopes?: string[] } | undefined;
   if (projected?.version === undefined) {
+    appendError(errors, limits, 'mapper', 'cache-state-incomplete', {
+      path: `repository.${CACHE_STATE_KEY}`,
+    });
     return { kind: 'absent' };
   }
   return {
