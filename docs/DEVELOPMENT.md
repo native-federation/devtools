@@ -46,8 +46,9 @@ serves says which other remotes run it (`serves 2`, the names in the opened row)
 The remoteEntry.json URL (derived from the scope URL, as the orchestrator does)
 and exposes share one meta line. Instead of capabilities, a warning flags flat
 externals (a secondary entrypoint registered as its own external) or flat
-chunking (no chunk list or bundle recorded) — only what the capture proves. The
-list marks only out-of-range and unresolved declarations. Private
+chunking (its chunks registered as `@nf-internal/` externals, scoped or shared)
+— only what the capture proves. The list marks only out-of-range and
+unresolved declarations. Private
 registrations, claim-less bindings and chunks show only when the capture has
 them.
 

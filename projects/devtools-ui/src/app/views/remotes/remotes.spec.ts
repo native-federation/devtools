@@ -255,7 +255,7 @@ describe('RemotesView', () => {
     expect(warnings[0].dataset['tip']).toContain('features.denseExternals: true');
   });
 
-  it('renders the dense host as calm runs, one row per record, chunks collapsed', async () => {
+  it('renders the host as calm runs, one row per record, chunks collapsed', async () => {
     const fixture = await createView({ fixture: 'frankenstein-live', select: NF_HOST });
     const el = fixture.nativeElement as HTMLElement;
 
