@@ -441,12 +441,13 @@ function rangeCheckOf(verdicts: PackageScopeVerdicts): RangeCheckVm | null {
 }
 
 function rangeNoteOf(d: DeclarationVerdictRecord, tag: string, accepts: boolean | null): string {
-  const ships = tag === d.tag ? ` · ${participantDisplay(d.participant)} ships ${tag}` : '';
+  const who = participantDisplay(d.participant);
+  const ships = tag === d.tag ? ` · ${who} ships ${tag}` : '';
   const inRange = satisfiesRange(tag, d.requiredVersion);
   // `acceptsTag` answers true outside the range only through the own-version rule.
   if (accepts === true && inRange !== true) {
     const verb = inRange === null ? 'cannot be read against' : 'excludes';
-    return `${d.requiredVersion} ${verb} ${tag}${ships}; a copy always accepts its own version`;
+    return `${d.requiredVersion} ${verb} ${tag} · ${who} ships ${d.tag}; a remote's own version always passes`;
   }
   const verb = accepts === null ? 'cannot be read against' : accepts ? 'accepts' : 'rejects';
   return `${d.requiredVersion} ${verb} ${tag}${ships}`;
