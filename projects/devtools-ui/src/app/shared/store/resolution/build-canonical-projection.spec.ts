@@ -1,6 +1,6 @@
 /**
  * Canonical-projection specs (Task 6): the raw-free surface shape with every
- * copy role, disposition, relation, claim, chunk, and provenance retained
+ * copy role, disposition, relation, claim, and chunk retained
  * (T6-AC-04); consumer-copy relations keyed `(consumerRemote, copyId)` that
  * never collapse specifier paths; completeness totals, per-consumer counts,
  * and issue records without double-counting a binding shared by several

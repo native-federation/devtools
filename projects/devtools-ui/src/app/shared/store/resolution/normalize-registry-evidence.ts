@@ -69,10 +69,7 @@ export function normalizeRegistryEvidence(
   const remotes = runtime?.remotes ?? {};
   const sharedRepo = runtime?.sharedExternals ?? {};
   const scopedRepo = runtime?.scopedExternals ?? {};
-  const resolutionBase = options.resolutionBase ?? {
-    url: snapshot.capture.pageUrl,
-    source: 'page-url' as const,
-  };
+  const resolutionBase = options.resolutionBase ?? { url: snapshot.capture.pageUrl };
 
   const addCandidate = (options: AddCandidateOptions): EntrypointCandidateId => {
     const candidateKey = [options.sourceRecordId, options.specifier, options.file] as const;

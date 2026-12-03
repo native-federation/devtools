@@ -591,7 +591,7 @@ describe('normalizeRegistryEvidence — lossless identity and diagnostics', () =
     ).toBe(2);
   });
 
-  it('treats an explicit undefined anchor as missing in a hand-seeded snapshot', () => {
+  it('treats an explicit undefined anchor as no anchor in a hand-seeded snapshot', () => {
     const participant = seededParticipant('owner', {
       pool: undefined,
       servedBy: 'owner',
@@ -609,7 +609,7 @@ describe('normalizeRegistryEvidence — lossless identity and diagnostics', () =
     expect(declaration).toMatchObject({ pool: null, servedBy: 'owner', poolCause: null });
   });
 
-  it('retains an unknown raw action, emits its diagnostic, and keeps all evidence explicit', () => {
+  it('retains an unknown raw action and emits its diagnostic', () => {
     const participant = seededParticipant('owner', {
       file: 'shared.js',
       servedFiles: [{ entry: null, file: 'shared.js' }],
