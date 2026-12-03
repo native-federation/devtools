@@ -1,7 +1,6 @@
 <section class="view remotes-view">
   <!-- The capture-boundary claim lives in the heading tooltip while the
-       list has rows (screenshot review); the empty state keeps it visible
-       — load-bearing there. -->
+       list has rows; the empty state keeps it visible — load-bearing there. -->
   <h1 class="tip" [attr.data-tip]="boundaryNote">Remotes</h1>
   @if (vm(); as vm) {
     @if (vm.emptyNote) {

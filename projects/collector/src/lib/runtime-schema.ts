@@ -1,6 +1,6 @@
 /**
  * Repository schema allowlist and host-side re-projection. The repository
- * schemas are the corpus-validated V2 shapes (ground truth: captures/ +
+ * schemas are the corpus-validated shapes (ground truth: captures/ +
  * docs/work/v2/shape-validation.md), covering both registry-format
  * generations: participants carry `entries` (v4.5+) or `file` (v4),
  * scoped-externals has its own single-object schema, and remotes

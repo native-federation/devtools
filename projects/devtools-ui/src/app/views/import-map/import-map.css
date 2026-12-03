@@ -7,7 +7,7 @@
   margin-bottom: 1.6rem;
 }
 
-/* Sections separate hard (screenshot round 1): a following section opens
+/* Sections separate hard: a following section opens
  * with breathing room and a fine rule — the scope boundary must not read
  * like just another group boundary. */
 .map-section + .map-section {
@@ -156,13 +156,12 @@
 
 /* A row is `specifier | target + exception tail` under its hanging head;
  * the tail wraps as inline-flex units so chip and status word stay
- * together (T9 screenshot lesson — never ellipsis-truncate a
- * qualification). */
+ * together — never ellipsis-truncate a qualification. */
 .map-row {
   display: grid;
   grid-template-columns: minmax(12rem, 34%) 1fr;
   column-gap: 0.75rem;
-  /* Dense rows (screenshot round 2): the map stays fully visible —
+  /* Dense rows: the map stays fully visible —
    * density, not folding, absorbs the vertical cost. */
   padding: 0.14rem 0;
   border-bottom: 1px solid color-mix(in srgb, var(--nf-color-border) 45%, transparent);

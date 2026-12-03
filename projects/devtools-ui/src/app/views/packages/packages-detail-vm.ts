@@ -5,7 +5,7 @@
  * offers without a consumer row, claims resolving to other packages' copies)
  * in the muted diagnostics footer.
  *
- * Claim doctrine (T7, unchanged): every annotation keeps its grounded reason.
+ * Every annotation keeps its grounded reason.
  * Nothing here implies requests, downloads, or execution.
  */
 import type {

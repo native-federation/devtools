@@ -1,5 +1,5 @@
 /**
- * Bridge boundary rule (contributes to XC-03): only the devtools-bridge
+ * Bridge boundary rule: only the devtools-bridge
  * library and the plain-JS extension bootstrap may reference `chrome.*`.
  */
 

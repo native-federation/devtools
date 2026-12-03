@@ -1,13 +1,9 @@
 /**
- * Cross-view vm conventions — the vocabulary every V2 view renders
+ * Cross-view vm conventions — the vocabulary every view renders
  * identically: sentinel display mapping, grounded registry-action notes,
  * select-payload builders of the cross-link convention (see
  * `app.routes.ts`), and the canonical-façade join helpers shared by the
- * migrated views (ID-keyed indexes, copy-source attribution, target file
- * display). Established with the Packages view (T10, T10.5), lifted here
- * with its second consumer (Remotes, T11); the canonical helpers moved up
- * from `views/packages/packages-vm-shared.ts` with THEIR second consumer
- * (Remotes migration, T8).
+ * views (ID-keyed indexes, copy-source attribution, target file display).
  *
  * Pure vocabulary and joins of the vm layer: no component, no
  * interpretation beyond display, no derivation of resolver, action, or
@@ -65,10 +61,8 @@ export function participantDisplay(name: string): string {
 /**
  * Grounded action vocabulary (rule: registry-election). Verbatim action
  * stays the label. Notes state REGISTRY evidence only — where a binding
- * actually resolves is the claim's business (zone/state chips), never the
- * action's: an anchored skip consumer can resolve to its own copy. Since
- * T8.6 these notes render as registration tooltips only — the glyph
- * column, action chips, and glyph legend are gone with the zone redesign.
+ * actually resolves is the claim's business, never the action's: an
+ * anchored skip consumer can resolve to its own copy.
  */
 export const ACTION_NOTES: Record<string, string> = {
   share: 'offers this copy to the version election',
@@ -87,9 +81,9 @@ export function countClaim(count: number, noun: string, plural: string = `${noun
 
 /**
  * The chunk-file claim of one bundle (rule: bundle-chunk-join). An empty
- * list is the no-list marker (spec-pinned since T7): the participant names
- * the bundle, the chunks repository holds no list — claim the absence
- * explicitly instead of masquerading as "0 files" (T11 doctrine).
+ * list is the no-list marker: the participant names the bundle, the chunks
+ * repository holds no list — claim the absence explicitly instead of
+ * masquerading as "0 files".
  */
 export function chunkFileClaim(files: string[]): string {
   return files.length === 0
@@ -199,7 +193,7 @@ export function targetFileName(targetUrl: string): string {
   return segments.length > 0 ? segments[segments.length - 1] : targetUrl;
 }
 
-/** Qualified source wording of one resolved copy (T7 vocabulary). */
+/** Qualified source wording of one resolved copy. */
 export interface CopySourceVm {
   /** Display form of the source remote; null when no source is evidenced. */
   display: string | null;
@@ -221,9 +215,8 @@ export interface CopySourceVm {
  * serves through `servedBy`, exact target source for a uniquely evidenced
  * record, observed target source for scope-prefix attribution, ambiguous
  * and unknown stay qualified. The registry-slot comparison rides along in
- * the note when slot evidence exists. Established with Packages (T7),
- * lifted here with its second consumer (T8 Remotes) — ambiguity must
- * render as ambiguity in every view, never as unknown. A pure copy read —
+ * the note when slot evidence exists. Ambiguity must render as ambiguity
+ * in every view, never as unknown. A pure copy read —
  * every input of the qualifier ladder is copy-embedded.
  */
 export function copySourceVmOf(copy: ResolvedDependencyCopy): CopySourceVm {

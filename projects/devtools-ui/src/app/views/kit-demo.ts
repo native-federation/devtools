@@ -64,7 +64,7 @@ function findNode(nodes: DemoNode[], id: string): DemoNode | null {
 }
 
 /**
- * Dev-only playground for the view kit (Task 9) — reachable at
+ * Dev-only playground for the view kit — reachable at
  * `#/kit-demo` under `ng serve` only; the extension environment ships no
  * route to it. Demo data is hand-made, not captured evidence.
  */

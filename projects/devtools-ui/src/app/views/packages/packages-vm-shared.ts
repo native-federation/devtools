@@ -8,13 +8,12 @@
  * `model.resolutionProjection`, `model.effectiveConsumerResolutions`, and
  * `model.registryEvidence` — by ID only. Nothing re-derives resolver,
  * action, or copy semantics; the builders group and label precomputed
- * knowledge (T7).
+ * knowledge.
  *
  * The cross-view vocabulary (scope constants, select ids, sentinel
- * display) lives in `shared/view-conventions.ts` since T11, joined by the
- * canonical-façade join helpers (indexes, copy-source attribution, target
- * file display) lifted there with their second consumer (T8 Remotes); the
- * re-exports keep this module's import sites stable.
+ * display) and the canonical-façade join helpers (indexes, copy-source
+ * attribution, target file display) live in `shared/view-conventions.ts`;
+ * the re-exports keep this module's import sites stable.
  */
 import {
   packageRuleOf,
@@ -154,8 +153,8 @@ export function noCopyNoteOf(group: PackageGroup, indexes: CanonicalIndexes): st
 /**
  * Participants involved in one group — its declarers, the evidenced sources
  * of its copies, and every consumer whose binding resolves to one of them.
- * This is the participant-filter membership rule (T7.5): raw names, the
- * host sentinel included verbatim.
+ * This is the participant-filter membership rule: raw names, the host
+ * sentinel included verbatim.
  */
 export function involvedParticipantsOf(
   group: PackageGroup,

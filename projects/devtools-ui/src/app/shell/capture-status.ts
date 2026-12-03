@@ -4,7 +4,6 @@ import type { CaptureCoverage } from '../shared/store/capture-coverage';
 import { EffectiveMap, MapMode } from '../shared/store/federation-model';
 import { countClaim } from '../shared/view-conventions';
 
-/** The nav tabs the strip signals for, in nav order. */
 export type StripTab = 'Packages' | 'Remotes' | 'Import Map';
 
 /**
@@ -69,7 +68,7 @@ export type CaptureStatusSource =
 
 /**
  * Pure strip view model over the captured evidence — the vm layer of
- * the four-layer data path (see `FederationStore`). Spec 4.6 mapping:
+ * the three-layer data path (see `FederationStore`). Spec 4.6 mapping:
  * Packages and Remotes reflect `nativeFederationGlobals`; Import Map
  * aggregates `domImportMaps` + `importShim`. While capturing and on capture
  * error no channel state is claimed at all (`null`).

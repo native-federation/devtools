@@ -15,10 +15,9 @@
  * through simply carries no resolution claim — never a guessed owner.
  * Unmapped and unknown resolutions carry no map-entry provenance by
  * definition: they annotate nothing here and never invent a row (their
- * distinguishable rendering lives in Remotes/Packages; aggregation is
- * Task-10 diagnostics territory).
+ * distinguishable rendering lives in Remotes/Packages).
  *
- * Within a section, rows regroup into evidence homes (T9.5): `EXPOSES`,
+ * Within a section, rows regroup into evidence homes: `EXPOSES`,
  * annotation-signature groups (global section only), ungrouped rows,
  * `CHUNK WIRING` (collapsed by default), and `UNREFERENCED`. A row's home
  * derives from its canonical joins with precedence expose > chunk >
@@ -26,7 +25,7 @@
  * never drop from a row. A group head factors the annotation its rows
  * share (source, bundle, qualifier, uniform SRI) exactly once; qualified
  * language moves into the head verbatim, it never disappears into
- * membership. Order invariant (supersedes the T9 map-order clause): the
+ * membership. Order invariant: the
  * rendered triples are a deterministic permutation of the recorded
  * entries — sections in map first-appearance order, homes in the fixed
  * order above, signature groups by first appearance, rows in map order
@@ -34,8 +33,7 @@
  * JSON keeps the artifact verbatim.
  *
  * Inputs are the store's model plus caller-owned UI state; the output is
- * render-ready only: templates consume these rows, never store types
- * (XC-06).
+ * render-ready only: templates consume these rows, never store types.
  */
 import type { FederationModel, ImportMapEntryRow } from '../../shared/store/federation-model';
 import { resolveUrl } from '../../shared/store/merge-document-maps';
@@ -74,7 +72,7 @@ export const IMPORT_MAP_CAPTION =
   'This layer proves resolution only — an import-mapped file is not necessarily requested, and a requested file is not proof of execution.';
 
 /**
- * Qualified source language of one row's resolved copy — the shared T7
+ * Qualified source language of one row's resolved copy — the shared
  * ladder plus `unattributable` for targets whose observed attribution is
  * a CDN/foreign origin (kept distinct from `unknown-source`).
  */
@@ -99,7 +97,7 @@ export interface RowSourceVm {
   note: string;
 }
 
-/** One consumer claim annotating a row (state vocabulary shared with T7/T8). */
+/** One consumer claim annotating a row (state vocabulary shared with Packages/Remotes). */
 export interface RowClaimVm {
   claimId: DeclarationResolutionClaimId;
   consumer: string;
@@ -115,7 +113,7 @@ export interface RowClaimVm {
   note: string;
   /**
    * True for the unmarked norm: a single own-selected claim restates the
-   * row itself — only exceptions speak (T10 doctrine). Multi-claim rows
+   * row itself — only exceptions speak. Multi-claim rows
    * always speak so annotation multiplicity stays visible.
    */
   quiet: boolean;
@@ -251,7 +249,7 @@ export type ImportMapGroupKind =
   'exposes' | 'signature' | 'ungrouped' | 'chunk-wiring' | 'unreferenced';
 
 /**
- * Home label of the package home (screenshot round 1): signature groups
+ * Home label of the package home: signature groups
  * and ungrouped package rows share one `PACKAGES` head — the counterpart
  * of the `EXPOSES`/`CHUNK WIRING`/`UNREFERENCED` kind words. Carried by
  * the FIRST group of the home; the count spans the whole home.
@@ -282,8 +280,8 @@ export interface ImportMapGroupVm {
   /** Factored bundle facts of a signature head; empty on other kinds. */
   bundles: GroupBundleVm[];
   /**
-   * Collapsed chunk-wiring summary, e.g. "in 3 bundles" (screenshot
-   * round 3 — counts, not label lists); null on other kinds.
+   * Collapsed chunk-wiring summary, e.g. "in 3 bundles" (counts, not
+   * label lists); null on other kinds.
    */
   bundleSummary: string | null;
   /**
@@ -462,7 +460,7 @@ function chunkVmsOf(joins: ChunkJoin[] | undefined): RowChunkVm[] {
     return [];
   }
   // Emitter-aware: equal chunk filenames from different emitters never
-  // merge (T6 doctrine) — one annotation per emitter. Within ONE emitter
+  // merge — one annotation per emitter. Within ONE emitter
   // several groups can record one file (registry evidence, e.g. one
   // esbuild chunk in two bundle lists) — the label names them all, never
   // silently just the first.

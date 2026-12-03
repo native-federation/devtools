@@ -1,4 +1,4 @@
-// T1-AC-03: the built extension must be MV3-CSP-safe and zoneless.
+// The built extension must be MV3-CSP-safe and zoneless.
 // JS files must not contain eval, new Function, or zone.js; HTML pages
 // must not carry inline scripts or inline event handlers (MV3 CSP
 // script-src 'self' blocks both). Exits non-zero on any hit.
@@ -12,7 +12,7 @@ const extensionDirs = ['../dist/extension', '../dist/extension-firefox'].map((di
 
 const jsChecks = [
   // `inspectedWindow.eval(` is the one sanctioned DevTools API call
-  // (Task 8, the bridge's probe channel); any other `eval(` — bare or
+  // (the bridge's probe channel); any other `eval(` — bare or
   // via another object — still fails the build.
   { label: 'eval(', pattern: /(?<!inspectedWindow\.)\beval\(/ },
   { label: 'new Function(', pattern: /new Function\(/ },

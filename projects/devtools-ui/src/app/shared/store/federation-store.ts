@@ -10,7 +10,7 @@ export type SnapshotState =
   | { status: 'error'; message: string };
 
 /**
- * The single V2 store — wiring for the three-layer data path. Each layer
+ * The single store — wiring for the three-layer data path. Each layer
  * answers a different question, and the boundaries are deliberate:
  *
  *   state   — what was captured: the capture lifecycle plus the raw
@@ -58,7 +58,6 @@ export class FederationStore {
     return ingested instanceof Error ? null : ingested;
   });
 
-  /** The message of a failed ingest of the captured snapshot; null otherwise. */
   readonly ingestError = computed<string | null>(() => {
     const ingested = this.ingested();
     return ingested instanceof Error ? ingested.message : null;

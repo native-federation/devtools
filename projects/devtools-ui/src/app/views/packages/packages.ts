@@ -20,7 +20,7 @@ import {
 } from './packages-view-model';
 
 /**
- * Packages tab — the V2 default view: which copies a package actually
+ * Packages tab — the default view: which copies a package actually
  * resolves to, and what every declaration's claim says about it. Dumb
  * component over the pure `buildPackagesVm` builder reading the canonical
  * Store façade; the left list is one row per package (the detail pane,

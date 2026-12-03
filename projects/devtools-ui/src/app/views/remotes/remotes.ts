@@ -37,7 +37,7 @@ export class RemotesView {
   private readonly store = inject(FederationStore);
   private readonly remoteFilter = inject(RemoteFilterStore);
 
-  /** Heading tooltip — the list's capture-boundary claim (screenshot review). */
+  /** Heading tooltip — the list's capture-boundary claim. */
   protected readonly boundaryNote = REMOTES_BOUNDARY_NOTE;
 
   protected readonly selectedName = signal<string | null>(

@@ -1,7 +1,7 @@
 /**
- * Kit boundary rule (T9-AC-04): the view kit renders kit-local contracts
+ * Kit boundary rule: the view kit renders kit-local contracts
  * only — no file under shared/kit/ may import from the store module.
- * The view-model builders of the view tasks map store types into the kit
+ * The views' view-model builders map store types into the kit
  * contracts; the kit itself stays store-blind.
  */
 

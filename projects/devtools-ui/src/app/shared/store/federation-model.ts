@@ -1,6 +1,6 @@
 /**
- * Normalized V2 store model — the projection target of one `SnapshotV1`
- * ingest (`ingestSnapshot`). Every V2 view renders from this model.
+ * Normalized store model — the projection target of one `SnapshotV1`
+ * ingest (`ingestSnapshot`). Every view renders from this model.
  *
  * The snapshot's two evidence layers (runtime registry, import maps) stay
  * unmerged in the DTO; they meet here only through explicit,

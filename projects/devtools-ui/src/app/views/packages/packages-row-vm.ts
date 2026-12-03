@@ -1,10 +1,9 @@
 /**
  * Row half of the Packages vm builder — one row per package across its
- * share scopes (packages-verdicts T4). A row is the package name, status
- * marks for the deviations the projection publishes (out of range,
- * isolated), a `strict` tag when any scope is `strict`, and how many
- * copies the import map materializes. Scope names, versions and entrypoints live in
- * the detail.
+ * share scopes. A row is the package name, status marks for the deviations
+ * the projection publishes (out of range, isolated), a `strict` tag when any
+ * scope is `strict`, and how many copies the import map materializes. Scope
+ * names, versions and entrypoints live in the detail.
  *
  * Flat-build secondaries that are their own registry keys stay their own
  * rows, indented under their name-derived parent.
