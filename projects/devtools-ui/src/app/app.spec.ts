@@ -104,7 +104,7 @@ describe('App', () => {
       expect(view.querySelector('h1')?.textContent).toBe(title);
     }
 
-    await expect(router.navigateByUrl('/diagnostics')).rejects.toThrow();
+    await expect(router.navigateByUrl('/diagnostics')).rejects.toThrow(/Cannot match any routes/);
   });
 
   // T6: the shell-level export button follows the snapshot state.
