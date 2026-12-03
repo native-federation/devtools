@@ -367,6 +367,9 @@ function attachServes(rows: readonly RunsRowVm[], ctx: Context): void {
     const row = rowByKey.get(copy.source.declarationId);
     if (row === undefined) continue;
     for (const relation of ctx.indexes.relationsByCopy.get(copy.id) ?? []) {
+      // A relation without a claim is a binding of the package name, not an entry the consumer
+      // declared, so the record does not serve it.
+      if (relation.claimIds.length === 0) continue;
       const consumer = relation.consumerRemote;
       if (consumer !== ctx.remote.name && !row.servedTo.some((ref) => ref.select === consumer)) {
         row.servedTo.push(remoteRef(consumer));

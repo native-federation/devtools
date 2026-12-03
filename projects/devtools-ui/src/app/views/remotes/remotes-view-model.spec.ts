@@ -968,13 +968,6 @@ const SPLIT_RECORD_SEED = seedSnapshot({
             remotes: [
               declarationOf('r1', { 'split-lib': 'a.js' }),
               declarationOf('r1', { 'split-lib/locales/nl': 'nl.js' }),
-            ],
-          },
-          {
-            tag: '1.0.0',
-            action: 'skip',
-            host: false,
-            remotes: [
               declarationOf('c1', { 'split-lib': 'a.js' }),
               declarationOf('c2', { 'split-lib/locales/nl': 'nl.js' }),
             ],
@@ -990,8 +983,6 @@ const SPLIT_RECORD_SEED = seedSnapshot({
 });
 
 describe('buildRemoteDetail — a build split across records (orchestrator 4.10)', () => {
-  // c2's declaration of split-lib also claims the package specifier, so it relates to the first
-  // record's copy too; only c2 resolves the locale, which the second record serves.
   it('lists each record on its own row with the consumers it serves', () => {
     const runs = seededDetail(SPLIT_RECORD_SEED, 'r1').runs;
     expect(
@@ -1001,7 +992,7 @@ describe('buildRemoteDetail — a build split across records (orchestrator 4.10)
         row.servedTo.map((ref) => ref.name),
       ]),
     ).toEqual([
-      ['split-lib', ['split-lib'], ['c1', 'c2']],
+      ['split-lib', ['split-lib'], ['c1']],
       ['split-lib', ['split-lib/locales/nl'], ['c2']],
     ]);
     expect(runs.tally).toEqual([{ kind: 'self', label: '2 self' }]);
