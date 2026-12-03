@@ -24,6 +24,12 @@ describe('unsupportedOrchestratorVersion', () => {
     expect(unsupportedOrchestratorVersion(source(version))).toBeNull();
   });
 
+  // Orchestrator bundles built without build.js report 'dev' (publish-storage-info.ts since
+  // v4.7.0); it names no release, so nothing claims a newer orchestrator.
+  it('accepts dev', () => {
+    expect(unsupportedOrchestratorVersion(source('dev'))).toBeNull();
+  });
+
   // Supported means "up to v4": a newer major, or a token without a readable
   // major, is too new for this devtools.
   it.each(['5.0.0', '5.0.0-next.0', 'v5', '10.1.0', '40.0.0', 'next'])('rejects %s', (version) => {
