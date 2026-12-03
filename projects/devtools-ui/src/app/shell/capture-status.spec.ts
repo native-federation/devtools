@@ -177,7 +177,8 @@ describe('buildCaptureStatus', () => {
   // reason verbatim; the warning propagates into Diagnostics.
   it('renders not-recognized globals as warnings with the verbatim reason', () => {
     const vm = buildCaptureStatus(capturedSource('synthetic-not-recognized'));
-    const reason = 'global present but carries none of the four repository keys';
+    const reason =
+      'the orchestrator has registered nothing yet: initFederation failed or is still running';
     expect(vm?.entries).toEqual([
       { tab: 'Packages', indicator: { kind: 'warning', tooltip: reason } },
       { tab: 'Remotes', indicator: { kind: 'warning', tooltip: reason } },

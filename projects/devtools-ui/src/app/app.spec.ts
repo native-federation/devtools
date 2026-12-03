@@ -277,7 +277,9 @@ describe('App', () => {
     expect(el.querySelector('.shell-status')?.textContent).toContain('synthetic-fixture.example');
     const warnings = Array.from(el.querySelectorAll<HTMLElement>('.strip-warning'));
     expect(warnings.length).toBeGreaterThan(0);
-    expect(warnings[0].title).toBe('global present but carries none of the four repository keys');
+    expect(warnings[0].title).toBe(
+      'the orchestrator has registered nothing yet: initFederation failed or is still running',
+    );
   });
 
   // The shell refresh re-invokes captureSnapshot() through the single

@@ -365,7 +365,8 @@ describe('unrecognized shapes (T7-AC-04)', () => {
     // carrying none of them is not recognized as Native Federation.
     expect(snapshot.channels.nativeFederationGlobals).toEqual({
       state: 'not-recognized',
-      reason: 'global present but carries none of the four repository keys',
+      reason:
+        'the orchestrator has registered nothing yet: initFederation failed or is still running',
     });
     expect(snapshot.runtime).toBeNull();
     // No raw copy anywhere — neither in the probe result nor the snapshot.
