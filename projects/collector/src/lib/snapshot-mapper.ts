@@ -41,6 +41,7 @@ import {
   COLLECTOR_VERSION,
   DEFAULT_LIMITS,
   NO_ORCHESTRATOR_HOOK_REASON,
+  SHIM_NOT_READ_WITHOUT_HOOK_REASON,
   UNREADABLE_ORCHESTRATOR_HOOK_REASON,
   type CollectorLimits,
 } from './constants';
@@ -159,6 +160,7 @@ export function mapProbeResult(
   );
   const { shimChannel, effective } = mapEffective(
     dataValue(globals, 'importShim'),
+    hookPresent(globals),
     rawShimMap,
     errors,
     limits,
@@ -297,11 +299,21 @@ function versionToken(
 
 /**
  * Gate for `SHIM_MAP_PROBE_SOURCE` (the one sanctioned page-code call), shared by the bridge and
- * the capture pipeline: the passive probe saw `importShim` as a data property.
+ * the capture pipeline: the passive probe saw `importShim` as a data property and the hook.
  */
 export function shimProbeIndicated(rawProbe: unknown): boolean {
-  const summary = dataValue(dataValue(rawProbe, 'globals'), 'importShim');
-  return dataValue(summary, 'present') === true && dataValue(summary, 'descriptor') === 'data';
+  const globals = dataValue(rawProbe, 'globals');
+  const summary = dataValue(globals, 'importShim');
+  return (
+    hookPresent(globals) &&
+    dataValue(summary, 'present') === true &&
+    dataValue(summary, 'descriptor') === 'data'
+  );
+}
+
+// Exactly the condition that disables the panel: an unreadable hook still counts as present.
+function hookPresent(globals: unknown): boolean {
+  return dataValue(dataValue(globals, 'orchestrator'), 'present') === true;
 }
 
 /**
@@ -333,9 +345,8 @@ function mapRuntime(
   const source = readProbeSource(summary);
   if (source === null) {
     // A hook that is there but unreadable (accessor, no entry yet) must not read as "no hook".
-    const hooked = dataValue(dataValue(globals, 'orchestrator'), 'present') === true;
     return {
-      nfChannel: hooked
+      nfChannel: hookPresent(globals)
         ? { state: 'not-recognized', reason: UNREADABLE_ORCHESTRATOR_HOOK_REASON }
         : { state: 'unavailable', reason: NO_ORCHESTRATOR_HOOK_REASON },
       runtime: null,
@@ -997,6 +1008,7 @@ function mapDocumentMaps(
 
 function mapEffective(
   summary: unknown,
+  hooked: boolean,
   rawShimMap: unknown,
   errors: CollectionError[],
   limits: CollectorLimits,
@@ -1013,6 +1025,12 @@ function mapEffective(
         state: 'not-recognized',
         reason: 'importShim is accessor-backed; passive read skipped',
       },
+      effective: null,
+    };
+  }
+  if (!hooked) {
+    return {
+      shimChannel: { state: 'unavailable', reason: SHIM_NOT_READ_WITHOUT_HOOK_REASON },
       effective: null,
     };
   }

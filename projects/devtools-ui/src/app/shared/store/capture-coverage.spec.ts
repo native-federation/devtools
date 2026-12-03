@@ -19,6 +19,7 @@ describe('deriveCaptureCoverage', () => {
     expect(coverage.remoteNames).toEqual(['__NF-HOST__', 'mfe1', 'mfe2']);
     expect([...coverage.byRemote.values()]).toEqual(['complete', 'complete', 'complete']);
     expect(coverage.incompleteScopes).toEqual([]);
+    expect(coverage.unlistedScopes).toBe(0);
     expect(coverage.unlistedRemotes).toBe(0);
   });
 
@@ -54,6 +55,16 @@ describe('deriveCaptureCoverage', () => {
 
     expect(coverage.incompleteScopes).toEqual(['ng21']);
     expect(coverage.unlistedRemotes).toBe(5);
+  });
+
+  // Share scopes are not remotes: their unlisted keys are counted apart and never raise unlistedRemotes.
+  it('counts the share-scope keys shared-externals could not list', () => {
+    const coverage = deriveCaptureCoverage(
+      runtimeWith({ coverage: { 'shared-externals': { partial: [], unlisted: 3 } } }),
+    );
+
+    expect(coverage.unlistedScopes).toBe(3);
+    expect(coverage.unlistedRemotes).toBe(0);
   });
 
   // The collector's global/web-storage parity case: `remotes` dropped `__proto__`, and

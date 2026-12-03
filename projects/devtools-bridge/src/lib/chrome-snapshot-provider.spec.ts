@@ -16,6 +16,22 @@ const rawProbe = (importShim: Record<string, unknown>) => ({
   errors: [],
 });
 
+// The hook names a globalThis namespace that is not defined yet.
+const rawHookedProbe = (importShim: Record<string, unknown>) => {
+  const probe = rawProbe(importShim);
+  return {
+    ...probe,
+    globals: {
+      ...probe.globals,
+      orchestrator: { present: true },
+      nativeFederation: {
+        source: { type: 'globalThis', namespace: '__NATIVE_FEDERATION__' },
+        present: false,
+      },
+    },
+  };
+};
+
 // A passive-probe/9 result carrying the runtime source the storage gate reads.
 const rawSourcedProbe = (
   source: Record<string, unknown>,
@@ -77,7 +93,7 @@ describe('ChromeSnapshotProvider', () => {
     const evalMock = installChrome((expression, callback) => {
       callback(
         expression === PASSIVE_PROBE_SOURCE
-          ? rawProbe({ present: true, descriptor: 'data', valueType: 'function' })
+          ? rawHookedProbe({ present: true, descriptor: 'data', valueType: 'function' })
           : RAW_SHIM_MAP,
       );
     });
@@ -96,6 +112,26 @@ describe('ChromeSnapshotProvider', () => {
       { specifier: 'react', target: 'https://lab.example/react.js' },
     ]);
     expect(snapshot.errors).toEqual([]);
+  });
+
+  it('never calls the page shim without the __NF_ORCHESTRATOR__ hook', async () => {
+    const evalMock = installChrome((expression, callback) => {
+      callback(
+        expression === PASSIVE_PROBE_SOURCE
+          ? rawProbe({ present: true, descriptor: 'data', valueType: 'function' })
+          : RAW_SHIM_MAP,
+      );
+    });
+
+    const snapshot = await new ChromeSnapshotProvider().captureSnapshot();
+
+    expect(evalMock).toHaveBeenCalledTimes(1);
+    expect(evalMock.mock.calls[0][0]).toBe(PASSIVE_PROBE_SOURCE);
+    expect(snapshot.channels.importShim).toEqual({
+      state: 'unavailable',
+      reason: 'importShim is not read without the __NF_ORCHESTRATOR__ hook',
+    });
+    expect(snapshot.importMaps?.effective).toBeNull();
   });
 
   it('skips the shim probe when importShim is not a data descriptor', async () => {
@@ -166,7 +202,7 @@ describe('ChromeSnapshotProvider', () => {
   it('keeps the main probe result when only the shim eval fails', async () => {
     installChrome((expression, callback) => {
       if (expression === PASSIVE_PROBE_SOURCE) {
-        callback(rawProbe({ present: true, descriptor: 'data', valueType: 'function' }));
+        callback(rawHookedProbe({ present: true, descriptor: 'data', valueType: 'function' }));
       } else {
         callback(undefined, { isError: true });
       }

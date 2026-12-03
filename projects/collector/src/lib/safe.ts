@@ -16,6 +16,8 @@
  * shim-map-probe.ts) inline private copies of these routines because a
  * single eval expression cannot import anything. A behavioral change here
  * usually needs mirroring there — the passivity harness covers both sides.
+ * Those copies call the page's own built-ins (`Object.keys`, …), which a
+ * page can replace.
  * The per-repository character budget is probe-only: it bounds the eval
  * transfer, and JSON.parse'd storage text cannot alias strings.
  */

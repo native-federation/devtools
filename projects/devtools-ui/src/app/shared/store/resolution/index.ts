@@ -4,8 +4,7 @@
  * (`ids`, `derive-registry-serving-slots`, `attribute-observed-target-providers`,
  * `compare-sources`). The exports follow the pipeline order: registry
  * evidence, consumer bindings, declaration claims, resolved copies, package
- * measures, chunk groups, bundle claims, grouping facets, the canonical projection, and the
- * outbound legacy-row compatibility projection.
+ * measures, chunk groups, bundle claims, grouping facets, and the canonical projection.
  */
 export type * from './model';
 export type * from './claims-model';

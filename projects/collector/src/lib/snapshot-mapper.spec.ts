@@ -15,7 +15,7 @@ import { scanForPrivacyViolations } from '../../../../guards/privacy-scan';
 import { COLLECTOR_VERSION, DEFAULT_LIMITS } from './constants';
 import { PASSIVE_PROBE_SOURCE } from './passive-probe';
 import { SHIM_MAP_PROBE_SOURCE } from './shim-map-probe';
-import { mapProbeResult } from './snapshot-mapper';
+import { mapProbeResult, shimProbeIndicated } from './snapshot-mapper';
 import {
   buildFrankensteinPage,
   buildHostilePage,
@@ -1077,5 +1077,44 @@ describe('degenerate probe input', () => {
     const withGarbageShim = mapProbeResult(raw, 'garbage', { capturedAt: CAPTURED_AT });
     expect(withGarbageShim.channels.importShim.state).toBe('not-recognized');
     expect(withGarbageShim.errors.some((error) => error.code === 'shim-result-invalid')).toBe(true);
+  });
+
+  it('never calls importShim.getImportMap() on a page without the __NF_ORCHESTRATOR__ hook', () => {
+    const page = buildFrankensteinPage();
+    delete page.sandbox['__NF_ORCHESTRATOR__'];
+    const raw = evaluateProbe(PASSIVE_PROBE_SOURCE, page.sandbox);
+
+    expect(shimProbeIndicated(raw)).toBe(false);
+    expect(page.counters.getImportMapCalls).toBe(0);
+
+    // Even a shim result handed in anyway is not carried into the snapshot.
+    const shim = evaluateProbe(SHIM_MAP_PROBE_SOURCE, page.sandbox);
+    const snapshot = mapProbeResult(raw, shim, { capturedAt: CAPTURED_AT });
+    expect(snapshot.channels.importShim).toEqual({
+      state: 'unavailable',
+      reason: 'importShim is not read without the __NF_ORCHESTRATOR__ hook',
+    });
+    expect(snapshot.importMaps!.effective).toBeNull();
+  });
+
+  // Orchestrator start-up: the hook is published with an empty storage map. The panel is not
+  // blocked then, so the Import Map tab keeps the shim's effective map.
+  it('keeps the shim map when the hook is present but lists no readable entry', () => {
+    const page = buildFrankensteinPage();
+    page.sandbox['__NF_ORCHESTRATOR__'] = Object.freeze({ storage: Object.freeze({}) });
+    const raw = evaluateProbe(PASSIVE_PROBE_SOURCE, page.sandbox);
+
+    expect(shimProbeIndicated(raw)).toBe(true);
+    const snapshot = mapProbeResult(raw, evaluateProbe(SHIM_MAP_PROBE_SOURCE, page.sandbox), {
+      capturedAt: CAPTURED_AT,
+    });
+    expect(snapshot.channels.nativeFederationGlobals.state).toBe('not-recognized');
+    expect(snapshot.channels.importShim.state).toBe('available');
+    expect(snapshot.importMaps!.effective).not.toBeNull();
+  });
+
+  it('runs the shim probe when the hook and a data-property importShim are both there', () => {
+    const page = buildFrankensteinPage();
+    expect(shimProbeIndicated(evaluateProbe(PASSIVE_PROBE_SOURCE, page.sandbox))).toBe(true);
   });
 });

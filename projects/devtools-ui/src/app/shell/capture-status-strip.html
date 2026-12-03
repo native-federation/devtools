@@ -1,7 +1,4 @@
 @if (vm(); as vm) {
-  @if (vm.noFederation; as noFederation) {
-    <span class="strip-none" [title]="noFederation.tooltip">no Native Federation detected</span>
-  }
   @for (entry of vm.entries; track entry.tab) {
     <span class="strip-entry">
       <span class="strip-label">{{ entry.tab }}</span>

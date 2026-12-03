@@ -39,8 +39,8 @@ guesses.
   package it declares runs from — its own build, another remote's, a subpool —
   and why, plus which other remotes run its builds.
 - 🕸️ **Graph** — remotes, dependency copies, and build files as one
-  traceable picture. Hover to trace, tick remotes to include or exclude
-  them, select dependencies to see only their build files, group the
+  traceable picture. Hover to trace, click remotes to show or hide them in
+  every tab, select dependencies to see only their build files, group the
   dependency column by provider, share scope, pool, or build.
 - 🗺️ **Import Map** — the effective map, row by row, each entry attributed
   to its package, its provider, and the chunk bundle that serves it.
@@ -48,6 +48,9 @@ guesses.
   global map, in a subpool, or on their own build, and why — every range
   rejection and every entrypoint the global map lacks. Appears only when the
   capture carries pool tags.
+- 🎚️ **Remote filter** — the `Remotes: k of N shown` button hides remotes in
+  every tab at once, and marks each remote whose data the capture could not
+  read in full.
 - 📤 **Export JSON** — freeze the entire snapshot to a file. Doubles as a
   reproducible bug report.
 - 🔒 **Read-only, zero permissions** — no host permissions, no content
@@ -153,9 +156,10 @@ registry and the import-map tags. Some failures leave no trace there.
 - **A rewritten remoteEntry** shows as rewritten: with
   `devtools.transformRemoteEntryFn` (orchestrator 4.10.2+) the registry holds
   the transformed entry, not the file the remote serves.
-- **Chunks the orchestrator never stored** do not show: those of a core 5
-  remote under a 4.x orchestrator, or NF 3.5.0 chunks dropped by
-  `skipInvalidExternalVersions`.
+- **A core 5 remote under a 4.x orchestrator** looks healthy but fails to
+  load: core 5 needs orchestrator 5, and the registry holds none of its chunks.
+- **NF 3.5.0 chunks dropped by `skipInvalidExternalVersions`** do not show:
+  the orchestrator never stored them.
 
 ## Install
 
