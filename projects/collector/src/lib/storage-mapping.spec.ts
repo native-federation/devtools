@@ -173,7 +173,7 @@ describe('descriptor path', () => {
   });
 
   // Orchestrator 4.9+ (guardWrites): the first write failed before any registry key was stored,
-  // so only the null cache-state marker is there while the page runs from memory.
+  // so only the null cache-state marker is there.
   it('reports a storage holding only the failed-save marker as unsaved, not empty', () => {
     const { snapshot } = capture({
       __NF_ORCHESTRATOR__: descriptor('__NATIVE_FEDERATION__', 'localStorage'),
@@ -183,7 +183,7 @@ describe('descriptor path', () => {
     expect(snapshot.channels.nativeFederationGlobals).toEqual({
       state: 'unavailable',
       reason:
-        'localStorage holds no Native Federation state: the orchestrator could not save to it and runs from memory',
+        'localStorage holds no Native Federation state: the orchestrator could not save to it',
     });
     expect(snapshot.runtime).toBeNull();
   });
