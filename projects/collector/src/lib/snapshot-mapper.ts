@@ -411,11 +411,6 @@ function readStorageProbe(
   return output;
 }
 
-function storageHoldsState(store: unknown): boolean {
-  const items = dataValue(store, 'items');
-  return REPOSITORY_KEYS.some((key) => dataValue(dataValue(items, key), 'present') === true);
-}
-
 function mapWebStorage(
   store: unknown,
   name: WebStorage,
@@ -446,14 +441,23 @@ function mapWebStorage(
       appendError(errors, limits, 'mapper', 'storage-json-invalid', { path: `${name}.${key}` });
     }
   }
-  const result = mapRepositories(repositories, name, errors, limits);
-  if (result.nfChannel.state === 'not-recognized' && !storageHoldsState(store)) {
+  // Orchestrator 4.9+ stores a null cache-state after a failed write (in localStorage possibly by
+  // another tab); with nothing else stored, nothing was saved, which is not an empty registry.
+  const cacheState = repositories[CACHE_STATE_KEY];
+  if (
+    dataValue(cacheState, 'present') === true &&
+    dataValue(cacheState, 'value') === null &&
+    REPOSITORY_KEYS.every((key) => dataValue(repositories[key], 'present') !== true)
+  ) {
     return {
-      nfChannel: { state: 'unavailable', reason: `no Native Federation state in ${name}` },
+      nfChannel: {
+        state: 'unavailable',
+        reason: `${name} holds no Native Federation state: the orchestrator could not save to it`,
+      },
       runtime: null,
     };
   }
-  return result;
+  return mapRepositories(repositories, name, errors, limits);
 }
 
 function mapGlobalRuntime(
