@@ -1097,6 +1097,22 @@ describe('degenerate probe input', () => {
     expect(snapshot.importMaps!.effective).toBeNull();
   });
 
+  // Orchestrator start-up: the hook is published with an empty storage map. The panel is not
+  // blocked then, so the Import Map tab keeps the shim's effective map.
+  it('keeps the shim map when the hook is present but lists no readable entry', () => {
+    const page = buildFrankensteinPage();
+    page.sandbox['__NF_ORCHESTRATOR__'] = Object.freeze({ storage: Object.freeze({}) });
+    const raw = evaluateProbe(PASSIVE_PROBE_SOURCE, page.sandbox);
+
+    expect(shimProbeIndicated(raw)).toBe(true);
+    const snapshot = mapProbeResult(raw, evaluateProbe(SHIM_MAP_PROBE_SOURCE, page.sandbox), {
+      capturedAt: CAPTURED_AT,
+    });
+    expect(snapshot.channels.nativeFederationGlobals.state).toBe('not-recognized');
+    expect(snapshot.channels.importShim.state).toBe('available');
+    expect(snapshot.importMaps!.effective).not.toBeNull();
+  });
+
   it('runs the shim probe when the hook and a data-property importShim are both there', () => {
     const page = buildFrankensteinPage();
     expect(shimProbeIndicated(evaluateProbe(PASSIVE_PROBE_SOURCE, page.sandbox))).toBe(true);

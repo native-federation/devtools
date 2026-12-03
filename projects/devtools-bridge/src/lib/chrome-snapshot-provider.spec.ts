@@ -23,6 +23,7 @@ const rawHookedProbe = (importShim: Record<string, unknown>) => {
     ...probe,
     globals: {
       ...probe.globals,
+      orchestrator: { present: true },
       nativeFederation: {
         source: { type: 'globalThis', namespace: '__NATIVE_FEDERATION__' },
         present: false,
