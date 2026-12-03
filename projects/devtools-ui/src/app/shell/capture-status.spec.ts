@@ -10,6 +10,7 @@ import {
 
 import { EffectiveMap, MapMode } from '../shared/store/federation-model';
 import { ingestSnapshot } from '../shared/store/ingest';
+import { unknownActionNote } from '../shared/view-conventions';
 import { CaptureStatusSource, buildCaptureStatus } from './capture-status';
 
 /** Captured source built through the real ingest. */
@@ -124,6 +125,54 @@ describe('buildCaptureStatus', () => {
   });
 
   // Older snapshots carry no coverage: the strip claims nothing about it.
+  // A newer orchestrator may store an action the derivation rules do not cover; the raw value is
+  // kept, so the strip names it verbatim.
+  describe('unknown registry actions', () => {
+    // frankenstein-live with the first version records' actions replaced in order.
+    function withActions(actions: string[]): SnapshotV1 {
+      const snapshot = structuredClone(FIXTURES['frankenstein-live']) as SnapshotV1;
+      const versions = Object.values(snapshot.runtime!.sharedExternals).flatMap((scope) =>
+        Object.values(scope).flatMap((external) => external.versions),
+      );
+      actions.forEach((action, index) => (versions[index].action = action));
+      return snapshot;
+    }
+
+    function packagesIndicatorOf(snapshot: SnapshotV1) {
+      const model = ingestSnapshot(snapshot);
+      return buildCaptureStatus({
+        status: 'captured',
+        channels: model.channels,
+        mapMode: model.mapMode,
+        effectiveMap: model.effectiveMap,
+        runtimeSource: model.provenance.runtimeSource,
+        coverage: model.coverage,
+        unknownActionNote: unknownActionNote(model),
+      })?.entries.find((entry) => entry.tab === 'Packages')?.indicator;
+    }
+
+    it('names an unknown action on Packages and Remotes', () => {
+      expect(packagesIndicatorOf(withActions(['merge']))).toEqual({
+        kind: 'partial',
+        tooltip: "1 registry record has an action this panel does not know: 'merge'",
+      });
+    });
+
+    it('counts records and names at most three distinct actions', () => {
+      expect(
+        packagesIndicatorOf(withActions(['merge', 'merge', 'future-action', 'x', 'y', 'z'])),
+      ).toEqual({
+        kind: 'partial',
+        tooltip:
+          "6 registry records have actions this panel does not know: 'merge', 'future-action', 'x' and 2 more",
+      });
+    });
+
+    it('stays quiet when every action is known', () => {
+      expect(unknownActionNote(ingestSnapshot(withActions(['share', 'skip', 'scope'])))).toBeNull();
+    });
+  });
+
   it('stays quiet when coverage is unknown', () => {
     const source = capturedSource('dynamic-init-native');
     if (source.status !== 'captured') throw new Error('expected a captured source');

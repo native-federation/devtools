@@ -51,6 +51,19 @@ export function saveFailedNote(runtimeSource: RuntimeSourceV1 | null): string {
   return `the orchestrator could not save to ${runtimeSource?.storage ?? 'its storage'}; the panel shows only what was saved`;
 }
 
+// Names the raw actions verbatim, at most three; normalizeRegistryEvidence records one diagnostic
+// per registry record whose action is not share, skip or scope.
+export function unknownActionNote(model: FederationModel): string | null {
+  const raw = model.registryEvidence.diagnostics
+    .filter((diagnostic) => diagnostic.code === 'unknown-action')
+    .map((diagnostic) => diagnostic.rawValue);
+  if (raw.length === 0) return null;
+  const actions = [...new Set(raw)];
+  const named = actions.slice(0, 3).map((action) => `'${action}'`);
+  const more = actions.length > 3 ? ` and ${actions.length - 3} more` : '';
+  return `${countClaim(raw.length, 'registry record')} ${raw.length === 1 ? 'has an action' : 'have actions'} this panel does not know: ${named.join(', ')}${more}`;
+}
+
 // A failed save leaves the channel available but the registry short of what was not saved, so a
 // view that reads empty must say so instead of claiming the page has nothing.
 export function registryNote(model: FederationModel): string | null {
