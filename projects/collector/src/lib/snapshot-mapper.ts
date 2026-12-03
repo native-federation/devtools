@@ -587,17 +587,27 @@ function mapRepositories(
     };
   }
 
-  const sharedExternals = toExternalScopes(projected['shared-externals'], errors, limits);
+  const sharedExternals = toExternalScopes(
+    projected['shared-externals'] as ScopeMap<ProjectedExternal>,
+    errors,
+    limits,
+  );
   const cacheState = toCacheState(dataValue(repositories, CACHE_STATE_KEY), errors, limits);
   return {
     nfChannel: { state: 'available' },
     runtime: {
-      remotes: toRemotes(projected['remotes'], errors, limits),
-      scopedExternals: toScopedExternals(projected['scoped-externals'], errors, limits),
+      remotes: toRemotes(projected['remotes'] as Record<string, ProjectedRemote>, errors, limits),
+      scopedExternals: toScopedExternals(
+        projected['scoped-externals'] as ScopeMap<ProjectedScopedPackage>,
+        errors,
+        limits,
+      ),
       sharedExternals,
-      sharedChunks: toSharedChunks(projected['shared-chunks']),
+      sharedChunks: projected['shared-chunks'] as ScopeMap<string[]>,
       generation: deriveGeneration(sharedExternals),
-      ...(cacheState !== undefined ? { cacheState } : {}),
+      ...(cacheState.kind === 'absent'
+        ? {}
+        : { cacheState: cacheState.kind === 'save-failed' ? null : cacheState.value }),
       remoteNames: collectRemoteNames(evidence),
       coverage: projectCoverage(evidence),
     },
@@ -665,120 +675,133 @@ function projectCoverage(evidence: Partial<Record<RepositoryKey, RepositoryEvide
   return coverage;
 }
 
+// What projectSchema leaves of a repository: only schema fields, each of its schema type (URLs
+// sanitized, integrity values valid SRI). The mapper keeps only checks across fields.
+interface ProjectedRemote {
+  scopeUrl?: string;
+  exposes?: { file?: string; moduleName?: string }[];
+  integrity?: Record<string, string>;
+}
+
+interface ProjectedParticipant {
+  bundle?: string;
+  cached?: boolean;
+  dense?: boolean;
+  entries?: Record<string, string>;
+  file?: string;
+  name?: string;
+  pool?: string;
+  poolCause?: string;
+  requiredVersion?: string;
+  servedBy?: string;
+  strictVersion?: boolean;
+}
+
+interface ProjectedVersion {
+  action?: string;
+  host?: boolean;
+  remotes?: ProjectedParticipant[];
+  tag?: string;
+}
+
+interface ProjectedExternal {
+  dirty?: boolean;
+  poolName?: string;
+  poolWinner?: string;
+  servingBuild?: string;
+  versions?: ProjectedVersion[];
+}
+
+interface ProjectedScopedPackage {
+  bundle?: string;
+  entries?: Record<string, string>;
+  tag?: string;
+}
+
+type ScopeMap<T> = Record<string, Record<string, T>>;
+
+type CacheState =
+  { kind: 'absent' } | { kind: 'save-failed' } | { kind: 'stored'; value: CacheStateV1 };
+
 function toCacheState(
   repository: unknown,
   errors: CollectionError[],
   limits: CollectorLimits,
-): CacheStateV1 | null | undefined {
+): CacheState {
   if (dataValue(repository, 'present') !== true || dataValue(repository, 'descriptor') !== 'data') {
-    return undefined;
+    return { kind: 'absent' };
   }
   const value = dataValue(repository, 'value');
   // Orchestrator 4.9+ stores null after its first failed write; later writes stay in memory.
   if (value === null) {
-    return null;
+    return { kind: 'save-failed' };
   }
   const projected = projectSchema(
     value,
     REPOSITORY_SCHEMAS[CACHE_STATE_KEY],
     createContext(limits, errors, 'mapper', `repository.${CACHE_STATE_KEY}`),
-  );
-  const version = dataValue(projected, 'version');
-  const undecided = dataValue(projected, 'undecidedScopes');
-  if (typeof version !== 'string') {
-    return undefined;
+  ) as { version?: string; undecidedScopes?: string[] } | undefined;
+  if (projected?.version === undefined) {
+    return { kind: 'absent' };
   }
   return {
-    version,
-    undecidedScopes: Array.isArray(undecided)
-      ? undecided.flatMap((scope) => {
-          const sanitized = typeof scope === 'string' ? sanitizeMaybeUrl(scope) : null;
-          return sanitized === null ? [] : [sanitized];
-        })
-      : [],
+    kind: 'stored',
+    value: {
+      version: projected.version,
+      undecidedScopes: (projected.undecidedScopes ?? []).flatMap((scope) => {
+        const sanitized = sanitizeMaybeUrl(scope);
+        return sanitized === null ? [] : [sanitized];
+      }),
+    },
   };
 }
 
 function toRemotes(
-  value: unknown,
+  remotes: Record<string, ProjectedRemote>,
   errors: CollectionError[],
   limits: CollectorLimits,
 ): Record<string, RemoteV1> {
   const output: Record<string, RemoteV1> = {};
-  if (!isObjectLike(value)) {
-    return output;
-  }
-  for (const [name, remote] of Object.entries(value)) {
-    if (!isObjectLike(remote)) {
-      continue;
-    }
-    const scopeUrl = dataValue(remote, 'scopeUrl');
-    if (typeof scopeUrl !== 'string') {
+  for (const [name, remote] of Object.entries(remotes)) {
+    if (remote.scopeUrl === undefined) {
       appendError(errors, limits, 'mapper', 'remote-incomplete', { path: `remotes.${name}` });
       continue;
     }
     const exposes: ExposeV1[] = [];
-    const exposesRaw = dataValue(remote, 'exposes');
-    if (Array.isArray(exposesRaw)) {
-      for (const entry of exposesRaw) {
-        const file = dataValue(entry, 'file');
-        const moduleName = dataValue(entry, 'moduleName');
-        if (typeof file === 'string' && typeof moduleName === 'string') {
-          exposes.push({ moduleName, file });
-        } else {
-          appendError(errors, limits, 'mapper', 'expose-incomplete', { path: `remotes.${name}` });
-        }
+    for (const { file, moduleName } of remote.exposes ?? []) {
+      if (file !== undefined && moduleName !== undefined) {
+        exposes.push({ moduleName, file });
+      } else {
+        appendError(errors, limits, 'mapper', 'expose-incomplete', { path: `remotes.${name}` });
       }
     }
-    // Invalid SRI entries were already rejected (with an error) by the
-    // schema's integrity node — only validated pairs arrive here.
-    const integrity: Record<string, string> = {};
-    const integrityRaw = dataValue(remote, 'integrity');
-    if (isObjectLike(integrityRaw)) {
-      for (const [fileName, hash] of Object.entries(integrityRaw)) {
-        if (typeof hash === 'string') {
-          integrity[fileName] = hash;
-        }
-      }
-    }
-    output[name] = { scopeUrl, exposes, integrity };
+    output[name] = { scopeUrl: remote.scopeUrl, exposes, integrity: remote.integrity ?? {} };
   }
   return output;
 }
 
 function toExternalScopes(
-  value: unknown,
+  scopes: ScopeMap<ProjectedExternal>,
   errors: CollectionError[],
   limits: CollectorLimits,
 ): ExternalScopesV1 {
   const output: ExternalScopesV1 = {};
-  if (!isObjectLike(value)) {
-    return output;
-  }
-  for (const [scopeKey, packages] of Object.entries(value)) {
+  for (const [scopeKey, packages] of Object.entries(scopes)) {
     const scope = sanitizeMaybeUrl(scopeKey);
     if (scope === null) {
       appendError(errors, limits, 'mapper', 'scope-key-dropped', { path: 'shared-externals' });
       continue;
     }
-    if (!isObjectLike(packages)) {
-      continue;
-    }
     const scopeOutput: Record<string, ExternalV1> = {};
-    for (const [pkg, externalRaw] of Object.entries(packages)) {
-      if (!isObjectLike(externalRaw)) {
-        continue;
-      }
-      const poolName = dataValue(externalRaw, 'poolName');
-      const poolWinner = dataValue(externalRaw, 'poolWinner');
-      const servingBuild = dataValue(externalRaw, 'servingBuild');
+    for (const [pkg, external] of Object.entries(packages)) {
+      const { poolName, poolWinner, servingBuild } = external;
       scopeOutput[pkg] = {
-        dirty: dataValue(externalRaw, 'dirty') === true,
-        ...(typeof poolName === 'string' ? { poolName } : {}),
-        ...(typeof poolWinner === 'string' ? { poolWinner } : {}),
-        ...(typeof servingBuild === 'string' ? { servingBuild } : {}),
+        dirty: external.dirty === true,
+        ...(poolName !== undefined ? { poolName } : {}),
+        ...(poolWinner !== undefined ? { poolWinner } : {}),
+        ...(servingBuild !== undefined ? { servingBuild } : {}),
         versions: toExternalVersions(
-          dataValue(externalRaw, 'versions'),
+          external.versions ?? [],
           errors,
           limits,
           `shared-externals.${pkg}`,
@@ -791,40 +814,29 @@ function toExternalScopes(
 }
 
 function toScopedExternals(
-  value: unknown,
+  scopes: ScopeMap<ProjectedScopedPackage>,
   errors: CollectionError[],
   limits: CollectorLimits,
 ): ScopedExternalsV1 {
   const output: ScopedExternalsV1 = {};
-  if (!isObjectLike(value)) {
-    return output;
-  }
-  for (const [scopeKey, packages] of Object.entries(value)) {
+  for (const [scopeKey, packages] of Object.entries(scopes)) {
     const scope = sanitizeMaybeUrl(scopeKey);
     if (scope === null) {
       appendError(errors, limits, 'mapper', 'scope-key-dropped', { path: 'scoped-externals' });
       continue;
     }
-    if (!isObjectLike(packages)) {
-      continue;
-    }
     const scopeOutput: Record<string, ScopedPackageV1> = {};
-    for (const [pkg, packageRaw] of Object.entries(packages)) {
-      if (!isObjectLike(packageRaw)) {
-        continue;
-      }
-      const tag = dataValue(packageRaw, 'tag');
-      if (typeof tag !== 'string') {
+    for (const [pkg, scoped] of Object.entries(packages)) {
+      if (scoped.tag === undefined) {
         appendError(errors, limits, 'mapper', 'scoped-package-incomplete', {
           path: `scoped-externals.${pkg}`,
         });
         continue;
       }
-      const bundle = dataValue(packageRaw, 'bundle');
       scopeOutput[pkg] = {
-        tag,
-        bundle: typeof bundle === 'string' ? bundle : null,
-        entries: toFileEntries(dataValue(packageRaw, 'entries')) ?? {},
+        tag: scoped.tag,
+        bundle: scoped.bundle ?? null,
+        entries: scoped.entries ?? {},
       };
     }
     output[scope] = scopeOutput;
@@ -833,56 +845,44 @@ function toScopedExternals(
 }
 
 function toExternalVersions(
-  value: unknown,
+  versions: ProjectedVersion[],
   errors: CollectionError[],
   limits: CollectorLimits,
   path: string,
 ): ExternalVersionV1[] {
-  const versions: ExternalVersionV1[] = [];
-  if (!Array.isArray(value)) {
-    return versions;
-  }
-  for (const versionRaw of value) {
-    const tag = dataValue(versionRaw, 'tag');
-    const action = dataValue(versionRaw, 'action');
-    if (typeof tag !== 'string' || typeof action !== 'string') {
+  const output: ExternalVersionV1[] = [];
+  for (const version of versions) {
+    if (version.tag === undefined || version.action === undefined) {
       appendError(errors, limits, 'mapper', 'external-version-incomplete', { path });
       continue;
     }
-    versions.push({
-      tag,
-      action,
-      host: dataValue(versionRaw, 'host') === true,
-      remotes: toExternalRemotes(dataValue(versionRaw, 'remotes'), errors, limits, path),
+    output.push({
+      tag: version.tag,
+      action: version.action,
+      host: version.host === true,
+      remotes: toExternalRemotes(version.remotes ?? [], errors, limits, path),
     });
   }
-  return versions;
+  return output;
 }
 
 function toExternalRemotes(
-  value: unknown,
+  participants: ProjectedParticipant[],
   errors: CollectionError[],
   limits: CollectorLimits,
   path: string,
 ): ExternalRemoteV1[] {
-  const remotes: ExternalRemoteV1[] = [];
-  if (!Array.isArray(value)) {
-    return remotes;
-  }
-  for (const remoteRaw of value) {
-    const name = dataValue(remoteRaw, 'name');
-    const requiredVersion = dataValue(remoteRaw, 'requiredVersion');
-    if (typeof name !== 'string' || typeof requiredVersion !== 'string') {
+  const output: ExternalRemoteV1[] = [];
+  for (const participant of participants) {
+    const { name, requiredVersion, bundle, pool, servedBy, poolCause } = participant;
+    if (name === undefined || requiredVersion === undefined) {
       appendError(errors, limits, 'mapper', 'external-remote-incomplete', { path });
       continue;
     }
-    // The served-files spelling discriminates the registry-format
-    // generation: v4 records a single `file`, v4.5 (and later) an
-    // `entries` map. A participant carrying both or neither is a collection
-    // error — recorded and dropped, never silently normalized.
-    const fileRaw = dataValue(remoteRaw, 'file');
-    const file = typeof fileRaw === 'string' ? fileRaw : null;
-    const entries = toFileEntries(dataValue(remoteRaw, 'entries'));
+    // The served-files spelling discriminates the registry-format generation: v4 records a single
+    // `file`, v4.5 (and later) an `entries` map. Both or neither is recorded and dropped.
+    const file = participant.file ?? null;
+    const entries = participant.entries ?? null;
     if ((file !== null) === (entries !== null)) {
       appendError(errors, limits, 'mapper', 'participant-spelling-invalid', {
         path,
@@ -891,46 +891,24 @@ function toExternalRemotes(
       });
       continue;
     }
-    const bundle = dataValue(remoteRaw, 'bundle');
-    const pool = dataValue(remoteRaw, 'pool');
-    const servedBy = dataValue(remoteRaw, 'servedBy');
-    const poolCause = dataValue(remoteRaw, 'poolCause');
-    remotes.push({
+    output.push({
       name,
       requiredVersion,
-      strictVersion: dataValue(remoteRaw, 'strictVersion') === true,
+      strictVersion: participant.strictVersion === true,
       file,
       entries,
-      cached: dataValue(remoteRaw, 'cached') === true,
-      ...(dataValue(remoteRaw, 'dense') === true ? { dense: true as const } : {}),
-      bundle: typeof bundle === 'string' ? bundle : null,
-      ...(typeof pool === 'string' ? { pool } : {}),
-      ...(typeof servedBy === 'string' ? { servedBy } : {}),
-      ...(typeof poolCause === 'string' ? { poolCause } : {}),
+      cached: participant.cached === true,
+      ...(participant.dense === true ? { dense: true as const } : {}),
+      bundle: bundle ?? null,
+      ...(pool !== undefined ? { pool } : {}),
+      ...(servedBy !== undefined ? { servedBy } : {}),
+      ...(poolCause !== undefined ? { poolCause } : {}),
       servedFiles:
         entries !== null
           ? Object.entries(entries).map(([entry, entryFile]) => ({ entry, file: entryFile }))
           : [{ entry: null, file: file as string }],
       generation: entries !== null ? 'v4.5' : 'v4',
     });
-  }
-  return remotes;
-}
-
-/**
- * Projects an `entries` map (entry name → file name) to a plain record;
- * null when the value is not object-like — the discriminator between a
- * present (possibly empty) map and an absent one.
- */
-function toFileEntries(value: unknown): Record<string, string> | null {
-  if (!isObjectLike(value)) {
-    return null;
-  }
-  const output: Record<string, string> = {};
-  for (const [entry, file] of Object.entries(value)) {
-    if (typeof file === 'string') {
-      output[entry] = file;
-    }
   }
   return output;
 }
@@ -958,26 +936,6 @@ function deriveGeneration(sharedExternals: ExternalScopesV1): SnapshotGeneration
     return 'mixed';
   }
   return seen.has('v4.5') ? 'v4.5' : 'v4';
-}
-
-function toSharedChunks(value: unknown): Record<string, Record<string, string[]>> {
-  const output: Record<string, Record<string, string[]>> = {};
-  if (!isObjectLike(value)) {
-    return output;
-  }
-  for (const [provider, bundles] of Object.entries(value)) {
-    if (!isObjectLike(bundles)) {
-      continue;
-    }
-    const providerOutput: Record<string, string[]> = {};
-    for (const [bundleName, files] of Object.entries(bundles)) {
-      providerOutput[bundleName] = Array.isArray(files)
-        ? files.filter((file): file is string => typeof file === 'string')
-        : [];
-    }
-    output[provider] = providerOutput;
-  }
-  return output;
 }
 
 // --- import maps ----------------------------------------------------------
