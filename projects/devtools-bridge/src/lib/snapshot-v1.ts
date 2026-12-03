@@ -203,6 +203,13 @@ export interface RepositoryCoverageV1 {
   partial: string[];
   /** Top-level keys of this repository that were not listed (cap or unsafe key); present only when > 0. */
   unlisted?: number;
+  /**
+   * Record fields the orchestrator wrote that this collector does not read, distinct, at most 16;
+   * present only when non-empty. Absent before `nf-devtools-collector/10`.
+   */
+  unread?: string[];
+  /** The collector stopped looking (a name or scan cap): `unread` may miss fields. */
+  unreadTruncated?: true;
 }
 
 export interface CacheStateV1 {

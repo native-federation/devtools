@@ -25,12 +25,20 @@ import type { CollectorLimits } from './constants';
 const CONTROL_PATTERN = /[\u0000-\u001f\u007f]/u;
 const BLOCKED_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
 
+export interface UnreadFields {
+  names: string[];
+  // The name cap was reached, so the list may miss fields.
+  truncated: boolean;
+}
+
 export interface SafeContext {
   limits: CollectorLimits;
   errors: CollectionError[];
   stage: string;
   path?: string;
   state?: { entries: number };
+  // Set by projectRepository to collect record fields the schema does not name.
+  unread?: UnreadFields;
 }
 
 export type ReadResult =

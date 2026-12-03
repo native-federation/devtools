@@ -13,7 +13,7 @@ export const dynamicInitShimFixture: SnapshotV1 = {
     "pageUrl": "http://localhost:4300/",
     "capturedAt": "2026-08-11T09:56:47.357Z",
     "mode": "passive",
-    "collectorVersion": "nf-devtools-collector/9"
+    "collectorVersion": "nf-devtools-collector/10"
   },
   "channels": {
     "nativeFederationGlobals": {

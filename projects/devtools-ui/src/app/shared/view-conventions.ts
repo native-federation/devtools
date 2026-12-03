@@ -66,6 +66,20 @@ export function unknownActionNote(model: FederationModel): string | null {
   return `${countClaim(raw.length, 'registry record')} ${raw.length === 1 ? 'has an action' : 'have actions'} this panel does not know: ${named.join(', ')}${more}`;
 }
 
+// Field names are page-written keys; the collector keeps only safe keys of at most 64 characters.
+export function unreadFieldsNote(model: FederationModel): string | null {
+  const fields = model.coverage.unreadFields;
+  if (fields.length === 0) {
+    return model.coverage.unreadFieldsTruncated
+      ? 'this panel did not check every registry field for ones it does not read'
+      : null;
+  }
+  const named = fields.slice(0, 3).map((field) => JSON.stringify(field));
+  const more = fields.length > 3 ? ` and ${fields.length - 3} more` : '';
+  const count = countClaim(fields.length, 'field');
+  return `the orchestrator wrote ${model.coverage.unreadFieldsTruncated ? `at least ${count}` : count} this panel does not read: ${named.join(', ')}${more}`;
+}
+
 // A failed save leaves the channel available but the registry short of what was not saved, so a
 // view that reads empty must say so instead of claiming the page has nothing.
 export function registryNote(model: FederationModel): string | null {

@@ -13,7 +13,7 @@ export const strictUncoveredFixture: SnapshotV1 = {
     "pageUrl": "http://localhost:4300/",
     "capturedAt": "2026-10-21T04:36:55.831Z",
     "mode": "passive",
-    "collectorVersion": "nf-devtools-collector/9"
+    "collectorVersion": "nf-devtools-collector/10"
   },
   "channels": {
     "nativeFederationGlobals": {

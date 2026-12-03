@@ -97,8 +97,8 @@ function makeRawAnchorProbe(
   });
 
   return {
-    schemaVersion: 'passive-probe/8',
-    page: { origin: 'https://edge.example', path: '/', readyState: 'complete' },
+    schemaVersion: 'passive-probe/9',
+    page: { origin: 'https://edge.example', path: '/' },
     globals: {
       nativeFederation: {
         source: { type: 'globalThis', namespace: '__NATIVE_FEDERATION__' },
@@ -335,7 +335,11 @@ describe('frankenstein pipeline (T7-AC-06)', () => {
     const snapshot = capturePage(page.sandbox);
 
     expect(snapshot.channels).toEqual(frankensteinLiveFixture.channels);
-    expect(snapshot.runtime).toEqual(frankensteinLiveFixture.runtime);
+    // The page's accessor-backed `businessPayload` is listed by name only; its getter never fires.
+    expect(snapshot.runtime).toEqual({
+      ...frankensteinLiveFixture.runtime,
+      coverage: { remotes: { partial: [], unread: ['businessPayload'] } },
+    });
     expect(snapshot.importMaps).toEqual(frankensteinLiveFixture.importMaps);
     expect(snapshot.capture.pageUrl).toBe(frankensteinLiveFixture.capture.pageUrl);
     expect(snapshot.capture.capturedAt).toBe(CAPTURED_AT);
@@ -727,7 +731,7 @@ describe('URL sanitization (T7-AC-05)', () => {
         },
         'shared-chunks': {},
       },
-      document: { readyState: 'complete', querySelectorAll: () => [mapNode] },
+      document: { querySelectorAll: () => [mapNode] },
       importShim,
     });
 
@@ -838,7 +842,7 @@ describe('document map tag content', () => {
   });
   const captureTags = (nodes: unknown[]): SnapshotV1 => {
     const sandbox = makeBarePage({
-      document: { readyState: 'complete', querySelectorAll: () => nodes },
+      document: { querySelectorAll: () => nodes },
     });
     const raw = evaluateProbe(PASSIVE_PROBE_SOURCE, sandbox);
     return mapProbeResult(raw, null, { capturedAt: CAPTURED_AT });
@@ -997,7 +1001,6 @@ describe('document base URL', () => {
     const snapshot = withPage({
       origin: 'https://x.example',
       path: '/app/film/1',
-      readyState: 'complete',
       baseUri: 'https://x.example/app/?q=1#h',
     });
     expect(snapshot.capture.pageUrl).toBe('https://x.example/app/film/1');
@@ -1008,7 +1011,6 @@ describe('document base URL', () => {
     const snapshot = withPage({
       origin: 'https://x.example',
       path: '/app/',
-      readyState: 'complete',
       baseUri: null,
     });
     expect('baseUrl' in snapshot.capture).toBe(false);
@@ -1020,7 +1022,6 @@ describe('document base URL', () => {
     const snapshot = withPage({
       origin: 'https://x.example',
       path: '/app/',
-      readyState: 'complete',
       baseUri,
     });
     expect('baseUrl' in snapshot.capture).toBe(false);

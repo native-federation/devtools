@@ -14,7 +14,6 @@ interface ProbeResultLike {
   page?: {
     origin: string | null;
     path: string | null;
-    readyState: string | null;
     baseUri: string | null;
   };
   map?: { imports?: Record<string, string> } | null;
@@ -185,7 +184,6 @@ describe('edge cases: oversized values', () => {
         'shared-chunks': {},
       },
       document: {
-        readyState: 'complete',
         querySelectorAll: () => mapNodes,
       },
     });
@@ -317,7 +315,6 @@ describe('edge cases: aliased strings and the character budget', () => {
     expect(raw.page).toEqual({
       origin: 'https://edge.example',
       path: '/',
-      readyState: 'complete',
       baseUri: null,
     });
     expect(repositoryValue(raw, 'shared-externals')).toEqual({
@@ -361,7 +358,6 @@ describe('edge cases: aliased strings and the character budget', () => {
     const raw = runMain(
       makeBarePage({
         document: {
-          readyState: 'complete',
           baseURI: 'https://edge.example/app/?q=1',
           querySelectorAll: () => [],
         },
@@ -371,9 +367,9 @@ describe('edge cases: aliased strings and the character budget', () => {
     expect(raw.page?.baseUri).toBe('https://edge.example/app/?q=1');
   });
 
-  it('keeps origin, path and readyState when document.baseURI throws', () => {
+  it('keeps origin and path when document.baseURI throws', () => {
     // A hostile page shadowing the baseURI getter must cost only the base.
-    const document = { readyState: 'complete', querySelectorAll: () => [] };
+    const document = { querySelectorAll: () => [] };
     Object.defineProperty(document, 'baseURI', {
       get() {
         throw new Error('hostile baseURI');
@@ -383,7 +379,6 @@ describe('edge cases: aliased strings and the character budget', () => {
     expect(raw.page).toEqual({
       origin: 'https://edge.example',
       path: '/',
-      readyState: 'complete',
       baseUri: null,
     });
     const codes = raw.errors.map((error) => error.code);
@@ -391,12 +386,26 @@ describe('edge cases: aliased strings and the character budget', () => {
     expect(codes).not.toContain('page-metadata-unavailable');
   });
 
+  // Nothing mapped readyState: it was 'complete' through most of a load (lab polls), so the probe
+  // no longer reads it.
+  it('does not read document.readyState', () => {
+    let reads = 0;
+    const document = { querySelectorAll: () => [] };
+    Object.defineProperty(document, 'readyState', {
+      get() {
+        reads += 1;
+        return 'loading';
+      },
+    });
+    const raw = runMain(makeBarePage({ document }));
+    expect(reads).toBe(0);
+    expect(raw.page).toEqual({ origin: 'https://edge.example', path: '/', baseUri: null });
+  });
+
   it('caps the summed import-map text at 4 MiB', () => {
     const text = 'm'.repeat(1048576);
     const nodes = Array.from({ length: 32 }, () => importMapNode(text));
-    const raw = runMain(
-      makeBarePage({ document: { readyState: 'complete', querySelectorAll: () => nodes } }),
-    );
+    const raw = runMain(makeBarePage({ document: { querySelectorAll: () => nodes } }));
     const total = raw.importMaps!.reduce((sum, map) => sum + map.text.length, 0);
     expect(total).toBe(4194304);
     expect(raw.errors.map((error) => error.code)).toContain('import-map-text-limit');
@@ -523,7 +532,7 @@ describe('edge cases: malformed values', () => {
       textContent: '{not json at all',
     };
     const sandbox = makeBarePage({
-      document: { readyState: 'complete', querySelectorAll: () => [node] },
+      document: { querySelectorAll: () => [node] },
     });
     const raw = runMain(sandbox);
     expect(raw.importMaps![0].text).toBe('{not json at all');

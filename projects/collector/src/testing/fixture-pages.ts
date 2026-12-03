@@ -55,7 +55,6 @@ export function buildCapturePage(capture: Record<string, any>): Record<string, u
   const sandbox: Record<string, unknown> = {
     location: { origin: capture['page'].origin, pathname: capture['page'].path },
     document: {
-      readyState: capture['page'].readyState,
       querySelectorAll: (selector: string) => (selector === IMPORT_MAP_SELECTOR ? scriptNodes : []),
     },
   };
@@ -293,7 +292,6 @@ export function buildHostilePage(): FixturePage & {
   const sandbox: Record<string, unknown> = {
     location: { origin: 'https://hostile.example', pathname: '/app' },
     document: {
-      readyState: 'complete',
       querySelectorAll: () => [scriptNode, brokenNode],
     },
     localStorage: storageProxy,
@@ -338,7 +336,7 @@ export function makeBarePage(
 ): Record<string, unknown> {
   return {
     location: { origin: 'https://edge.example', pathname: '/' },
-    document: { readyState: 'complete', querySelectorAll: () => [] },
+    document: { querySelectorAll: () => [] },
     ...(hook && { __NF_ORCHESTRATOR__: orchestratorHook() }),
     ...overrides,
   };

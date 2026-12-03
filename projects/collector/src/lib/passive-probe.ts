@@ -13,7 +13,7 @@
  *
  * Hand-sync discipline: these inline schemas are deliberately duplicated
  * in runtime-schema.ts (the host-side re-projection) — a change here needs
- * mirroring there, and the corpus-shaped specs cover both layers.
+ * mirroring there; unread-fields.spec.ts pins both to the same fields.
  *
  * This is deliberately one fixed expression rather than a source builder —
  * the inspected page never contributes executable text to the eval call.
@@ -25,9 +25,9 @@
  * descriptor-level reads only — it never invokes getters or any page
  * function, and it never writes page state. The one exception is the page
  * metadata: the platform accessors on `location` and `document` (`origin`,
- * `pathname`, `readyState`, `baseURI`) are read directly, bounded and
- * contained. Proxies are transparent and
- * undetectable; a proxied value observes the descriptor reads and
+ * `pathname`, `baseURI`) are read directly, bounded and contained. Proxies
+ * are transparent and undetectable; a proxied value observes the descriptor
+ * reads and
  * `Object.keys` calls through its traps. Against proxies the guarantee is
  * containment: every access is wrapped, a throwing trap becomes a
  * structured error entry, inline caps bound the copied data, and the
@@ -59,6 +59,46 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
   let retainedChars = 0;
   // Counts every error, also those past maxErrors, so coverage cannot be crowded out of the error list.
   let issues = 0;
+  // Map and Set come from the page's realm and may be replaced: any failure of a cache means no
+  // cache, and the probe lists afresh.
+  const newCache = (kind) => {
+    try {
+      return kind === "map" ? new Map() : new Set();
+    } catch {
+      return null;
+    }
+  };
+  const cachedKeys = (value) => {
+    try {
+      const keys = listedKeys.get(value);
+      return keys === null || Array.isArray(keys) ? keys : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const cacheKeys = (value, keys) => {
+    try {
+      listedKeys.set(value, keys);
+    } catch {}
+  };
+  // True only when the record was already listed; a failing Set lists it again.
+  const seenBefore = (value) => {
+    try {
+      if (unreadSeen.has(value) === true) return true;
+      unreadSeen.add(value);
+    } catch {}
+    return false;
+  };
+  // Record fields the orchestrator wrote that the schemas do not name; distinct names, per repository.
+  // A page can reuse one many-keyed object in every array slot, so each record is listed once and the
+  // keys listed per repository stop at maxEntries, the probe's own per-repository entry budget.
+  let unread = [];
+  let unreadTruncated = false;
+  let unreadSeen = newCache("set");
+  let unreadScanned = 0;
+  // A page can share one large map between thousands of records; its keys are listed once per
+  // repository and reused, so the output and its errors stay what a fresh listing would give.
+  let listedKeys = newCache("map");
 
   const addError = (stage, code, path, observed) => {
     issues += 1;
@@ -117,10 +157,16 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
   };
   const listKeys = (value, path) => {
     if (!isObjectLike(value)) return { keys: [], observed: 0 };
-    let keys;
-    try {
-      keys = Object.keys(value);
-    } catch {
+    let keys = cachedKeys(value);
+    if (keys === undefined) {
+      try {
+        keys = Object.keys(value);
+      } catch {
+        keys = null;
+      }
+      cacheKeys(value, keys);
+    }
+    if (keys === null) {
       addError("probe", "keys-unavailable", path);
       return { keys: [], observed: 0 };
     }
@@ -138,6 +184,25 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
     return { keys: output, observed: keys.length };
   };
   const ownKeys = (value, path) => listKeys(value, path).keys;
+  const noteUnread = (value, fields) => {
+    if (unreadTruncated || seenBefore(value)) return;
+    let keys;
+    try {
+      keys = Object.keys(value);
+    } catch {
+      return;
+    }
+    for (let index = 0; index < keys.length; index += 1) {
+      if (unread.length >= 16 || unreadScanned >= limits.maxEntries) {
+        unreadTruncated = true;
+        return;
+      }
+      unreadScanned += 1;
+      const key = keys[index];
+      if (key.length > 64 || Object.prototype.hasOwnProperty.call(fields, key) || !isSafeKey(key)) continue;
+      if (unread.indexOf(key) === -1) unread.push(key);
+    }
+  };
   const arrayLength = (value, path) => {
     let array;
     try {
@@ -260,6 +325,7 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
         const projected = project(item.value, schema.fields[key], path + "." + key, depth + 1);
         if (projected !== undefined) output[key] = projected;
       }
+      noteUnread(value, schema.fields);
       return output;
     }
     if (schema.type === "map") {
@@ -377,6 +443,11 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
       // One budget per repository, as on the host: a large repository must not starve the next.
       retainedEntries = 0;
       retainedChars = 0;
+      unread = [];
+      unreadTruncated = false;
+      unreadSeen = newCache("set");
+      unreadScanned = 0;
+      listedKeys = newCache("map");
       if (schema.type !== "map") {
         const projected = project(repository.value, schema, path, 0);
         nativeSummary.repositories[name] = projected === undefined
@@ -394,7 +465,9 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
             value: projection.value,
             keys: projection.keys,
             partial: projection.partial,
-            keysObserved: projection.keysObserved
+            keysObserved: projection.keysObserved,
+            unread,
+            unreadTruncated
           };
     }
   }
@@ -404,11 +477,10 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
 
   // A hostile last repository must not starve the page metadata.
   retainedChars = 0;
-  const page = { origin: null, path: null, readyState: null, baseUri: null };
+  const page = { origin: null, path: null, baseUri: null };
   try {
     page.origin = boundedString(globalThis.location.origin, "page.origin");
     page.path = boundedString(globalThis.location.pathname, "page.path");
-    page.readyState = boundedString(globalThis.document.readyState, "page.readyState");
   } catch {
     addError("probe", "page-metadata-unavailable", "page");
   }
@@ -456,7 +528,7 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
   }
 
   return {
-    schemaVersion: "passive-probe/8",
+    schemaVersion: "passive-probe/9",
     page,
     globals: {
       orchestrator: orchestratorSummary,
