@@ -3,7 +3,7 @@
  * range check and the version deep dive, read through
  * `buildPackagesVm` from the real captures of the Task 1 log.
  */
-import { FIXTURES, NF_HOST } from 'devtools-bridge';
+import { FIXTURES, NF_HOST, SnapshotV1 } from 'devtools-bridge';
 
 import { ingestSnapshot } from '../../shared/store/ingest';
 import { PackageViewVm, ScopeBlockVm, buildPackagesVm } from './packages-view-model';
@@ -61,6 +61,62 @@ describe('package view — versions table (T5)', () => {
     expect(strict.rows.length).toBeGreaterThan(0);
     const single = scopeOf(viewOf('merged-entrypoints', `__GLOBAL__|${KIT}`)).rangeCheck!;
     expect(single.versions).toEqual([{ tag: '1.2.0', elected: true }]);
+  });
+
+  // F3 (lab s07): the host's `^2.0.0` excludes the 1.2.0 it ships. The orchestrator still accepts it
+  // (`createAcceptsTag`, own-version rule), so the ✓ stays and only the note says why.
+  it('says an own version passes as its own when its range excludes it', () => {
+    const rows = scopeOf(viewOf('own-tag-out-of-range', `__GLOBAL__|${KIT}`)).rangeCheck!.rows;
+    const [host] = rows.find((row) => row.remote.select === NF_HOST)!.cells;
+    expect(host.accepts).toBe(true);
+    expect(host.note).toBe(
+      "^2.0.0 excludes 1.2.0 · host ships 1.2.0; a remote's own version always passes (orchestrator 4.8+)",
+    );
+    // A range that does include the shipped version reads as before.
+    const [mfe1] = rows.find((row) => row.remote.name === 'mfe1')!.cells;
+    expect(mfe1.note).toBe('^1.0.0 accepts 1.2.0 · mfe1 ships 1.2.0');
+  });
+
+  // The host's copy of the same fixture, re-registered with an edited declaration.
+  const ownTagCheck = (edit: (snapshot: SnapshotV1) => void) => {
+    const snapshot = structuredClone(FIXTURES['own-tag-out-of-range']) as SnapshotV1;
+    edit(snapshot);
+    const view = buildPackagesVm(ingestSnapshot(snapshot), {
+      filter: 'all',
+      selectedParticipant: null,
+      selectedId: `__GLOBAL__|${KIT}`,
+    }).packageView!;
+    return scopeOf(view).rangeCheck!;
+  };
+  const kitVersions = (snapshot: SnapshotV1) =>
+    snapshot.runtime!.sharedExternals['__GLOBAL__'][KIT].versions;
+
+  it('says an own version passes as its own when its range cannot be read', () => {
+    const { rows } = ownTagCheck((snapshot) => {
+      for (const copy of kitVersions(snapshot)[0].remotes)
+        if (copy.name === NF_HOST) copy.requiredVersion = 'not-a-range';
+    });
+    const [host] = rows.find((row) => row.remote.select === NF_HOST)!.cells;
+    expect(host.accepts).toBe(true);
+    expect(host.note).toBe(
+      "not-a-range cannot be read against 1.2.0 · host ships 1.2.0; a remote's own version always passes (orchestrator 4.8+)",
+    );
+  });
+
+  it('names the own tag when the accepted tag is only semver-equal to it', () => {
+    // The host registers `v1.2.0`; mfe1 registers `1.2.0`, which the host accepts as its own.
+    const check = ownTagCheck((snapshot) => {
+      const [version] = kitVersions(snapshot);
+      const host = version.remotes.filter((copy) => copy.name === NF_HOST);
+      version.remotes = version.remotes.filter((copy) => copy.name !== NF_HOST);
+      kitVersions(snapshot).push({ ...structuredClone(version), tag: 'v1.2.0', remotes: host });
+    });
+    const hostRow = check.rows.find((row) => row.remote.select === NF_HOST)!;
+    const plain = hostRow.cells[check.versions.findIndex((v) => v.tag === '1.2.0')];
+    expect(plain.accepts).toBe(true);
+    expect(plain.note).toBe(
+      "^2.0.0 excludes 1.2.0 · host ships v1.2.0; a remote's own version always passes (orchestrator 4.8+)",
+    );
   });
 
   it('T5-AC-04 every declaration renders as a shipper, and the bindings keep the rest', () => {
