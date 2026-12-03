@@ -72,7 +72,8 @@ export function unreadFieldsNote(model: FederationModel): string | null {
   if (fields.length === 0) return null;
   const named = fields.slice(0, 3).map((field) => JSON.stringify(field));
   const more = fields.length > 3 ? ` and ${fields.length - 3} more` : '';
-  return `the orchestrator wrote ${countClaim(fields.length, 'field')} this panel does not read: ${named.join(', ')}${more}`;
+  const count = countClaim(fields.length, 'field');
+  return `the orchestrator wrote ${model.coverage.unreadFieldsTruncated ? `at least ${count}` : count} this panel does not read: ${named.join(', ')}${more}`;
 }
 
 // A failed save leaves the channel available but the registry short of what was not saved, so a

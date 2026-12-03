@@ -208,6 +208,8 @@ export interface RepositoryCoverageV1 {
    * present only when non-empty. Absent before `nf-devtools-collector/10`.
    */
   unread?: string[];
+  /** The collector stopped looking (a name or scan cap): `unread` may miss fields. */
+  unreadTruncated?: true;
 }
 
 export interface CacheStateV1 {

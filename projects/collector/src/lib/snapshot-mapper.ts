@@ -95,9 +95,16 @@ interface RepositoryEvidence {
   partial: string[];
   keysObserved: number;
   unread: string[];
+  unreadTruncated: boolean;
 }
 
-const NO_EVIDENCE: RepositoryEvidence = { keys: [], partial: [], keysObserved: 0, unread: [] };
+const NO_EVIDENCE: RepositoryEvidence = {
+  keys: [],
+  partial: [],
+  keysObserved: 0,
+  unread: [],
+  unreadTruncated: false,
+};
 const MAX_UNREAD_FIELDS = 16;
 const NAME_LIST: SchemaNode = { type: 'array', item: { type: 'string' } };
 
@@ -549,7 +556,14 @@ function mapRepositories(
       unreadable.push(key);
     } else {
       projected[key] = projection.value;
-      evidence[key] = mergeEvidence(projection, probeEvidence(repository, errors, limits));
+      const host: RepositoryEvidence = {
+        keys: projection.keys,
+        partial: projection.partial,
+        keysObserved: projection.keysObserved,
+        unread: projection.unread.names,
+        unreadTruncated: projection.unread.truncated,
+      };
+      evidence[key] = mergeEvidence(host, probeEvidence(repository, errors, limits));
       presentKeys += 1;
     }
   }
@@ -602,7 +616,10 @@ function probeEvidence(
     keys: nameList(dataValue(repository, 'keys'), context),
     partial: nameList(dataValue(repository, 'partial'), context),
     keysObserved: Number.isSafeInteger(keysObserved) ? Math.max(0, keysObserved as number) : 0,
-    unread: nameList(dataValue(repository, 'unread'), context).slice(0, MAX_UNREAD_FIELDS),
+    unread: nameList(dataValue(repository, 'unread'), context)
+      .filter((name) => name.length <= 64)
+      .slice(0, MAX_UNREAD_FIELDS),
+    unreadTruncated: dataValue(repository, 'unreadTruncated') === true,
   };
 }
 
@@ -617,6 +634,7 @@ function mergeEvidence(host: RepositoryEvidence, probe: RepositoryEvidence): Rep
     partial: union(host.partial, probe.partial),
     keysObserved: Math.max(host.keysObserved, probe.keysObserved),
     unread: union(host.unread, probe.unread).slice(0, MAX_UNREAD_FIELDS),
+    unreadTruncated: host.unreadTruncated || probe.unreadTruncated,
   };
 }
 
@@ -633,13 +651,14 @@ function collectRemoteNames(
 function projectCoverage(evidence: Partial<Record<RepositoryKey, RepositoryEvidence>>): CoverageV1 {
   const coverage: CoverageV1 = {};
   for (const key of REPOSITORY_KEYS) {
-    const { keys, partial, keysObserved, unread } = evidence[key] ?? NO_EVIDENCE;
+    const { keys, partial, keysObserved, unread, unreadTruncated } = evidence[key] ?? NO_EVIDENCE;
     const unlisted = Math.max(0, keysObserved - keys.length);
     if (partial.length > 0 || unlisted > 0 || unread.length > 0) {
       coverage[key] = {
         partial,
         ...(unlisted > 0 ? { unlisted } : {}),
         ...(unread.length > 0 ? { unread } : {}),
+        ...(unread.length > 0 && unreadTruncated ? { unreadTruncated: true as const } : {}),
       };
     }
   }

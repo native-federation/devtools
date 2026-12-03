@@ -373,6 +373,14 @@ describe('buildCaptureStatus', () => {
       );
     });
 
+    it('says "at least" when the collector stopped looking', () => {
+      const unread = Array.from({ length: 16 }, (_, index) => `field${index}`);
+      const vm = statusOf(withUnread({ remotes: { partial: [], unread, unreadTruncated: true } }));
+      expect(vm?.version?.tooltip).toBe(
+        `${REPORTED_TOOLTIP}; the orchestrator wrote at least 16 fields this panel does not read: "field0", "field1", "field10" and 13 more`,
+      );
+    });
+
     it('adds nothing when every field is read', () => {
       expect(statusOf(withUnread({}))?.version?.tooltip).toBe(REPORTED_TOOLTIP);
     });

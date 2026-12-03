@@ -18,6 +18,8 @@ export interface CaptureCoverage {
   unlistedRemotes: number;
   /** Record fields the orchestrator wrote that the collector does not read, sorted. */
   unreadFields: string[];
+  /** The collector stopped looking in some repository, so there may be more. */
+  unreadFieldsTruncated: boolean;
   /** False for snapshots without coverage (collector/5 and older). */
   known: boolean;
 }
@@ -34,6 +36,7 @@ export function deriveCaptureCoverage(runtime: RuntimeRepositoriesV1 | null): Ca
       incompleteScopes: [],
       unlistedRemotes: 0,
       unreadFields: [],
+      unreadFieldsTruncated: false,
       known: false,
     };
   }
@@ -52,6 +55,7 @@ export function deriveCaptureCoverage(runtime: RuntimeRepositoriesV1 | null): Ca
     unreadFields: [
       ...new Set(Object.values(coverage).flatMap((entry) => entry?.unread ?? [])),
     ].sort(),
+    unreadFieldsTruncated: Object.values(coverage).some((entry) => entry?.unreadTruncated === true),
     known: true,
   };
 }

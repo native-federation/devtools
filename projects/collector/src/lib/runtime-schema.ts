@@ -28,6 +28,7 @@ import {
   safeArrayLength,
   safeOwnKeys,
   type SafeContext,
+  type UnreadFields,
 } from './safe';
 import { isValidSri, sanitizeUrl } from './privacy';
 
@@ -270,8 +271,10 @@ export function projectSchema(
 
 const MAX_UNREAD_FIELDS = 16;
 
-// Mirrors the probe's noteUnread: distinct field names a record carries that its schema does not name.
-function noteUnread(value: object, fields: Record<string, SchemaNode>, unread: string[]): void {
+// Mirrors the probe's noteUnread. Host values crossed the eval boundary as JSON or were parsed from
+// web storage, so no object is shared between records and the probe's per-object guard is not needed.
+function noteUnread(value: object, fields: Record<string, SchemaNode>, unread: UnreadFields): void {
+  if (unread.truncated) return;
   let keys: string[];
   try {
     keys = Object.keys(value);
@@ -279,9 +282,12 @@ function noteUnread(value: object, fields: Record<string, SchemaNode>, unread: s
     return;
   }
   for (const key of keys) {
-    if (unread.length >= MAX_UNREAD_FIELDS) return;
-    if (Object.hasOwn(fields, key) || !isSafeDynamicKey(key) || key.length > 64) continue;
-    if (!unread.includes(key)) unread.push(key);
+    if (unread.names.length >= MAX_UNREAD_FIELDS) {
+      unread.truncated = true;
+      return;
+    }
+    if (key.length > 64 || Object.hasOwn(fields, key) || !isSafeDynamicKey(key)) continue;
+    if (!unread.names.includes(key)) unread.names.push(key);
   }
 }
 
@@ -294,7 +300,7 @@ export interface RepositoryProjection {
   /** Raw top-level key count, before caps and the safe-key filter. */
   keysObserved: number;
   /** Record fields the schemas do not name, distinct, at most 16. */
-  unread: string[];
+  unread: UnreadFields;
 }
 
 // Host mirror of the probe's projectRepository: each key gets its own error list, so attribution does
@@ -310,7 +316,7 @@ export function projectRepository(
   const listed = listOwnKeys(value, context);
   const output: Record<string, unknown> = {};
   const partial: string[] = [];
-  const unread: string[] = [];
+  const unread: UnreadFields = { names: [], truncated: false };
   for (const key of listed.keys) {
     const keyErrors: CollectionError[] = [];
     const entryContext = { ...context, errors: keyErrors, unread, path: `${context.path}.entry` };

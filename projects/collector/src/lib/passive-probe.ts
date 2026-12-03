@@ -25,8 +25,9 @@
  * descriptor-level reads only — it never invokes getters or any page
  * function, and it never writes page state. The one exception is the page
  * metadata: the platform accessors on `location` and `document` (`origin`,
- * `pathname`, `baseURI`) are read directly, bounded and contained. Proxies are transparent and
- * undetectable; a proxied value observes the descriptor reads and
+ * `pathname`, `baseURI`) are read directly, bounded and contained. Proxies
+ * are transparent and undetectable; a proxied value observes the descriptor
+ * reads and
  * `Object.keys` calls through its traps. Against proxies the guarantee is
  * containment: every access is wrapped, a throwing trap becomes a
  * structured error entry, inline caps bound the copied data, and the
@@ -59,7 +60,12 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
   // Counts every error, also those past maxErrors, so coverage cannot be crowded out of the error list.
   let issues = 0;
   // Record fields the orchestrator wrote that the schemas do not name; distinct names, per repository.
+  // A page can reuse one many-keyed object in every array slot, so each record is listed once and the
+  // keys listed per repository stop at maxEntries, the probe's own per-repository entry budget.
   let unread = [];
+  let unreadTruncated = false;
+  let unreadSeen = new Set();
+  let unreadScanned = 0;
 
   const addError = (stage, code, path, observed) => {
     issues += 1;
@@ -140,15 +146,22 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
   };
   const ownKeys = (value, path) => listKeys(value, path).keys;
   const noteUnread = (value, fields) => {
+    if (unreadTruncated || unreadSeen.has(value)) return;
+    unreadSeen.add(value);
     let keys;
     try {
       keys = Object.keys(value);
     } catch {
       return;
     }
-    for (let index = 0; index < keys.length && unread.length < 16; index += 1) {
+    for (let index = 0; index < keys.length; index += 1) {
+      if (unread.length >= 16 || unreadScanned >= limits.maxEntries) {
+        unreadTruncated = true;
+        return;
+      }
+      unreadScanned += 1;
       const key = keys[index];
-      if (Object.prototype.hasOwnProperty.call(fields, key) || !isSafeKey(key) || key.length > 64) continue;
+      if (key.length > 64 || Object.prototype.hasOwnProperty.call(fields, key) || !isSafeKey(key)) continue;
       if (unread.indexOf(key) === -1) unread.push(key);
     }
   };
@@ -393,6 +406,9 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
       retainedEntries = 0;
       retainedChars = 0;
       unread = [];
+      unreadTruncated = false;
+      unreadSeen = new Set();
+      unreadScanned = 0;
       if (schema.type !== "map") {
         const projected = project(repository.value, schema, path, 0);
         nativeSummary.repositories[name] = projected === undefined
@@ -411,7 +427,8 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
             keys: projection.keys,
             partial: projection.partial,
             keysObserved: projection.keysObserved,
-            unread
+            unread,
+            unreadTruncated
           };
     }
   }
