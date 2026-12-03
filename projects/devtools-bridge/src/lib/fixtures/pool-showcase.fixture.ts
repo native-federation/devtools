@@ -13,7 +13,7 @@ export const poolShowcaseFixture: SnapshotV1 = {
     "pageUrl": "http://localhost:4300/",
     "capturedAt": "2026-10-20T08:59:18.396Z",
     "mode": "passive",
-    "collectorVersion": "nf-devtools-collector/7"
+    "collectorVersion": "nf-devtools-collector/8"
   },
   "channels": {
     "nativeFederationGlobals": {

@@ -15,8 +15,8 @@ the import map, and the resulting dependency graph.
 Only while DevTools is open on a page you inspect, and only when you open the
 Native Federation panel, the extension reads:
 
-- `location.origin`, `location.pathname`, and `document.readyState` of the
-  inspected page
+- `location.origin`, `location.pathname`, `document.readyState` and
+  `document.baseURI` of the inspected page
 - the orchestrator's storage descriptor (`window.__NF_ORCHESTRATOR__`) and the
   Native Federation registry where it says the registry lives (by default
   `window.__NATIVE_FEDERATION__`); without the descriptor nothing else is read

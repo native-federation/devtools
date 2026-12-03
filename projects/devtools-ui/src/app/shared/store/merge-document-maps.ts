@@ -1,16 +1,14 @@
 /**
- * `mergeDocumentMaps` — the map ground truth. Replicates the loader's
- * document-order merge of import-map tags into one effective map,
- * corpus-verified for imports, scopes, AND integrity. The later-tag-wins
- * collision branch is adopted from es-module-shims semantics, not
- * corpus-proven — it is pinned by a seeded unit test.
+ * `mergeDocumentMaps` — the map ground truth: the loader's document-order
+ * merge of import-map tags into one effective map (imports, scopes and
+ * integrity corpus-verified). A collision goes to the later tag, as in
+ * es-module-shims; that branch is pinned by a seeded unit test.
  *
- * The active mode comes from observed tag types (`importmap` = native,
- * `importmap-shim` = shim; zero tags of the other type is the corpus
- * norm). In native mode the shim's `getImportMap()` is empty and must be
- * ignored; in shim mode it serves as a cross-check only. An empty shim map
- * means "shim uninvolved", never "no map".
+ * The mode comes from the observed tag types (`importmap` = native,
+ * `importmap-shim` = shim). In native mode the shim's `getImportMap()` is
+ * empty and ignored; in shim mode it is a cross-check only.
  */
+// Native maps merge first-wins on a collision; that case is not modelled.
 import type { DocumentImportMapV1, EffectiveImportMapV1 } from 'devtools-bridge';
 import type { EffectiveMap, MapMode } from './federation-model';
 

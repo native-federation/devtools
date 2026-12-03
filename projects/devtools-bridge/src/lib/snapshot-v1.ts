@@ -22,6 +22,7 @@ export type ChannelStateV1 =
 export interface CaptureMetaV1 {
   /** Sanitized page URL: origin + path only — never userinfo, query, or fragment. */
   pageUrl: string;
+  baseUrl?: string;
   /** ISO-8601 timestamp of the capture. */
   capturedAt: string;
   mode: 'passive';

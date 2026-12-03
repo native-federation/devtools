@@ -119,7 +119,7 @@ export function mapProbeResult(
   const limits = DEFAULT_LIMITS;
   const errors: CollectionError[] = [];
 
-  if (!isObjectLike(rawProbe) || dataValue(rawProbe, 'schemaVersion') !== 'passive-probe/7') {
+  if (!isObjectLike(rawProbe) || dataValue(rawProbe, 'schemaVersion') !== 'passive-probe/8') {
     appendError(errors, limits, 'mapper', 'probe-result-invalid');
     const reason = 'probe result unavailable';
     return {
@@ -139,6 +139,7 @@ export function mapProbeResult(
   carryErrors(dataValue(rawProbe, 'errors'), errors, limits);
 
   const pageUrl = mapPageUrl(dataValue(rawProbe, 'page'), errors, limits);
+  const baseUrl = sanitizeUrl(dataValue(dataValue(rawProbe, 'page'), 'baseUri'));
   const globals = dataValue(rawProbe, 'globals');
 
   const { nfChannel, runtime, runtimeSource } = mapRuntime(globals, rawStorage, errors, limits);
@@ -163,6 +164,7 @@ export function mapProbeResult(
     schemaVersion: 1,
     capture: {
       pageUrl,
+      ...(baseUrl !== null ? { baseUrl } : {}),
       capturedAt: context.capturedAt,
       mode: 'passive',
       collectorVersion: COLLECTOR_VERSION,

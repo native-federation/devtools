@@ -20,7 +20,7 @@ export const DEFAULT_LIMITS = Object.freeze({
 export type CollectorLimits = typeof DEFAULT_LIMITS;
 
 /** Version stamp the mapper writes into `SnapshotV1.capture.collectorVersion`. */
-export const COLLECTOR_VERSION = 'nf-devtools-collector/7';
+export const COLLECTOR_VERSION = 'nf-devtools-collector/8';
 
 // The panel disables itself on exactly this reason (devtools-ui panel-block.ts).
 export const NO_ORCHESTRATOR_HOOK_REASON =

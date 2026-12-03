@@ -401,11 +401,12 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
 
   // A hostile last repository must not starve the page metadata.
   retainedChars = 0;
-  const page = { origin: null, path: null, readyState: null };
+  const page = { origin: null, path: null, readyState: null, baseUri: null };
   try {
     page.origin = boundedString(globalThis.location.origin, "page.origin");
     page.path = boundedString(globalThis.location.pathname, "page.path");
     page.readyState = boundedString(globalThis.document.readyState, "page.readyState");
+    page.baseUri = boundedString(globalThis.document.baseURI, "page.baseUri");
   } catch {
     addError("probe", "page-metadata-unavailable", "page");
   }
@@ -448,7 +449,7 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
   }
 
   return {
-    schemaVersion: "passive-probe/7",
+    schemaVersion: "passive-probe/8",
     page,
     globals: {
       orchestrator: orchestratorSummary,

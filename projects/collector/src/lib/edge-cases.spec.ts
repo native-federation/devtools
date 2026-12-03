@@ -11,7 +11,12 @@ import { evaluateProbe, makeBarePage } from '../testing/fixture-pages';
 
 interface ProbeResultLike {
   errors: { code: string; detail?: { observed?: number } }[];
-  page?: { origin: string | null; path: string | null; readyState: string | null };
+  page?: {
+    origin: string | null;
+    path: string | null;
+    readyState: string | null;
+    baseUri: string | null;
+  };
   map?: { imports?: Record<string, string> } | null;
   importMaps?: { text: string }[] | null;
   globals?: {
@@ -309,7 +314,12 @@ describe('edge cases: aliased strings and the character budget', () => {
     expect(Object.keys(raw).sort()).toEqual(
       ['errors', 'globals', 'importMaps', 'page', 'schemaVersion'].sort(),
     );
-    expect(raw.page).toEqual({ origin: 'https://edge.example', path: '/', readyState: 'complete' });
+    expect(raw.page).toEqual({
+      origin: 'https://edge.example',
+      path: '/',
+      readyState: 'complete',
+      baseUri: null,
+    });
     expect(repositoryValue(raw, 'shared-externals')).toEqual({
       __GLOBAL__: {
         '@angular/core': {
@@ -345,6 +355,20 @@ describe('edge cases: aliased strings and the character budget', () => {
       MAX_REPOSITORY_CHARS,
     );
     expect(raw.errors.map((error) => error.code)).toContain('string-budget-limit');
+  });
+
+  it('reads the document base as a plain string', () => {
+    const raw = runMain(
+      makeBarePage({
+        document: {
+          readyState: 'complete',
+          baseURI: 'https://edge.example/app/?q=1',
+          querySelectorAll: () => [],
+        },
+      }),
+    );
+    // The probe copies it verbatim; the mapper sanitizes it.
+    expect(raw.page?.baseUri).toBe('https://edge.example/app/?q=1');
   });
 
   it('caps the summed import-map text at 4 MiB', () => {
