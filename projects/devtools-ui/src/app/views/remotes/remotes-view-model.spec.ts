@@ -654,11 +654,11 @@ describe('buildRemotesVm — capture boundary and purity (T8.6-AC-06)', () => {
   it('claims the enumeration boundary as a capture limit in registry language', () => {
     const vm = vmOf('frankenstein-live');
 
-    expect(vm.boundaryNote).toContain('registry trace');
-    expect(vm.boundaryNote).toContain('cannot enumerate what the capture cannot see');
-    // Delivery wording is gone — the capture records registry evidence,
-    // never loading.
-    expect(vm.boundaryNote).not.toContain('loaded');
+    expect(vm.boundaryNote).toBe(
+      'a remote that failed to load, or any other remote without a registry trace in this capture, cannot appear here — this list cannot enumerate what the capture cannot see',
+    );
+    // A failed remote is named as the usual cause of a missing trace (lab s29, s33), never
+    // reported as an error the capture saw.
     expect(vm.boundaryNote).not.toContain('error');
   });
 
