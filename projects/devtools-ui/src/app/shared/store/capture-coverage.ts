@@ -14,6 +14,8 @@ export interface CaptureCoverage {
   byRemote: ReadonlyMap<string, RemoteCoverage>;
   /** Share scopes of shared-externals with data that was not captured. */
   incompleteScopes: string[];
+  /** Share-scope keys of shared-externals that could not be listed (key cap or unsafe names). */
+  unlistedScopes: number;
   /** The most remote keys one repository could not list (key cap or unsafe names). */
   unlistedRemotes: number;
   /** Record fields the orchestrator wrote that the collector does not read, sorted. */
@@ -34,6 +36,7 @@ export function deriveCaptureCoverage(runtime: RuntimeRepositoriesV1 | null): Ca
       remoteNames,
       byRemote: new Map(remoteNames.map((name) => [name, 'unknown'])),
       incompleteScopes: [],
+      unlistedScopes: 0,
       unlistedRemotes: 0,
       unreadFields: [],
       unreadFieldsTruncated: false,
@@ -51,6 +54,7 @@ export function deriveCaptureCoverage(runtime: RuntimeRepositoriesV1 | null): Ca
     remoteNames,
     byRemote: new Map(remoteNames.map((name) => [name, coverageOf(name)])),
     incompleteScopes: coverage['shared-externals']?.partial ?? [],
+    unlistedScopes: coverage['shared-externals']?.unlisted ?? 0,
     unlistedRemotes: Math.max(0, ...REMOTE_KEYED.map((key) => coverage[key]?.unlisted ?? 0)),
     unreadFields: [
       ...new Set(Object.values(coverage).flatMap((entry) => entry?.unread ?? [])),

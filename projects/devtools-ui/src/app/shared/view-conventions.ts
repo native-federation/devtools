@@ -105,6 +105,10 @@ export function countClaim(count: number, noun: string, plural: string = `${noun
   return `${count} ${count === 1 ? noun : plural}`;
 }
 
+export function unlistedClaim(count: number, noun: string): string {
+  return `${countClaim(count, noun)} could not be listed`;
+}
+
 /**
  * The chunk-file claim of one bundle (rule: bundle-chunk-join). An empty
  * list is the no-list marker: the participant names the bundle, the chunks

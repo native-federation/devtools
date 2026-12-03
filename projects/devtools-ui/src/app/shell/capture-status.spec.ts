@@ -87,6 +87,7 @@ describe('buildCaptureStatus', () => {
           [...source.coverage!.byRemote.keys()].map((name) => [name, 'incomplete']),
         ),
         incompleteScopes: ['ng21'],
+        unlistedScopes: 1,
         unlistedRemotes: 3,
       },
     });
@@ -95,7 +96,7 @@ describe('buildCaptureStatus', () => {
     expect(vm?.entries.map((entry) => entry.tab)).toEqual(['Packages', 'Remotes']);
     expect(tooltip).toEqual({
       kind: 'partial',
-      tooltip: `capture incomplete: ${source.coverage!.remoteNames.length} remotes incomplete; share scopes incomplete: ng21; 3 remote keys could not be listed`,
+      tooltip: `capture incomplete: ${source.coverage!.remoteNames.length} remotes incomplete; share scopes incomplete: ng21; 1 share scope key could not be listed; 3 remote keys could not be listed`,
     });
   });
 

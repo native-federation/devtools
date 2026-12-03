@@ -1,7 +1,7 @@
 import { type CoverageChipVm, coverageChipOf } from '../shared/coverage-chip';
 import type { CaptureCoverage, RemoteCoverage } from '../shared/store/capture-coverage';
 import { isRemoteShown } from '../shared/store/remote-filter-store';
-import { countClaim, participantDisplay } from '../shared/view-conventions';
+import { participantDisplay, unlistedClaim } from '../shared/view-conventions';
 
 export interface RemoteFilterRowVm {
   name: string;
@@ -39,9 +39,7 @@ export function buildRemoteFilterVm(
     rows,
     matchingNames: rows.map((row) => row.name),
     unlistedNote:
-      coverage.unlistedRemotes === 0
-        ? null
-        : `${countClaim(coverage.unlistedRemotes, 'remote key')} could not be listed`,
+      coverage.unlistedRemotes === 0 ? null : unlistedClaim(coverage.unlistedRemotes, 'remote key'),
   };
 }
 

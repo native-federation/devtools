@@ -20,6 +20,7 @@ function coverageOf(overrides: Record<string, RemoteCoverage> = {}, unlisted = 0
     remoteNames: NAMES,
     byRemote: new Map(NAMES.map((name) => [name, overrides[name] ?? 'complete'])),
     incompleteScopes: [],
+    unlistedScopes: 0,
     unlistedRemotes: unlisted,
     unreadFields: [],
     unreadFieldsTruncated: false,

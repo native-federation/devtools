@@ -2,7 +2,7 @@ import { ChannelStateV1, ChannelsV1, RuntimeSourceV1, SnapshotGenerationV1 } fro
 
 import type { CaptureCoverage } from '../shared/store/capture-coverage';
 import { EffectiveMap, MapMode } from '../shared/store/federation-model';
-import { countClaim, saveFailedNote } from '../shared/view-conventions';
+import { countClaim, saveFailedNote, unlistedClaim } from '../shared/view-conventions';
 
 export type StripTab = 'Packages' | 'Remotes' | 'Import Map';
 
@@ -168,9 +168,8 @@ function coverageNote(coverage: CaptureCoverage | undefined): string | null {
     coverage.incompleteScopes.length > 0
       ? `share scopes incomplete: ${coverage.incompleteScopes.join(', ')}`
       : null,
-    coverage.unlistedRemotes > 0
-      ? `${countClaim(coverage.unlistedRemotes, 'remote key')} could not be listed`
-      : null,
+    coverage.unlistedScopes > 0 ? unlistedClaim(coverage.unlistedScopes, 'share scope key') : null,
+    coverage.unlistedRemotes > 0 ? unlistedClaim(coverage.unlistedRemotes, 'remote key') : null,
   ].filter((part) => part !== null);
   return parts.length === 0 ? null : `capture incomplete: ${parts.join('; ')}`;
 }
