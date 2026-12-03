@@ -30,10 +30,10 @@
  * methods (`querySelectorAll`, `getAttribute`, `textContent`); and every
  * call to a built-in (`Object.keys`, …) goes to the page's own, which a page
  * can replace. Proxies are transparent and undetectable; a proxied value
- * observes the descriptor reads and `Object.keys` calls through its traps. Against proxies the guarantee is
- * containment: every access is wrapped, a throwing trap becomes a
- * structured error entry, inline caps bound the copied data, and the
- * result is always a JSON-serializable value.
+ * observes the descriptor reads and `Object.keys` calls through its traps.
+ * Against proxies the guarantee is containment: every access is wrapped, a
+ * throwing trap becomes a structured error entry, inline caps bound the
+ * copied data, and the result is always a JSON-serializable value.
  *
  * `importShim.getImportMap()` is intentionally NOT called here — invoking
  * a page-provided function would break the "never executes page code"

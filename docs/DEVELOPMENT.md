@@ -193,7 +193,7 @@ each one a single template literal with no page-derived text:
 | Source | Runs | Reads |
 | --- | --- | --- |
 | `passive-probe.ts` | always | page metadata, the orchestrator storage descriptor (`__NF_ORCHESTRATOR__`), the globalThis registry it points at, DOM import maps; data properties only, no getters or page-defined functions |
-| `shim-map-probe.ts` | `importShim` is a data property and the descriptor is readable | `importShim.getImportMap()`, the one sanctioned page-function call |
+| `shim-map-probe.ts` | `importShim` is a data property and the descriptor is present | `importShim.getImportMap()`, the one sanctioned page-function call |
 | `storage-probe.ts` | the descriptor names web storage | the five `<namespace>.<key>` items (the four repositories and `cache-state`) from `localStorage` / `sessionStorage`, as named own properties (never `getItem`) |
 
 The page metadata reads the platform accessors on `document`/`location`
@@ -204,10 +204,11 @@ the page's built-ins (`Object.keys`, …), which a page can replace.
 
 Without the descriptor the extension reads only the page URL and base URI, the
 import-map tags in the DOM, and whether an `importShim` global exists; it reads
-no registry, calls no page function, and the panel shows itself disabled. The
-gates for the shim and storage probes (`shimProbeIndicated`,
-`storageProbeIndicated`) are shared by the bridge and the fixture pipeline. Custom storage adapters are reported as
-unsupported; the descriptor's `get` is never called. Background and design:
+no registry, calls no page-defined function, and the panel shows itself
+disabled. The gates for the shim and storage probes (`shimProbeIndicated`,
+`storageProbeIndicated`) are shared by the bridge and the fixture pipeline.
+Custom storage adapters are reported as unsupported; the descriptor's `get` is
+never called. Background and design:
 [`work/storage-discovery/plan.md`](work/storage-discovery/plan.md).
 
 ## Repository layout

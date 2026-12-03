@@ -19,9 +19,9 @@ Native Federation panel, the extension reads:
   inspected page
 - the orchestrator's storage descriptor (`window.__NF_ORCHESTRATOR__`) and the
   Native Federation registry where it says the registry lives (by default
-  `window.__NATIVE_FEDERATION__`). Of each registry record it keeps the fields the panel uses, and of any other
-  field only its name, so the panel can say the orchestrator wrote fields it
-  does not read
+  `window.__NATIVE_FEDERATION__`). Of each registry record it keeps the
+  fields the panel uses, and of any other field only its name, so the panel
+  can say the orchestrator wrote fields it does not read
 - when the application stores that registry in `localStorage` or
   `sessionStorage`: exactly the five orchestrator entries
   `<namespace>.remotes`, `<namespace>.shared-externals`,
@@ -33,9 +33,10 @@ Native Federation panel, the extension reads:
 
 That is the complete list. Without the descriptor the extension reads only the
 page URL and base URI, the import-map tags in the DOM, and whether an
-`importShim` global exists; it reads no registry and calls no page function. The reads are performed by three fixed expressions
-that ship inside the extension bundle; the inspected page never contributes
-executable text to any of them, and none of them writes page state:
+`importShim` global exists; it reads no registry and calls no page-defined
+function. The reads are performed by three fixed expressions that ship inside
+the extension bundle; the inspected page never contributes executable text to
+any of them, and none of them writes page state:
 
 - [`passive-probe.ts`](projects/collector/src/lib/passive-probe.ts) reads
   data properties only and never invokes getters or page-defined functions.
