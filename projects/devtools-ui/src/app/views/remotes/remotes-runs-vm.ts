@@ -2,7 +2,6 @@ import { placementReasonText } from '../../shared/placement-text';
 import { PoolChipVm, poolChipOf } from '../../shared/pool-chip';
 import type { FederationModel, RemoteEntity } from '../../shared/store/federation-model';
 import {
-  packageRuleOf,
   type DeclarationResolutionClaim,
   type DeclarationVerdictRecord,
   type PackageScopeVerdicts,
@@ -360,72 +359,20 @@ function rowOf(declaration: ParticipantDeclaration, ctx: Context): RunsRowVm | n
   };
 }
 
-const sameOutcome = (a: RunsRowVm, b: RunsRowVm) =>
-  a.kind === b.kind &&
-  a.tag === b.tag &&
-  a.from.label === b.from.label &&
-  a.from.remote?.select === b.from.remote?.select &&
-  a.why?.note === b.why?.note;
-
-/**
- * Flat externals register each secondary entrypoint as its own package. A secondary folds into
- * its name-derived parent (the shortest same-scope prefix that has a row, in the same package)
- * when it runs the same way; one that runs differently keeps its own row. A package a 4.9 dense
- * build declared is never a secondary of the name above it.
- */
-function foldSecondaries(rows: { row: RunsRowVm; pkg: string }[]): RunsRowVm[] {
-  const byName = new Map(
-    rows.map((entry) => [`${entry.row.scopeLabel}|${entry.row.packageName}`, entry]),
-  );
-  const kept: RunsRowVm[] = [];
-  for (const { row, pkg } of rows) {
-    let parent: RunsRowVm | undefined;
-    for (let i = row.packageName.indexOf('/'); i > 0; i = row.packageName.indexOf('/', i + 1)) {
-      const candidate = byName.get(`${row.scopeLabel}|${row.packageName.slice(0, i)}`);
-      if (candidate?.pkg === pkg) {
-        parent = candidate.row;
-        break;
-      }
-    }
-    if (parent !== undefined && parent !== row && sameOutcome(parent, row)) {
-      parent.entrypoints.push(...row.entrypoints);
-    } else {
-      kept.push(row);
-    }
-  }
-  return kept;
-}
-
-// Every copy sourced by this remote's declarations lands on its package's row, with its other consumers.
+// Every copy sourced by one of this remote's declarations lands on that declaration's row.
 function attachServes(rows: readonly RunsRowVm[], ctx: Context): void {
-  const { remote, model, indexes } = ctx;
-  for (const copy of model.resolutionProjection.copies) {
+  const rowByKey = new Map(rows.map((row) => [row.key, row]));
+  for (const copy of ctx.model.resolutionProjection.copies) {
     if (copy.source.kind !== 'shared-declaration') continue;
-    const declaration = indexes.declarationById.get(copy.source.declarationId);
-    if (declaration?.participant !== remote.name) continue;
-    const registration = indexes.registrationById.get(declaration.versionRegistrationId);
-    const external = registration && indexes.sharedExternalById.get(registration.sharedExternalId);
-    if (external === undefined) continue;
-    const row = rowOfPackage(external.packageName, external.shareScope, rows);
+    const row = rowByKey.get(copy.source.declarationId);
     if (row === undefined) continue;
-    for (const relation of indexes.relationsByCopy.get(copy.id) ?? []) {
+    for (const relation of ctx.indexes.relationsByCopy.get(copy.id) ?? []) {
       const consumer = relation.consumerRemote;
-      if (consumer !== remote.name && !row.servedTo.some((ref) => ref.select === consumer)) {
+      if (consumer !== ctx.remote.name && !row.servedTo.some((ref) => ref.select === consumer)) {
         row.servedTo.push(remoteRef(consumer));
       }
     }
   }
-}
-
-// A served secondary lands on the row it folded into.
-function rowOfPackage(packageName: string, scope: string, rows: readonly RunsRowVm[]) {
-  const label = scopeLabelOf(scope);
-  return rows.find(
-    (r) =>
-      r.scopeLabel === label &&
-      (r.packageName === packageName ||
-        r.entrypoints.some((entrypoint) => entrypoint.specifier === packageName)),
-  );
 }
 
 function tallyOf(rows: readonly RunsRowVm[]): RunsTallyVm[] {
@@ -458,19 +405,10 @@ export function buildRuns(
     }
   }
   const ctx: Context = { remote, model, indexes, verdictsByDeclaration };
-  const packageRule = packageRuleOf(model.registryEvidence);
-  const rows = foldSecondaries(
-    model.registryEvidence.participantDeclarations
-      .filter((declaration) => declaration.participant === remote.name)
-      .flatMap((declaration) => {
-        const row = rowOf(declaration, ctx);
-        const registration = indexes.registrationById.get(declaration.versionRegistrationId);
-        const external =
-          registration && indexes.sharedExternalById.get(registration.sharedExternalId);
-        if (row === null || external === undefined) return [];
-        return [{ row, pkg: packageRule(external.shareScope)(external.packageName) }];
-      }),
-  ).sort((a, b) => ORDER[a.kind] - ORDER[b.kind] || a.packageName.localeCompare(b.packageName));
+  const rows = model.registryEvidence.participantDeclarations
+    .filter((declaration) => declaration.participant === remote.name)
+    .flatMap((declaration) => rowOf(declaration, ctx) ?? [])
+    .sort((a, b) => ORDER[a.kind] - ORDER[b.kind] || a.packageName.localeCompare(b.packageName));
   attachServes(rows, ctx);
   return { rows, tally: tallyOf(rows) };
 }
