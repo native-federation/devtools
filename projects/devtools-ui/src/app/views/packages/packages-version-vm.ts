@@ -254,14 +254,14 @@ function sriOf(version: VersionVerdict): LabelNoteVm & { complete: boolean } {
   if (hashed === files.length) {
     return {
       label: 'SRI ✓',
-      note: `every mapped entry file carries an SRI hash.`,
+      note: 'every mapped entry file carries an SRI hash.',
       complete: true,
     };
   }
   if (hashed === 0) {
     return {
       label: 'no SRI',
-      note: `no mapped entry file carries an SRI hash in the captured import map.`,
+      note: 'no mapped entry file carries an SRI hash in the captured import map.',
       complete: false,
     };
   }
