@@ -21,6 +21,7 @@ import { deriveCaptureCoverage } from '../../shared/store/capture-coverage';
 import { FederationStore } from '../../shared/store/federation-store';
 import { RemoteFilterStore } from '../../shared/store/remote-filter-store';
 import { ingestSnapshot } from '../../shared/store/ingest';
+import { registryReasonOf } from '../../shared/testing/registry-reason';
 import { provideParticipantColors } from '../../shared/store/participant-colors-provider';
 import type {
   BundleClaim,
@@ -76,8 +77,9 @@ async function createView(fixtureId: FixtureId | null, extraProviders: Provider[
 
 /**
  * Seeded projection harness for cases no fixture reaches (ghost consumer):
- * the store is stubbed with a model carrying only the projection — the
- * component reads nothing else. The color lookup stays the neutral kit
+ * the store is stubbed with a model carrying only the projection and a
+ * readable registry channel — the component reads nothing else. The color
+ * lookup stays the neutral kit
  * default here.
  */
 async function createSeededView(projection: CanonicalResolutionProjection): Promise<HTMLElement> {
@@ -95,6 +97,7 @@ async function createSeededViewFixture(projection: CanonicalResolutionProjection
           model: signal({
             resolutionProjection: projection,
             coverage: deriveCaptureCoverage(null),
+            channels: { nativeFederationGlobals: { state: 'available' } },
           } as FederationModel),
         },
       },
@@ -469,11 +472,13 @@ describe('GraphView', () => {
   });
 
   // T1-AC-06: a capture producing no nodes says so; a missing snapshot
-  // reuses the panel's existing empty wording.
+  // reuses the panel's existing empty wording. Without a readable registry
+  // the note is the channel reason; a readable but empty registry ("Nothing
+  // to graph.") is pinned by the seeded divergence test below.
   it('renders the two empty states honestly', async () => {
-    const emptyEl = await createView('synthetic-empty-page');
+    const emptyEl = await createView('synthetic-no-import-maps');
     expect(emptyEl.querySelector('.view-observation')?.textContent?.trim()).toBe(
-      'Nothing to graph.',
+      registryReasonOf('synthetic-no-import-maps'),
     );
     expect(emptyEl.querySelector('svg')).toBeNull();
 
@@ -484,6 +489,16 @@ describe('GraphView', () => {
     );
     expect(missingEl.querySelector('svg')).toBeNull();
   });
+
+  // UI-2: the empty state shows the registry channel's reason as is.
+  for (const id of ['synthetic-not-recognized', 'synthetic-custom-storage'] as const) {
+    it(`shows the registry channel reason (${id})`, async () => {
+      TestBed.resetTestingModule();
+      const el = await createView(id);
+      expect(el.querySelector('.view-observation')?.textContent?.trim()).toBe(registryReasonOf(id));
+      expect(el.querySelector('svg')).toBeNull();
+    });
+  }
 
   // ---- Task 2: clustered columns, chunk stubs, honest footer ----
 

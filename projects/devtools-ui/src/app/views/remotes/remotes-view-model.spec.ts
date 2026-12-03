@@ -9,6 +9,7 @@ import { FIXTURES, NF_HOST, SnapshotV1 } from 'devtools-bridge';
 
 import type { FederationModel } from '../../shared/store/federation-model';
 import { ingestSnapshot } from '../../shared/store/ingest';
+import { registryReasonOf } from '../../shared/testing/registry-reason';
 import {
   RemoteDetailVm,
   RemotesUiState,
@@ -83,12 +84,31 @@ describe('buildRemotesVm — left list', () => {
   });
 
   it('renders an honest empty note when the capture holds no remotes', () => {
-    const vm = vmOf('synthetic-empty-page');
+    // No fixture holds a readable registry without remotes: mark the empty
+    // page's channel available to reach the read-and-empty wording.
+    const model = modelOf('synthetic-empty-page');
+    const vm = buildRemotesVm(
+      {
+        ...model,
+        channels: { ...model.channels, nativeFederationGlobals: { state: 'available' } },
+      },
+      { selectedName: null },
+    );
 
     expect(vm.rows).toEqual([]);
     expect(vm.emptyNote).toBe('no remotes in this capture');
     expect(vm.detail).toBeNull();
   });
+
+  // UI-2: an unreadable registry shows its channel reason, not "no remotes".
+  for (const id of ['synthetic-not-recognized', 'synthetic-custom-storage'] as const) {
+    it(`shows the registry channel reason instead of claiming no remotes (${id})`, () => {
+      const vm = vmOf(id);
+
+      expect(vm.rows).toEqual([]);
+      expect(vm.emptyNote).toBe(registryReasonOf(id));
+    });
+  }
 });
 
 describe('buildRemoteDetail — identity, selection, warnings', () => {

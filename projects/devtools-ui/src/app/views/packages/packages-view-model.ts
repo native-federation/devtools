@@ -24,6 +24,7 @@ import type { TreeTableRow } from '../../shared/kit/tree-table';
 import type { FederationModel } from '../../shared/store/federation-model';
 import { isRemoteShown } from '../../shared/store/remote-filter-store';
 import type { PackageScopeVerdicts, SharedExternalId } from '../../shared/store/resolution';
+import { registryChannelNote } from '../../shared/view-conventions';
 import { PackageDetailVm, buildDetail } from './packages-detail-vm';
 import { PackageViewVm, buildPackageView } from './packages-version-vm';
 import {
@@ -221,7 +222,7 @@ export function buildPackagesVm(model: FederationModel, ui: PackagesUiState): Pa
 
   let emptyNote: string | null = null;
   if (groups.length === 0) {
-    emptyNote = 'no shared packages in this capture';
+    emptyNote = registryChannelNote(model) ?? 'no shared packages in this capture';
   } else if (entries.length === 0) {
     emptyNote = 'every package involves only remotes hidden by the remote filter';
   } else if (rows.length === 0) {

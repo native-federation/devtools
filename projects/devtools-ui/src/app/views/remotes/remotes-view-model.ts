@@ -15,7 +15,12 @@ import { type CoverageChipVm, coverageChipOf } from '../../shared/coverage-chip'
 import type { TreeTableRow } from '../../shared/kit/tree-table';
 import type { FederationModel } from '../../shared/store/federation-model';
 import { isRemoteShown } from '../../shared/store/remote-filter-store';
-import { buildCanonicalIndexes, countClaim, isHostRemote } from '../../shared/view-conventions';
+import {
+  buildCanonicalIndexes,
+  countClaim,
+  isHostRemote,
+  registryChannelNote,
+} from '../../shared/view-conventions';
 import { RemoteDetailVm, buildRemoteDetail } from './remotes-detail-vm';
 import { KIND_LABELS, RunsKind, buildRuns } from './remotes-runs-vm';
 
@@ -136,7 +141,7 @@ export function buildRemotesVm(model: FederationModel, ui: RemotesUiState): Remo
     boundaryNote: REMOTES_BOUNDARY_NOTE,
     emptyNote:
       all.length === 0
-        ? 'no remotes in this capture'
+        ? (registryChannelNote(model) ?? 'no remotes in this capture')
         : rows.length === 0
           ? 'every remote is hidden by the remote filter'
           : null,

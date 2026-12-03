@@ -52,6 +52,11 @@ export function packageId(scope: string, packageName: string): string {
   return `${scope}|${packageName}`;
 }
 
+export function registryChannelNote(model: FederationModel): string | null {
+  const channel = model.channels.nativeFederationGlobals;
+  return channel.state === 'available' ? null : channel.reason;
+}
+
 /** Display form of a participant — the `__NF-HOST__` sentinel reads as 'host'. */
 export function participantDisplay(name: string): string {
   return name === NF_HOST ? 'host' : name;

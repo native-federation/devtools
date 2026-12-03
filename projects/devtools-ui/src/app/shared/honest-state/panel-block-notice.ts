@@ -9,9 +9,9 @@ import { SUPPORTED_ORCHESTRATOR_MAJOR } from '../supported-orchestrator';
   template: `
     @switch (block().kind) {
       @case ('disabled') {
-        <div class="not-detected devtools-disabled" role="status">
-          <p class="not-detected-title">DevTools are disabled</p>
-          <p class="not-detected-reason">
+        <div class="block-notice devtools-disabled" role="status">
+          <p class="block-notice-title">DevTools are disabled</p>
+          <p class="block-notice-reason">
             This page publishes no <code>window.__NF_ORCHESTRATOR__</code> hook. The panel reads the
             Native Federation registry only through that hook, which the orchestrator publishes
             since v4.7. If the page was still loading, Refresh once it has started.
@@ -19,11 +19,11 @@ import { SUPPORTED_ORCHESTRATOR_MAJOR } from '../supported-orchestrator';
         </div>
       }
       @case ('too-new') {
-        <div class="not-detected unsupported-orchestrator" role="status">
-          <p class="not-detected-title">
+        <div class="block-notice unsupported-orchestrator" role="status">
+          <p class="block-notice-title">
             Orchestrator {{ version() }} is too new for this devtools
           </p>
-          <p class="not-detected-reason">
+          <p class="block-notice-reason">
             This version of Native Federation DevTools supports the orchestrator up to v{{ major }}.
             Its registry may have a shape this panel would misread, so no views are shown. Check for
             a newer DevTools release.
@@ -32,7 +32,7 @@ import { SUPPORTED_ORCHESTRATOR_MAJOR } from '../supported-orchestrator';
       }
     }
   `,
-  styleUrl: './not-detected.css',
+  styleUrl: './panel-block-notice.css',
 })
 export class PanelBlockNotice {
   readonly block = input.required<PanelBlock>();

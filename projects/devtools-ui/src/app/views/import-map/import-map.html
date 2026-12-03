@@ -2,6 +2,9 @@
   <h1>Import Map</h1>
   @if (vm(); as vm) {
     <p class="view-observation caption">{{ vm.caption }}</p>
+    @if (vm.registryNote) {
+      <p class="view-observation registry-note">{{ vm.registryNote }}</p>
+    }
     @if (vm.emptyNote) {
       <p class="view-observation">{{ vm.emptyNote }}</p>
     } @else {
