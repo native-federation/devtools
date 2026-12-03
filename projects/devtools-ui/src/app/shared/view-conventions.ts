@@ -66,10 +66,11 @@ export function unknownActionNote(model: FederationModel): string | null {
   return `${countClaim(raw.length, 'registry record')} ${raw.length === 1 ? 'has an action' : 'have actions'} this panel does not know: ${named.join(', ')}${more}`;
 }
 
+// Field names are page-written keys; the collector keeps only safe keys of at most 64 characters.
 export function unreadFieldsNote(model: FederationModel): string | null {
   const fields = model.coverage.unreadFields;
   if (fields.length === 0) return null;
-  const named = fields.slice(0, 3).map((field) => `'${field}'`);
+  const named = fields.slice(0, 3).map((field) => JSON.stringify(field));
   const more = fields.length > 3 ? ` and ${fields.length - 3} more` : '';
   return `the orchestrator wrote ${countClaim(fields.length, 'field')} this panel does not read: ${named.join(', ')}${more}`;
 }

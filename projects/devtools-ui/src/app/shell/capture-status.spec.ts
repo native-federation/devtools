@@ -360,7 +360,7 @@ describe('buildCaptureStatus', () => {
       );
       expect(vm?.entries).toEqual([]);
       expect(vm?.version?.tooltip).toBe(
-        `${REPORTED_TOOLTIP}; the orchestrator wrote 3 fields this panel does not read: 'chunks', 'dev', 'preload'`,
+        `${REPORTED_TOOLTIP}; the orchestrator wrote 3 fields this panel does not read: "chunks", "dev", "preload"`,
       );
     });
 
@@ -369,7 +369,7 @@ describe('buildCaptureStatus', () => {
         withUnread({ remotes: { partial: [], unread: ['a', 'b', 'c', 'd', 'e'] } }),
       );
       expect(vm?.version?.tooltip).toBe(
-        `${REPORTED_TOOLTIP}; the orchestrator wrote 5 fields this panel does not read: 'a', 'b', 'c' and 2 more`,
+        `${REPORTED_TOOLTIP}; the orchestrator wrote 5 fields this panel does not read: "a", "b", "c" and 2 more`,
       );
     });
 
