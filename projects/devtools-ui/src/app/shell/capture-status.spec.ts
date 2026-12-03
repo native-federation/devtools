@@ -381,6 +381,16 @@ describe('buildCaptureStatus', () => {
       );
     });
 
+    it('says when the collector stopped before finding any', () => {
+      const vm = statusOf(
+        withUnread({ 'shared-externals': { partial: [], unreadTruncated: true } }),
+      );
+      expect(vm?.entries).toEqual([]);
+      expect(vm?.version?.tooltip).toBe(
+        `${REPORTED_TOOLTIP}; this panel did not check every registry field for ones it does not read`,
+      );
+    });
+
     it('adds nothing when every field is read', () => {
       expect(statusOf(withUnread({}))?.version?.tooltip).toBe(REPORTED_TOOLTIP);
     });

@@ -309,4 +309,73 @@ describe('unread registry fields on a hostile page', () => {
     expect(snapshot.capture.collectorVersion).toBe(COLLECTOR_VERSION);
     expect(snapshot.runtime?.coverage).toEqual({});
   });
+
+  // A large registry can exhaust the scan budget on known fields: no names, but the count is open.
+  it('reports a truncated scan that found no names', () => {
+    const page = makeBarePage({
+      __NATIVE_FEDERATION__: remotesWith({ moduleName: './A', file: 'a.js' }),
+    });
+    const raw = evaluateProbe(PASSIVE_PROBE_SOURCE, page) as any;
+    raw.globals.nativeFederation.repositories.remotes.unreadTruncated = true;
+    const snapshot = mapProbeResult(raw, null, { capturedAt: CAPTURED_AT });
+
+    expect(snapshot.runtime?.coverage).toEqual({
+      remotes: { partial: [], unreadTruncated: true },
+    });
+  });
+
+  // Map and Set resolve in the page's realm; a replaced one must cost the cache, not the capture.
+  it.each([
+    [
+      'constructors that throw',
+      () => {
+        throw new Error('hostile');
+      },
+    ],
+    [
+      'instances whose methods throw',
+      function () {
+        return {
+          get: () => {
+            throw new Error('hostile');
+          },
+          set: () => {
+            throw new Error('hostile');
+          },
+          has: () => {
+            throw new Error('hostile');
+          },
+          add: () => {
+            throw new Error('hostile');
+          },
+        };
+      },
+    ],
+    [
+      'instances without methods',
+      function () {
+        return {};
+      },
+    ],
+  ])('survives a page whose Map and Set are %s', (_, shim) => {
+    const snapshot = mapProbeResult(
+      evaluateProbe(
+        PASSIVE_PROBE_SOURCE,
+        makeBarePage({
+          Map: shim,
+          Set: shim,
+          __NATIVE_FEDERATION__: registry(),
+        }),
+      ),
+      null,
+      { capturedAt: CAPTURED_AT },
+    );
+
+    expect(snapshot.channels.nativeFederationGlobals).toEqual({ state: 'available' });
+    expect(snapshot.runtime?.coverage).toEqual({
+      remotes: { partial: [], unread: ['chunks'] },
+      'shared-externals': { partial: [], unread: ['dev', 'preload'] },
+    });
+    expect(snapshot.errors).toEqual([]);
+  });
 });

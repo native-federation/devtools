@@ -653,12 +653,12 @@ function projectCoverage(evidence: Partial<Record<RepositoryKey, RepositoryEvide
   for (const key of REPOSITORY_KEYS) {
     const { keys, partial, keysObserved, unread, unreadTruncated } = evidence[key] ?? NO_EVIDENCE;
     const unlisted = Math.max(0, keysObserved - keys.length);
-    if (partial.length > 0 || unlisted > 0 || unread.length > 0) {
+    if (partial.length > 0 || unlisted > 0 || unread.length > 0 || unreadTruncated) {
       coverage[key] = {
         partial,
         ...(unlisted > 0 ? { unlisted } : {}),
         ...(unread.length > 0 ? { unread } : {}),
-        ...(unread.length > 0 && unreadTruncated ? { unreadTruncated: true as const } : {}),
+        ...(unreadTruncated ? { unreadTruncated: true as const } : {}),
       };
     }
   }

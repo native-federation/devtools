@@ -59,16 +59,46 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
   let retainedChars = 0;
   // Counts every error, also those past maxErrors, so coverage cannot be crowded out of the error list.
   let issues = 0;
+  // Map and Set come from the page's realm and may be replaced: any failure of a cache means no
+  // cache, and the probe lists afresh.
+  const newCache = (kind) => {
+    try {
+      return kind === "map" ? new Map() : new Set();
+    } catch {
+      return null;
+    }
+  };
+  const cachedKeys = (value) => {
+    try {
+      const keys = listedKeys.get(value);
+      return keys === null || Array.isArray(keys) ? keys : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const cacheKeys = (value, keys) => {
+    try {
+      listedKeys.set(value, keys);
+    } catch {}
+  };
+  // True only when the record was already listed; a failing Set lists it again.
+  const seenBefore = (value) => {
+    try {
+      if (unreadSeen.has(value) === true) return true;
+      unreadSeen.add(value);
+    } catch {}
+    return false;
+  };
   // Record fields the orchestrator wrote that the schemas do not name; distinct names, per repository.
   // A page can reuse one many-keyed object in every array slot, so each record is listed once and the
   // keys listed per repository stop at maxEntries, the probe's own per-repository entry budget.
   let unread = [];
   let unreadTruncated = false;
-  let unreadSeen = new Set();
+  let unreadSeen = newCache("set");
   let unreadScanned = 0;
   // A page can share one large map between thousands of records; its keys are listed once per
   // repository and reused, so the output and its errors stay what a fresh listing would give.
-  let listedKeys = new Map();
+  let listedKeys = newCache("map");
 
   const addError = (stage, code, path, observed) => {
     issues += 1;
@@ -127,14 +157,14 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
   };
   const listKeys = (value, path) => {
     if (!isObjectLike(value)) return { keys: [], observed: 0 };
-    let keys = listedKeys.get(value);
+    let keys = cachedKeys(value);
     if (keys === undefined) {
       try {
         keys = Object.keys(value);
       } catch {
         keys = null;
       }
-      listedKeys.set(value, keys);
+      cacheKeys(value, keys);
     }
     if (keys === null) {
       addError("probe", "keys-unavailable", path);
@@ -155,8 +185,7 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
   };
   const ownKeys = (value, path) => listKeys(value, path).keys;
   const noteUnread = (value, fields) => {
-    if (unreadTruncated || unreadSeen.has(value)) return;
-    unreadSeen.add(value);
+    if (unreadTruncated || seenBefore(value)) return;
     let keys;
     try {
       keys = Object.keys(value);
@@ -416,9 +445,9 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
       retainedChars = 0;
       unread = [];
       unreadTruncated = false;
-      unreadSeen = new Set();
+      unreadSeen = newCache("set");
       unreadScanned = 0;
-      listedKeys = new Map();
+      listedKeys = newCache("map");
       if (schema.type !== "map") {
         const projected = project(repository.value, schema, path, 0);
         nativeSummary.repositories[name] = projected === undefined

@@ -69,7 +69,11 @@ export function unknownActionNote(model: FederationModel): string | null {
 // Field names are page-written keys; the collector keeps only safe keys of at most 64 characters.
 export function unreadFieldsNote(model: FederationModel): string | null {
   const fields = model.coverage.unreadFields;
-  if (fields.length === 0) return null;
+  if (fields.length === 0) {
+    return model.coverage.unreadFieldsTruncated
+      ? 'this panel did not check every registry field for ones it does not read'
+      : null;
+  }
   const named = fields.slice(0, 3).map((field) => JSON.stringify(field));
   const more = fields.length > 3 ? ` and ${fields.length - 3} more` : '';
   const count = countClaim(fields.length, 'field');
