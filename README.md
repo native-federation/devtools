@@ -164,8 +164,8 @@ registry and the import-map tags. Some failures leave no trace there.
 ## Install
 
 🛒 **Chrome Web Store: coming soon** — the extension will be published under
-the official Native Federation presence. Until then, install it from a GitHub
-release. No build toolchain needed — it takes about a minute.
+the official Native Federation presence. Until then, install it in Chrome from
+a GitHub release. No build toolchain needed — it takes about a minute.
 
 ### From a release
 
@@ -177,7 +177,7 @@ release. No build toolchain needed — it takes about a minute.
 3. Turn on **Developer mode** (toggle in the top-right corner).
 4. Click **Load unpacked** and select the unzipped folder.
 5. Open Chrome DevTools (`F12`, or `Ctrl+Shift+I` / `⌥⌘I`) on an application
-   that runs the v4 Orchestrator. The panel appears as a new
+   that runs Orchestrator 4.7 – 4.x. The panel appears as a new
    **Native Federation** tab — if DevTools was already open, close and reopen
    it once.
 
@@ -187,12 +187,10 @@ card in `chrome://extensions`. Automatic updates come with the Web Store.
 
 ### Firefox
 
-Firefox 140 or later. Until the add-on is signed on addons.mozilla.org,
-Firefox loads it as a temporary add-on, which is removed when Firefox
-restarts. Build it from source (`npm run build:extension`), then open
-`about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** → select
-`dist/extension-firefox/manifest.json`. Or run `npm run start:firefox`, which
-starts a separate Firefox profile with the add-on loaded and DevTools open.
+Firefox 140 or later. Install
+[Native Federation DevTools from addons.mozilla.org](https://addons.mozilla.org/en-US/firefox/addon/native-federation-devtools/);
+Firefox keeps it up to date. A development build loads as a temporary add-on —
+see [From source](#from-source).
 
 ### From source
 
