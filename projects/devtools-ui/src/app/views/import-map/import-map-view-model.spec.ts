@@ -1138,6 +1138,61 @@ describe('buildImportMapVm — caption and empty states (T9.5-AC-05)', () => {
   });
 });
 
+// UI-3: the remote filter on a dense capture (16 exposes, chunk-wiring scopes
+// whose rows carry no source or claim). Every listed name but checkout is
+// unticked, the host included: the filter hides what was unticked, and a
+// host-owned scope stays (the host is never hidden).
+describe('buildImportMapVm — remote filter', () => {
+  const SHOWN = '@tractor-store/checkout';
+  const model = modelOf('exported-playground-checkout');
+  const hidden = new Set(
+    model.remotes.map((remote) => remote.name).filter((name) => name !== SHOWN),
+  );
+  const filtered = buildImportMapVm(model, { selected: null, hidden });
+  const unfiltered = buildImportMapVm(model, { selected: null });
+
+  const exposeRows = (vm: ImportMapVm): ImportMapRowVm[] =>
+    vm.sections
+      .flatMap((section) => section.groups)
+      .filter((group) => group.kind === 'exposes')
+      .flatMap((group) => group.rows);
+
+  it('hides every expose row of a hidden remote', () => {
+    expect(hidden.size).toBe(3);
+    expect(exposeRows(unfiltered).length).toBe(16);
+    const exposing = exposeRows(filtered).flatMap((row) => row.exposes.map((e) => e.select));
+    expect(exposing.length).toBe(6);
+    expect(exposing.every((name) => name === SHOWN)).toBe(true);
+  });
+
+  it('drops every scope section owned by a hidden remote, keeping the host scope', () => {
+    const owners = (vm: ImportMapVm) =>
+      vm.sections.map((section) =>
+        section.owner?.kind === 'remote' ? section.owner.remote : section.kind,
+      );
+    expect(owners(unfiltered)).toEqual([
+      'global',
+      NF_HOST,
+      '@tractor-store/explore',
+      SHOWN,
+      '@tractor-store/decide',
+    ]);
+    expect(owners(filtered)).toEqual(['global', NF_HOST, SHOWN]);
+  });
+
+  it("keeps the shown remote's rows as they were, and hides nothing without a filter", () => {
+    const ownScope = (vm: ImportMapVm) =>
+      vm.sections.find(
+        (section) => section.owner?.kind === 'remote' && section.owner.remote === SHOWN,
+      );
+    expect(ownScope(filtered)).toEqual(ownScope(unfiltered));
+    expect(exposeRows(filtered)).toEqual(
+      exposeRows(unfiltered).filter((row) => row.exposes.some((e) => e.select === SHOWN)),
+    );
+    expect(buildImportMapVm(model, { selected: null, hidden: new Set() })).toEqual(unfiltered);
+  });
+});
+
 describe('buildImportMapVm — select matching (T9.5-AC-05)', () => {
   it('tolerates the literal /./ infix from both sender conventions', () => {
     const collapsed = vmOf('frankenstein-live', 'whiteboard/Bootstrap');
