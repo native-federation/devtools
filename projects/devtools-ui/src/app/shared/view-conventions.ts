@@ -61,9 +61,8 @@ export function participantDisplay(name: string): string {
 /**
  * Grounded action vocabulary (rule: registry-election). Verbatim action
  * stays the label. Notes state REGISTRY evidence only — where a binding
- * actually resolves is the claim's business (zone/state chips), never the
- * action's: an anchored skip consumer can resolve to its own copy. These
- * notes render as registration tooltips only.
+ * actually resolves is the claim's business, never the action's: an
+ * anchored skip consumer can resolve to its own copy.
  */
 export const ACTION_NOTES: Record<string, string> = {
   share: 'offers this copy to the version election',

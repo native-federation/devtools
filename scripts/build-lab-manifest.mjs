@@ -5,7 +5,7 @@
  * (frankenstein `manifest.json`: schema id, run id, source commits,
  * collector block, per-file sha256).
  *
- * The manifest is what makes the corpus checkable (XC-01): the validator
+ * The manifest is what makes the corpus checkable: the validator
  * (`scripts/validate-lab-corpus.mjs`) verifies hashes, schema ids, and the
  * expected scenario set against this file. Re-running the builder over an
  * unchanged capture set is deterministic except for `createdAt`.

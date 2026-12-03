@@ -1,6 +1,5 @@
 /**
- * Structural privacy scan over fixture snapshots and checked-in captures
- * (contributes to XC-02).
+ * Structural privacy scan over fixture snapshots and checked-in captures.
  *
  * Walks a JSON value and reports:
  *  - keys that suggest raw page data (cookies, headers, bodies, credentials,
@@ -9,7 +8,7 @@
  *    relative URL-shaped strings (`/`, `./`, `../`) alike
  *  - SRI integrity hashes copied as values OUTSIDE an `integrity`-keyed
  *    map. Inside such a map the hash values are collected by policy
- *    (V2 corpus decision — per-remote integrity in SnapshotV1); everywhere
+ *    (per-remote integrity in SnapshotV1); everywhere
  *    else, e.g. `integrityFor`, presence lists remain the rule.
  *
  * The KEYS of an `integrity`-keyed map are resource URLs/filenames — data,

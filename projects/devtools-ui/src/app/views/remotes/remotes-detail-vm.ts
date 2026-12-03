@@ -191,7 +191,8 @@ function warningsOf(
     if (!declaration.dense && npmPackageOf(external.packageName) !== external.packageName)
       flatKeys.add(key);
   }
-  // Only a secondary entrypoint registered as its own external proves a flat build. A stored
+  // Only a secondary entrypoint registered as its own external proves a flat build: a
+  // single-entry package looks the same in a dense build. A stored
   // `dense` (orchestrator 4.9+) tells it from a package a dense build declared; before it, a
   // record under another of the remote's records is flat.
   const secondaries = evidence.participantDeclarations.some((d) => d.dense)

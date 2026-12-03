@@ -4,7 +4,7 @@
 // adversarial but clean — URLs at the maximal allowed shape (origin + path,
 // no userinfo/query/fragment), SRI look-alike values that must not trip the
 // hash rule, and non-empty collection errors with nested detail. The export
-// privacy guard scans this fixture's serialized export (T6-AC-02).
+// privacy guard scans this fixture's serialized export.
 
 import { SnapshotV1 } from '../snapshot-v1';
 
