@@ -9,14 +9,11 @@ import { deriveRegistryServingSlots } from './derive-registry-serving-slots';
 import { registryEvidenceId } from './ids';
 import type {
   CanonicalRegistryEvidence,
-  EvidenceProvenance,
   ParticipantDeclarationId,
   RegistrationAction,
   VersionRegistrationId,
 } from './model';
 import { normalizeRegistryEvidence } from './normalize-registry-evidence';
-
-const EMPTY_PROVENANCE: EvidenceProvenance = { evidence: [] };
 
 interface SeedRegistration {
   action: RegistrationAction;
@@ -63,7 +60,6 @@ function seededEvidence(registrations: SeedRegistration[]): CanonicalRegistryEvi
           servedBy: null,
           poolCause: null,
           entrypointCandidateIds: [],
-          provenance: EMPTY_PROVENANCE,
         });
         return participantId;
       },
@@ -77,7 +73,6 @@ function seededEvidence(registrations: SeedRegistration[]): CanonicalRegistryEvi
       rawAction: registration.action === 'unknown' ? 'mystery' : registration.action,
       host: false,
       participantDeclarationIds: participantIds,
-      provenance: EMPTY_PROVENANCE,
     });
     versionIds.push(versionId);
   });
@@ -91,7 +86,6 @@ function seededEvidence(registrations: SeedRegistration[]): CanonicalRegistryEvi
     poolWinner: null,
     servingBuild: null,
     versionRegistrationIds: versionIds,
-    provenance: EMPTY_PROVENANCE,
   });
   return evidence;
 }

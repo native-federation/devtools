@@ -110,7 +110,6 @@ function copyOf(
     observedTargetProviders: [],
     registryServingSlotClaims: [],
     bundleClaimIds: [],
-    provenance: { evidence: [] },
     ...partial,
   };
 }
@@ -140,7 +139,6 @@ function observedProviderOf(
     remote,
     outcome,
     rule: 'scope-prefix-match',
-    provenance: { evidence: [] },
   };
 }
 
@@ -157,7 +155,6 @@ function chunkGroupOf(
     bundleName,
     pseudoPackage: null,
     files,
-    provenance: { evidence: [] },
   };
 }
 
@@ -177,7 +174,6 @@ function bundleClaimOf(
     bundle,
     chunkGroupIds: chunkGroupIds as ChunkGroupId[],
     status,
-    provenance: { evidence: [] },
   };
 }
 

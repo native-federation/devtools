@@ -6,6 +6,9 @@ Status: **approved for implementation** (2026-08-14)
 > another build, so the `self-filled` mapping state and the `self-filled-source` role described
 > below were removed; a pre-4.8 self-fill now reads as `own-selected` / `not-selected`. See
 > `docs/resolution-data-model.md` for the current model.
+>
+> **Per-record provenance (2026-12-03):** the `provenance: EvidenceRef[]` field on the record shapes
+> below was removed; no view read it. See `docs/resolution-data-model.md`.
 
 Branch: `feature/resolution-model`
 

@@ -24,8 +24,6 @@ import type { EffectiveMap, MapMode } from './federation-model';
  */
 export interface ResolutionBase {
   url: string;
-  /** The shim's parse-time map, `capture.baseUrl`, or `capture.pageUrl` (older exports). */
-  source: 'shim-effective-map' | 'document-base' | 'page-url';
 }
 
 export function detectMapMode(tags: readonly DocumentImportMapV1[]): MapMode {
@@ -110,8 +108,8 @@ export function deriveResolutionBase(
   // An edited export can carry a base that does not parse on its own.
   const fallback: ResolutionBase =
     documentBaseUrl !== undefined && isAbsoluteUrl(documentBaseUrl)
-      ? { url: documentBaseUrl, source: 'document-base' }
-      : { url: pageUrl, source: 'page-url' };
+      ? { url: documentBaseUrl }
+      : { url: pageUrl };
   if (shimEffective === null || detectMapMode(tags) !== 'shim') {
     return fallback;
   }
@@ -157,7 +155,7 @@ export function deriveResolutionBase(
     // Consensus: every oracle pair — including `../` pairs that cannot
     // source a candidate themselves — must re-resolve to its shim target.
     if (oracles.every((pair) => resolveUrl(pair.relative, candidate) === pair.resolved)) {
-      return { url: candidate, source: 'shim-effective-map' };
+      return { url: candidate };
     }
     // A refuted candidate means the pairs imply different directories; no
     // other candidate can satisfy them all — refuse instead of guessing.

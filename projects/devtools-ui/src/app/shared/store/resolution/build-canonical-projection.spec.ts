@@ -1,6 +1,6 @@
 /**
  * Canonical-projection specs (Task 6): the raw-free surface shape with every
- * copy role, disposition, relation, claim, chunk, and provenance retained
+ * copy role, disposition, relation, claim, and chunk retained
  * (T6-AC-04); consumer-copy relations keyed `(consumerRemote, copyId)` that
  * never collapse specifier paths; completeness totals, per-consumer counts,
  * and issue records without double-counting a binding shared by several
@@ -225,14 +225,13 @@ describe('buildCanonicalProjection — raw-free surface (T6-AC-04)', () => {
     ]);
   });
 
-  it('retains copy roles, dispositions, relation ids, claims, and provenance', () => {
+  it('retains copy roles, dispositions, relation ids and claims', () => {
     const projection = project(FIXTURES['pooling-anchor']);
 
     expect(projection.copies.length).toBeGreaterThan(0);
     for (const copy of projection.copies) {
       expect(copy.effectiveRoles.length).toBeGreaterThan(0);
       expect(copy.sourceDisposition).toEqual(expect.any(String));
-      expect(copy.provenance.evidence.length).toBeGreaterThan(0);
       expect(Array.isArray(copy.bundleClaimIds)).toBe(true);
     }
     const copyIds = new Set(projection.copies.map((copy) => copy.id));

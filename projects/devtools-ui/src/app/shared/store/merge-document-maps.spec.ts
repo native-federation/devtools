@@ -162,7 +162,7 @@ describe('deriveResolutionBase', () => {
       undefined,
       NAVIGATED_PAGE,
     );
-    expect(base).toEqual({ url: LOAD_BASE, source: 'shim-effective-map' });
+    expect(base).toEqual({ url: LOAD_BASE });
     // The recovered base makes the merge reproduce the shim's resolution.
     expect(
       mergeDocumentMaps([seededTag('importmap-shim', { pkg: './pkg.hash.js' })], base.url).imports,
@@ -170,7 +170,7 @@ describe('deriveResolutionBase', () => {
   });
 
   it('falls back to pageUrl without a shim map and in native mode', () => {
-    const fallback = { url: NAVIGATED_PAGE, source: 'page-url' };
+    const fallback = { url: NAVIGATED_PAGE };
     expect(
       deriveResolutionBase(
         [seededTag('importmap-shim', { pkg: './pkg.js' })],
@@ -193,11 +193,9 @@ describe('deriveResolutionBase', () => {
     const nativeTags = [seededTag('importmap', { pkg: './pkg.js' })];
     expect(deriveResolutionBase(nativeTags, null, LOAD_BASE, NAVIGATED_PAGE)).toEqual({
       url: LOAD_BASE,
-      source: 'document-base',
     });
     expect(deriveResolutionBase(nativeTags, null, '/rel/', NAVIGATED_PAGE)).toEqual({
       url: NAVIGATED_PAGE,
-      source: 'page-url',
     });
   });
 
@@ -220,7 +218,7 @@ describe('deriveResolutionBase', () => {
       undefined,
       NAVIGATED_PAGE,
     );
-    expect(base).toEqual({ url: NAVIGATED_PAGE, source: 'page-url' });
+    expect(base).toEqual({ url: NAVIGATED_PAGE });
   });
 
   it('cannot derive from ../ targets but verifies them; a sibling ./ entry pins the base', () => {
@@ -240,7 +238,7 @@ describe('deriveResolutionBase', () => {
       undefined,
       NAVIGATED_PAGE,
     );
-    expect(base).toEqual({ url: LOAD_BASE, source: 'shim-effective-map' });
+    expect(base).toEqual({ url: LOAD_BASE });
   });
 
   it('never uses a shadowed entry as oracle (later tag wins, like the merge)', () => {
@@ -263,7 +261,7 @@ describe('deriveResolutionBase', () => {
       undefined,
       NAVIGATED_PAGE,
     );
-    expect(base).toEqual({ url: LOAD_BASE, source: 'shim-effective-map' });
+    expect(base).toEqual({ url: LOAD_BASE });
     expect(mergeDocumentMaps(tags, base.url).imports['other']).toBe(`${LOAD_BASE}other.js`);
   });
 
@@ -286,6 +284,6 @@ describe('deriveResolutionBase', () => {
       undefined,
       NAVIGATED_PAGE,
     );
-    expect(base).toEqual({ url: NAVIGATED_PAGE, source: 'page-url' });
+    expect(base).toEqual({ url: NAVIGATED_PAGE });
   });
 });

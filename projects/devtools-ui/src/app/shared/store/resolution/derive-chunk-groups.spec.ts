@@ -1,8 +1,8 @@
 /**
  * Chunk-group derivation specs (Task 6): emitter-aware identity that never
  * merges equal filenames from different emitters (T6-AC-03), both witnessed
- * origins (`shared-chunks`, `@nf-internal/...` pseudo-externals) with their
- * provenance kept separate, and the structural zero-entry rule
+ * origins (`shared-chunks`, `@nf-internal/...` pseudo-externals) kept
+ * separate, and the structural zero-entry rule
  * (`mapping-or-exposed` contributes nothing).
  */
 import { FIXTURES, type RuntimeRepositoriesV1, type SnapshotV1 } from 'devtools-bridge';
@@ -54,13 +54,6 @@ describe('deriveChunkGroups — dense shared-chunks origin', () => {
       'chunk-V2SUVJ7R.js',
       'chunk-2VMXMS7J.js',
     ]);
-    expect(core?.provenance.evidence).toEqual([
-      {
-        source: 'snapshot',
-        path: ['runtime', 'sharedChunks', '__NF-HOST__', 'browser-angular_core'],
-        state: 'present',
-      },
-    ]);
     // The structurally empty 'mapping-or-exposed' list never becomes a group.
     expect(groups.some((group) => group.bundleName === 'mapping-or-exposed')).toBe(false);
   });
@@ -81,7 +74,7 @@ describe('deriveChunkGroups — dense shared-chunks origin', () => {
 });
 
 describe('deriveChunkGroups — legacy pseudo-external origin', () => {
-  it('derives non-dense @nf-internal groups with raw provenance and no dense group', () => {
+  it('derives non-dense @nf-internal groups and no dense group', () => {
     const snapshot = FIXTURES['non-dense'];
     const { evidence, sharedChunks } = corpusInputs(snapshot);
     const groups = deriveChunkGroups(evidence, sharedChunks);

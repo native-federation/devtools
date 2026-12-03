@@ -49,8 +49,8 @@ flowchart LR
    as a `SnapshotV1`: sanitized, but never interpreted. What was absent
    stays absent.
 2. **Order** — ingest normalizes the raw repositories into
-   `CanonicalRegistryEvidence`: every raw row gets a deterministic ID and
-   provenance. Nothing is merged, de-duplicated, or decided here.
+   `CanonicalRegistryEvidence`: every raw row gets a deterministic ID.
+   Nothing is merged, de-duplicated, or decided here.
 3. **Derive** — a chain of pure functions computes the answer in six
    sub-questions: the import-map outcome per consumer and specifier (the
    atomic truth, with honest `mapped | unmapped | blocked | unknown`
@@ -185,11 +185,6 @@ classDiagram
     +string message
     +string rawValue
   }
-  class EvidenceRef {
-    +"snapshot" source
-    +PathSegment[] path
-    +EvidenceState state
-  }
 
   FederationModel "1" *-- "1" CanonicalRegistryEvidence : registryEvidence
   CanonicalRegistryEvidence "1" *-- "0..*" SharedExternalRecord : shared roots
@@ -200,8 +195,6 @@ classDiagram
   VersionRegistration "1" --> "0..*" ParticipantDeclaration : ordered IDs
   ParticipantDeclaration "1" --> "0..*" EntrypointCandidate : ordered IDs
   PrivateRegistration "1" --> "0..*" EntrypointCandidate : ordered IDs
-
-  CanonicalRegistryEvidence ..> EvidenceRef : every record cites snapshot paths
 ```
 
 ### 2. Effective consumer resolution
@@ -273,7 +266,7 @@ classDiagram
 ```
 
 Read the first two views from evidence to result: `normalizeRegistryEvidence`
-retains every captured declaration and its snapshot paths; `mergeDocumentMaps`
+retains every captured declaration; `mergeDocumentMaps`
 normalizes the document tags into one `EffectiveMap`; remote scope URLs provide
 the scope-root lookup context. The resolver evaluates one binding per scope
 context and specifier — every declaration's registry package plus each
@@ -685,8 +678,8 @@ registering its bundle — absence there is qualified evidence,
 never "missing" or "downloaded"); an ambiguous-source copy surfaces every
 candidate `(sourceRemote, bundle)` pair as `ambiguous` without attributing
 chunks. Structural zero-entry bundle lists (`mapping-or-exposed`) contribute
-nothing, and legacy `@nf-internal/...` carriers keep their raw provenance as
-pseudo-external chunk groups outside dependency attribution.
+nothing, and legacy `@nf-internal/...` carriers stay pseudo-external chunk
+groups outside dependency attribution.
 
 Pooling facts are three sibling lists. `tagPools` rebuilds the explicit-tag
 pools from the registry the way the orchestrator that stored them forms them:

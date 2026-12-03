@@ -768,11 +768,9 @@ describe('deriveResolutionClaims — surface boundaries and traceability (T4-AC-
         match: 'exact',
       },
     });
-    expect(mapped.provenance.evidence.length).toBeGreaterThan(0);
     const mappedSourceMatch = harness.claims.sourceMatches.find(
       (match) => match.resolutionId === mappedResolution.id,
     );
-    expect(mappedSourceMatch?.provenance.evidence.length).toBeGreaterThan(0);
 
     const blocked = claimFor(harness, 'mfe1', 'map-blocked');
     const blockedResolution = resolutionOf(harness, blocked);

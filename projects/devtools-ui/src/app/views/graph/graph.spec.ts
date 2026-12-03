@@ -127,7 +127,6 @@ function seededCopy(id: string, bundleClaimIds: string[] = []): ResolvedDependen
     observedTargetProviders: [],
     registryServingSlotClaims: [],
     bundleClaimIds: bundleClaimIds as BundleClaimId[],
-    provenance: { evidence: [] },
   };
 }
 
@@ -140,7 +139,6 @@ function seededClaim(id: string, copyId: string, chunkGroupIds: string[]): Bundl
     bundle: 'bundle-x',
     chunkGroupIds: chunkGroupIds as ChunkGroupId[],
     status: 'mapped-source',
-    provenance: { evidence: [] },
   };
 }
 
@@ -152,7 +150,6 @@ function seededChunkGroup(id: string, files: string[]): ChunkGroupProjection {
     bundleName: 'bundle-x',
     pseudoPackage: null,
     files,
-    provenance: { evidence: [] },
   };
 }
 

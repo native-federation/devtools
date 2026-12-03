@@ -8,9 +8,6 @@ import type {
   EntrypointCandidate,
   EntrypointCandidateId,
   EntrypointCandidateSource,
-  EvidencePathSegment,
-  EvidenceProvenance,
-  EvidenceRef,
   ParticipantDeclaration,
   ParticipantDeclarationId,
   PrivateRegistration,
@@ -26,7 +23,6 @@ import type {
 interface CandidateUrlResult {
   candidateUrl: string | null;
   candidateUrlState: CandidateUrlState;
-  evidence: EvidenceRef[];
 }
 
 interface AddCandidateOptions {
@@ -35,7 +31,6 @@ interface AddCandidateOptions {
   ownerRemote: string;
   specifier: string;
   file: string;
-  sourceEvidence: EvidenceRef[];
 }
 
 export interface NormalizeRegistryEvidenceOptions {
@@ -74,10 +69,7 @@ export function normalizeRegistryEvidence(
   const remotes = runtime?.remotes ?? {};
   const sharedRepo = runtime?.sharedExternals ?? {};
   const scopedRepo = runtime?.scopedExternals ?? {};
-  const resolutionBase = options.resolutionBase ?? {
-    url: snapshot.capture.pageUrl,
-    source: 'page-url' as const,
-  };
+  const resolutionBase = options.resolutionBase ?? { url: snapshot.capture.pageUrl };
 
   const addCandidate = (options: AddCandidateOptions): EntrypointCandidateId => {
     const candidateKey = [options.sourceRecordId, options.specifier, options.file] as const;
@@ -94,19 +86,12 @@ export function normalizeRegistryEvidence(
       file: options.file,
       candidateUrl: url.candidateUrl,
       candidateUrlState: url.candidateUrlState,
-      provenance: provenance(...options.sourceEvidence, ...url.evidence),
     });
     return id;
   };
 
   for (const [shareScope, packages] of Object.entries(sharedRepo)) {
     for (const [packageName, external] of Object.entries(packages)) {
-      const sharedPath: EvidencePathSegment[] = [
-        'runtime',
-        'sharedExternals',
-        shareScope,
-        packageName,
-      ];
       const sharedKey = [shareScope, packageName] as const;
       const sharedOrdinal = nextEqualKeyOrdinal(sharedOccurrences, sharedKey);
       const sharedExternalId: SharedExternalId = registryEvidenceId(
@@ -116,8 +101,7 @@ export function normalizeRegistryEvidence(
       );
       const versionRegistrationIds: VersionRegistrationId[] = [];
 
-      external.versions.forEach((version, versionIndex) => {
-        const versionPath = [...sharedPath, 'versions', versionIndex];
+      external.versions.forEach((version) => {
         const versionKey = [sharedExternalId, version.tag, version.action] as const;
         const versionOrdinal = nextEqualKeyOrdinal(versionOccurrences, versionKey);
         const versionRegistrationId: VersionRegistrationId = registryEvidenceId(
@@ -127,8 +111,7 @@ export function normalizeRegistryEvidence(
         );
         const participantDeclarationIds: ParticipantDeclarationId[] = [];
 
-        version.remotes.forEach((participant, participantIndex) => {
-          const participantPath = [...versionPath, 'remotes', participantIndex];
+        version.remotes.forEach((participant) => {
           const participantKey = [versionRegistrationId, participant.name] as const;
           const participantOrdinal = nextEqualKeyOrdinal(participantOccurrences, participantKey);
           const participantDeclarationId: ParticipantDeclarationId = registryEvidenceId(
@@ -149,11 +132,6 @@ export function normalizeRegistryEvidence(
                 ownerRemote: participant.name,
                 specifier: packageName,
                 file: participant.file,
-                sourceEvidence: [
-                  presentEvidence(sharedPath),
-                  presentEvidence([...participantPath, 'name']),
-                  presentEvidence([...participantPath, 'file']),
-                ],
               }),
             );
           }
@@ -169,18 +147,10 @@ export function normalizeRegistryEvidence(
                   ownerRemote: participant.name,
                   specifier,
                   file,
-                  sourceEvidence: [
-                    presentEvidence([...participantPath, 'name']),
-                    presentEvidence([...participantPath, 'entries', specifier]),
-                  ],
                 }),
               );
             }
           }
-
-          const pool = normalizeParticipantAnchor(participant, 'pool', participantPath);
-          const servedBy = normalizeParticipantAnchor(participant, 'servedBy', participantPath);
-          const poolCause = normalizeParticipantAnchor(participant, 'poolCause', participantPath);
 
           participantDeclarations.push({
             id: participantDeclarationId,
@@ -193,16 +163,10 @@ export function normalizeRegistryEvidence(
             cached: participant.cached,
             dense: participant.dense === true,
             generation: participant.generation,
-            pool: pool.value?.trim() || null,
-            servedBy: servedBy.value,
-            poolCause: poolCause.value,
+            pool: participantAnchor(participant, 'pool')?.trim() || null,
+            servedBy: participantAnchor(participant, 'servedBy'),
+            poolCause: participantAnchor(participant, 'poolCause'),
             entrypointCandidateIds,
-            provenance: provenance(
-              presentEvidence(participantPath),
-              pool.evidence,
-              servedBy.evidence,
-              poolCause.evidence,
-            ),
           });
           participantDeclarationIds.push(participantDeclarationId);
         });
@@ -217,7 +181,6 @@ export function normalizeRegistryEvidence(
           rawAction: version.action,
           host: version.host,
           participantDeclarationIds,
-          provenance: provenance(presentEvidence(versionPath)),
         });
         versionRegistrationIds.push(versionRegistrationId);
 
@@ -231,7 +194,6 @@ export function normalizeRegistryEvidence(
             versionRegistrationId,
             rawValue: version.action,
             message: 'Unrecognized shared-external action; raw value was preserved.',
-            provenance: provenance(presentEvidence([...versionPath, 'action'])),
           });
         }
       });
@@ -246,19 +208,12 @@ export function normalizeRegistryEvidence(
         poolWinner: typeof external.poolWinner === 'string' ? external.poolWinner : null,
         servingBuild: typeof external.servingBuild === 'string' ? external.servingBuild : null,
         versionRegistrationIds,
-        provenance: provenance(presentEvidence(sharedPath)),
       });
     }
   }
 
   for (const [ownerRemote, packages] of Object.entries(scopedRepo)) {
     for (const [packageName, privateExternal] of Object.entries(packages)) {
-      const privatePath: EvidencePathSegment[] = [
-        'runtime',
-        'scopedExternals',
-        ownerRemote,
-        packageName,
-      ];
       const privateKey = [ownerRemote, packageName] as const;
       const privateOrdinal = nextEqualKeyOrdinal(privateOccurrences, privateKey);
       const privateRegistrationId: PrivateRegistrationId = registryEvidenceId(
@@ -276,10 +231,6 @@ export function normalizeRegistryEvidence(
             ownerRemote,
             specifier,
             file,
-            sourceEvidence: [
-              presentEvidence(privatePath),
-              presentEvidence([...privatePath, 'entries', specifier]),
-            ],
           }),
         );
       }
@@ -292,7 +243,6 @@ export function normalizeRegistryEvidence(
         tag: privateExternal.tag,
         bundle: privateExternal.bundle,
         entrypointCandidateIds,
-        provenance: provenance(presentEvidence(privatePath)),
       });
     }
   }
@@ -318,28 +268,12 @@ function normalizeAction(rawAction: string): RegistrationAction {
   }
 }
 
-function normalizeParticipantAnchor(
+function participantAnchor(
   participant: ExternalRemoteV1,
   field: 'pool' | 'servedBy' | 'poolCause',
-  participantPath: EvidencePathSegment[],
-): { value: string | null; evidence: EvidenceRef } {
-  const path = [...participantPath, field];
-  const value = hasOwn(participant, field) ? participant[field] : undefined;
-  if (value === undefined) {
-    return { value: null, evidence: missingEvidence(path) };
-  }
-
-  return {
-    value,
-    evidence: presentEvidence(path),
-  };
+): string | null {
+  return (hasOwn(participant, field) ? participant[field] : undefined) ?? null;
 }
-
-const BASE_EVIDENCE_PATH: Record<ResolutionBase['source'], readonly EvidencePathSegment[]> = {
-  'shim-effective-map': ['importMaps', 'effective'],
-  'document-base': ['capture', 'baseUrl'],
-  'page-url': ['capture', 'pageUrl'],
-};
 
 function constructCandidateUrl(
   base: ResolutionBase,
@@ -347,14 +281,8 @@ function constructCandidateUrl(
   ownerRemote: string,
   file: string,
 ): CandidateUrlResult {
-  const baseEvidence = presentEvidence([...BASE_EVIDENCE_PATH[base.source]]);
-  const scopePath: EvidencePathSegment[] = ['runtime', 'remotes', ownerRemote, 'scopeUrl'];
   if (!hasOwn(remotes, ownerRemote)) {
-    return {
-      candidateUrl: null,
-      candidateUrlState: 'missing-owner-scope',
-      evidence: [baseEvidence, missingEvidence(scopePath)],
-    };
+    return { candidateUrl: null, candidateUrlState: 'missing-owner-scope' };
   }
 
   let ownerScopeUrl: string;
@@ -364,38 +292,14 @@ function constructCandidateUrl(
     // still cannot act as the required base for a recorded relative file.
     new URL('.', ownerScopeUrl);
   } catch {
-    return {
-      candidateUrl: null,
-      candidateUrlState: 'unusable-owner-scope',
-      evidence: [baseEvidence, presentEvidence(scopePath)],
-    };
+    return { candidateUrl: null, candidateUrlState: 'unusable-owner-scope' };
   }
 
   try {
-    return {
-      candidateUrl: new URL(file, ownerScopeUrl).href,
-      candidateUrlState: 'available',
-      evidence: [baseEvidence, presentEvidence(scopePath)],
-    };
+    return { candidateUrl: new URL(file, ownerScopeUrl).href, candidateUrlState: 'available' };
   } catch {
-    return {
-      candidateUrl: null,
-      candidateUrlState: 'unusable-file',
-      evidence: [baseEvidence, presentEvidence(scopePath)],
-    };
+    return { candidateUrl: null, candidateUrlState: 'unusable-file' };
   }
-}
-
-function presentEvidence(path: EvidencePathSegment[]): EvidenceRef {
-  return { source: 'snapshot', path, state: 'present' };
-}
-
-function missingEvidence(path: EvidencePathSegment[]): EvidenceRef {
-  return { source: 'snapshot', path, state: 'missing' };
-}
-
-function provenance(...evidence: EvidenceRef[]): EvidenceProvenance {
-  return { evidence };
 }
 
 function hasOwn(record: object, key: string): boolean {

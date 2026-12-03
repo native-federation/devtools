@@ -37,15 +37,6 @@ export function deriveChunkGroups(
         bundleName,
         pseudoPackage: null,
         files: [...files],
-        provenance: {
-          evidence: [
-            {
-              source: 'snapshot',
-              path: ['runtime', 'sharedChunks', emitterRemote, bundleName],
-              state: 'present',
-            },
-          ],
-        },
       });
     }
   }
@@ -79,7 +70,6 @@ export function deriveChunkGroups(
       bundleName: registration.bundle,
       pseudoPackage: registration.packageName,
       files,
-      provenance: registration.provenance,
     });
   }
   return groups.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));

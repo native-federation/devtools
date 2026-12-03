@@ -2,7 +2,6 @@ import type { ResolvedDependencyCopyId } from './copies-model';
 import type {
   EffectiveConsumerResolutionId,
   EntrypointCandidateId,
-  EvidenceProvenance,
   ParticipantDeclarationId,
   PrivateRegistrationId,
   RegistrationAction,
@@ -36,7 +35,6 @@ export interface RegistryServingSlotClaim {
   /** First stored declaration for `basis-slot`; null for `not-applicable`/`empty`. */
   declarationId: ParticipantDeclarationId | null;
   status: 'basis-slot' | 'not-applicable' | 'empty';
-  provenance: EvidenceProvenance;
 }
 
 /**
@@ -73,7 +71,6 @@ export interface DeclarationResolutionClaim {
    */
   copyId: ResolvedDependencyCopyId | null;
   comparisonIds: SourceComparisonId[];
-  provenance: EvidenceProvenance;
 }
 
 /** Attribution strength for one observed effective target; never delivery proof. */
@@ -93,7 +90,6 @@ export interface ObservedTargetProvider {
   remote: string | null;
   outcome: SourceMatchOutcome;
   rule: 'exact-candidate' | 'scope-prefix-match' | 'host-fallback' | 'none';
-  provenance: EvidenceProvenance;
 }
 
 /**
@@ -106,7 +102,6 @@ export interface SourceMatch {
   source: ResolutionSubject | null;
   candidateIds: EntrypointCandidateId[];
   observedTargetProviderId: ObservedTargetProviderId;
-  provenance: EvidenceProvenance;
 }
 
 export type SourceComparisonKind =
@@ -145,7 +140,6 @@ export interface SourceComparison {
   left: QualifiedSourceClaim;
   right: QualifiedSourceClaim;
   status: 'match' | 'mismatch' | 'unknown';
-  provenance: EvidenceProvenance;
 }
 
 /** The complete pure derivation output for one canonical model state. */

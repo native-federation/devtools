@@ -20,20 +20,6 @@ export type EffectiveConsumerResolutionId = string & {
   readonly [effectiveConsumerResolutionIdKind]: 'effective-consumer-resolution';
 };
 
-export type EvidencePathSegment = string | number;
-
-/** A JSON-safe pointer to present or explicitly absent snapshot evidence. */
-export interface EvidenceRef {
-  source: 'snapshot';
-  path: EvidencePathSegment[];
-  state: 'present' | 'missing';
-}
-
-/** Every fact used to construct a canonical or derived evidence record. */
-export interface EvidenceProvenance {
-  evidence: EvidenceRef[];
-}
-
 export type RegistrationAction = 'share' | 'skip' | 'scope' | 'unknown';
 
 /**
@@ -54,7 +40,6 @@ export interface SharedExternalRecord {
   /** Stored build serving this package in its scope (orchestrator v4.8+), or null; never inferred. */
   servingBuild: string | null;
   versionRegistrationIds: VersionRegistrationId[];
-  provenance: EvidenceProvenance;
 }
 
 /**
@@ -71,7 +56,6 @@ export interface VersionRegistration {
   rawAction: string;
   host: boolean;
   participantDeclarationIds: ParticipantDeclarationId[];
-  provenance: EvidenceProvenance;
 }
 
 /**
@@ -98,7 +82,6 @@ export interface ParticipantDeclaration {
   /** Stored reason pooling made this copy serve itself (v4.7+), or null when absent; never inferred. */
   poolCause: string | null;
   entrypointCandidateIds: EntrypointCandidateId[];
-  provenance: EvidenceProvenance;
 }
 
 /**
@@ -114,7 +97,6 @@ export interface PrivateRegistration {
   tag: string;
   bundle: string | null;
   entrypointCandidateIds: EntrypointCandidateId[];
-  provenance: EvidenceProvenance;
 }
 
 /** The source spelling from which a generation-neutral candidate was derived. */
@@ -150,7 +132,6 @@ export interface EntrypointCandidate {
   file: string;
   candidateUrl: string | null;
   candidateUrlState: CandidateUrlState;
-  provenance: EvidenceProvenance;
 }
 
 /** A lossless warning emitted while canonical evidence is normalized. */
@@ -161,7 +142,6 @@ export interface RegistryEvidenceDiagnostic {
   versionRegistrationId: VersionRegistrationId;
   rawValue: string;
   message: string;
-  provenance: EvidenceProvenance;
 }
 
 /**

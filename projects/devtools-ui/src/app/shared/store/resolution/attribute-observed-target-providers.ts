@@ -10,8 +10,6 @@ import type {
   EffectiveConsumerResolution,
   EntrypointCandidate,
   EntrypointCandidateId,
-  EvidenceProvenance,
-  EvidenceRef,
 } from './model';
 
 export interface ObservedTargetAttributionContext {
@@ -89,7 +87,6 @@ function attributeResolution(
       rule: 'none',
       source: null,
       candidateIds: [],
-      provenance: { evidence: [] },
     });
   }
 
@@ -104,9 +101,6 @@ function attributeResolution(
       subjects.set(encodeRegistryIdTuple([subject.kind, subjectRecordId(subject)]), subject);
     }
     const candidateIds = exactMatches.map((candidate) => candidate.id);
-    const provenance: EvidenceProvenance = {
-      evidence: exactMatches.flatMap((candidate) => candidate.provenance.evidence),
-    };
     if (subjects.size === 1) {
       const [source] = subjects.values();
       return assemble(resolution, {
@@ -115,7 +109,6 @@ function attributeResolution(
         rule: 'exact-candidate',
         source,
         candidateIds,
-        provenance,
       });
     }
     return assemble(resolution, {
@@ -124,7 +117,6 @@ function attributeResolution(
       rule: 'none',
       source: null,
       candidateIds,
-      provenance,
     });
   }
 
@@ -136,9 +128,6 @@ function attributeResolution(
   if (nonHost.length > 0) {
     const topLength = nonHost[0][1].length;
     const top = nonHost.filter(([, scopeUrl]) => scopeUrl.length === topLength);
-    const provenance: EvidenceProvenance = {
-      evidence: top.map(([name]) => scopeEvidence(name)),
-    };
     if (top.length === 1) {
       return assemble(resolution, {
         outcome: 'scope-derived',
@@ -146,7 +135,6 @@ function attributeResolution(
         rule: 'scope-prefix-match',
         source: null,
         candidateIds: [],
-        provenance,
       });
     }
     return assemble(resolution, {
@@ -155,7 +143,6 @@ function attributeResolution(
       rule: 'none',
       source: null,
       candidateIds: [],
-      provenance,
     });
   }
   if (host !== undefined) {
@@ -165,7 +152,6 @@ function attributeResolution(
       rule: 'host-fallback',
       source: null,
       candidateIds: [],
-      provenance: { evidence: [scopeEvidence(host[0])] },
     });
   }
   return assemble(resolution, {
@@ -174,9 +160,6 @@ function attributeResolution(
     rule: 'none',
     source: null,
     candidateIds: [],
-    provenance: {
-      evidence: [{ source: 'snapshot', path: ['runtime', 'remotes'], state: 'present' }],
-    },
   });
 }
 
@@ -188,7 +171,6 @@ function assemble(
     rule: ObservedTargetProvider['rule'];
     source: ResolutionSubject | null;
     candidateIds: EntrypointCandidateId[];
-    provenance: EvidenceProvenance;
   },
 ): ResolvedAttribution {
   const providerId = registryEvidenceId(
@@ -203,7 +185,6 @@ function assemble(
       remote: outcome.remote,
       outcome: outcome.outcome,
       rule: outcome.rule,
-      provenance: outcome.provenance,
     },
     sourceMatch: {
       resolutionId: resolution.id,
@@ -211,7 +192,6 @@ function assemble(
       source: outcome.source,
       candidateIds: outcome.candidateIds,
       observedTargetProviderId: providerId,
-      provenance: outcome.provenance,
     },
   };
 }
@@ -220,14 +200,6 @@ function subjectRecordId(subject: ResolutionSubject): string {
   return subject.kind === 'shared'
     ? subject.participantDeclarationId
     : subject.privateRegistrationId;
-}
-
-function scopeEvidence(remoteName: string): EvidenceRef {
-  return {
-    source: 'snapshot',
-    path: ['runtime', 'remotes', remoteName, 'scopeUrl'],
-    state: 'present',
-  };
 }
 
 function compareText(a: string, b: string): number {

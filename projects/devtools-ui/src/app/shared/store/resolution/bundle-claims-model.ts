@@ -1,10 +1,5 @@
 import type { ResolvedDependencyCopyId } from './copies-model';
-import type {
-  EvidenceProvenance,
-  ParticipantDeclarationId,
-  PrivateRegistrationId,
-  RegistryEvidenceId,
-} from './model';
+import type { ParticipantDeclarationId, PrivateRegistrationId, RegistryEvidenceId } from './model';
 
 export type ChunkGroupId = RegistryEvidenceId<'chunk-group'>;
 export type BundleClaimId = RegistryEvidenceId<'bundle-claim'>;
@@ -13,8 +8,8 @@ export type BundleClaimId = RegistryEvidenceId<'bundle-claim'>;
  * Which witnessed chunk source emitted a group: the dense `shared-chunks`
  * registry (v4/dense builds) or a legacy `@nf-internal/...` pseudo-external
  * (v4.5 non-dense builds). Only `shared-chunks` groups join dependency
- * bundle claims; pseudo-external groups retain their raw provenance and stay
- * outside shared-dependency attribution.
+ * bundle claims; pseudo-external groups stay outside shared-dependency
+ * attribution.
  */
 export type ChunkGroupOrigin = 'shared-chunks' | 'scoped-pseudo-external';
 
@@ -34,7 +29,6 @@ export interface ChunkGroupProjection {
   pseudoPackage: string | null;
   /** Recorded chunk file names in registry order. */
   files: string[];
-  provenance: EvidenceProvenance;
 }
 
 /**
@@ -66,5 +60,4 @@ export interface BundleClaim {
   /** Registered `shared-chunks` groups of `(sourceRemote, bundle)`; sorted. */
   chunkGroupIds: ChunkGroupId[];
   status: BundleClaimStatus;
-  provenance: EvidenceProvenance;
 }

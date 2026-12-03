@@ -132,9 +132,6 @@ export function deriveResolutionClaims(
               sourceMatch,
               provider,
             }),
-            provenance: {
-              evidence: [...slot.provenance.evidence, ...provider.provenance.evidence],
-            },
           }),
         );
       }
@@ -159,9 +156,6 @@ export function deriveResolutionClaims(
               sourceMatch,
               provider,
             }),
-            provenance: {
-              evidence: [...declaration.provenance.evidence, ...provider.provenance.evidence],
-            },
           }),
         );
       }
@@ -180,7 +174,6 @@ export function deriveResolutionClaims(
             normalizedUrl: targetUrl,
           },
           status: candidateTargetStatus(candidate.candidateUrl, targetUrl),
-          provenance: { evidence: [...candidate.provenance.evidence] },
         }),
       );
       sourceComparisons.push(...comparisons);
@@ -200,13 +193,6 @@ export function deriveResolutionClaims(
         sourceAction: registration.action,
         copyId: null,
         comparisonIds: comparisons.map((comparison) => comparison.id),
-        provenance: {
-          evidence: [
-            ...registration.provenance.evidence,
-            ...declaration.provenance.evidence,
-            ...candidate.provenance.evidence,
-          ],
-        },
       });
     }
   }
@@ -240,7 +226,6 @@ export function deriveResolutionClaims(
           normalizedUrl: targetUrl,
         },
         status: candidateTargetStatus(candidate.candidateUrl, targetUrl),
-        provenance: { evidence: [...candidate.provenance.evidence] },
       });
       sourceComparisons.push(comparison);
 
@@ -259,9 +244,6 @@ export function deriveResolutionClaims(
         sourceAction: 'private',
         copyId: null,
         comparisonIds: [comparison.id],
-        provenance: {
-          evidence: [...privateRegistration.provenance.evidence, ...candidate.provenance.evidence],
-        },
       });
     }
   }

@@ -76,25 +76,6 @@ function seededSnapshot(overrides: Partial<RuntimeRepositoriesV1> = {}): Snapsho
   };
 }
 
-function expectNonemptyEvidence(evidence: CanonicalRegistryEvidence): void {
-  const records = [
-    ...evidence.sharedExternals,
-    ...evidence.versionRegistrations,
-    ...evidence.participantDeclarations,
-    ...evidence.privateRegistrations,
-    ...evidence.entrypointCandidates,
-    ...evidence.diagnostics,
-  ];
-
-  for (const record of records) {
-    expect(record.provenance.evidence.length).toBeGreaterThan(0);
-    for (const reference of record.provenance.evidence) {
-      expect(reference.source).toBe('snapshot');
-      expect(reference.path.length).toBeGreaterThan(0);
-    }
-  }
-}
-
 describe('normalizeRegistryEvidence — corpus-backed declarations', () => {
   it('preserves co-declared participants as two separately addressable candidates', () => {
     const evidence = normalizeRegistryEvidence(FIXTURES['co-declared-share']);
@@ -305,42 +286,6 @@ describe('normalizeRegistryEvidence — corpus-backed declarations', () => {
     expect(
       evidence.participantDeclarations.map((declaration) => declaration.entrypointCandidateIds),
     ).toEqual(evidence.entrypointCandidates.map((candidate) => [candidate.id]));
-
-    for (const [index, anchorCase] of anchorCases.entries()) {
-      const participantPath = [
-        'runtime',
-        'sharedExternals',
-        '__GLOBAL__',
-        anchorCase.packageName,
-        'versions',
-        anchorCase.versionIndex,
-        'remotes',
-        anchorCase.participantIndex,
-      ];
-      expect(evidence.participantDeclarations[index].provenance.evidence).toEqual([
-        {
-          source: 'snapshot',
-          path: participantPath,
-          state: 'present',
-        },
-        {
-          source: 'snapshot',
-          path: [...participantPath, 'pool'],
-          state: anchorCase.hasPool ? 'present' : 'missing',
-        },
-        {
-          source: 'snapshot',
-          path: [...participantPath, 'servedBy'],
-          state: anchorCase.hasServedBy ? 'present' : 'missing',
-        },
-        // The v4.6.0 corpus predates `poolCause` (orchestrator v4.7).
-        {
-          source: 'snapshot',
-          path: [...participantPath, 'poolCause'],
-          state: 'missing',
-        },
-      ]);
-    }
   });
 
   it('keeps scoped externals as private registrations without shared semantics', () => {
@@ -489,7 +434,6 @@ describe('normalizeRegistryEvidence — generation-neutral entrypoints and expli
         'id',
         'ordinal',
         'ownerRemote',
-        'provenance',
         'sourceRecord',
         'specifier',
       ]),
@@ -548,40 +492,6 @@ describe('normalizeRegistryEvidence — generation-neutral entrypoints and expli
         candidateUrlState: 'unusable-owner-scope',
       },
     ]);
-
-    const missing = evidence.entrypointCandidates[4];
-    const unusable = evidence.entrypointCandidates[5];
-    expect(missing.provenance.evidence).toContainEqual({
-      source: 'snapshot',
-      path: ['runtime', 'remotes', 'missing-owner', 'scopeUrl'],
-      state: 'missing',
-    });
-    expect(unusable.provenance.evidence).toContainEqual({
-      source: 'snapshot',
-      path: ['runtime', 'remotes', 'unusable-owner', 'scopeUrl'],
-      state: 'present',
-    });
-  });
-});
-
-describe('normalizeRegistryEvidence — resolution base provenance', () => {
-  // Each candidate URL cites the snapshot field its base came from.
-  it.each([
-    ['document-base', ['capture', 'baseUrl']],
-    ['page-url', ['capture', 'pageUrl']],
-    ['shim-effective-map', ['importMaps', 'effective']],
-  ] as const)('names %s as %j', (source, path) => {
-    const evidence = normalizeRegistryEvidence(FIXTURES['co-declared-share'], {
-      resolutionBase: { url: 'http://localhost:4300/', source },
-    });
-    expect(evidence.entrypointCandidates.length).toBeGreaterThan(0);
-    for (const candidate of evidence.entrypointCandidates) {
-      expect(candidate.provenance.evidence).toContainEqual({
-        source: 'snapshot',
-        path: [...path],
-        state: 'present',
-      });
-    }
   });
 });
 
@@ -681,7 +591,7 @@ describe('normalizeRegistryEvidence — lossless identity and diagnostics', () =
     ).toBe(2);
   });
 
-  it('treats an explicit undefined anchor as missing in a hand-seeded snapshot', () => {
+  it('treats an explicit undefined anchor as no anchor in a hand-seeded snapshot', () => {
     const participant = seededParticipant('owner', {
       pool: undefined,
       servedBy: 'owner',
@@ -696,33 +606,10 @@ describe('normalizeRegistryEvidence — lossless identity and diagnostics', () =
       }),
     );
     const declaration = evidence.participantDeclarations[0];
-    const participantPath = [
-      'runtime',
-      'sharedExternals',
-      '__GLOBAL__',
-      'pkg',
-      'versions',
-      0,
-      'remotes',
-      0,
-    ];
-
     expect(declaration).toMatchObject({ pool: null, servedBy: 'owner', poolCause: null });
-    expect(declaration.provenance.evidence.slice(-3, -1)).toEqual([
-      {
-        source: 'snapshot',
-        path: [...participantPath, 'pool'],
-        state: 'missing',
-      },
-      {
-        source: 'snapshot',
-        path: [...participantPath, 'servedBy'],
-        state: 'present',
-      },
-    ]);
   });
 
-  it('retains an unknown raw action, emits its diagnostic, and keeps all evidence explicit', () => {
+  it('retains an unknown raw action and emits its diagnostic', () => {
     const participant = seededParticipant('owner', {
       file: 'shared.js',
       servedFiles: [{ entry: null, file: 'shared.js' }],
@@ -767,40 +654,5 @@ describe('normalizeRegistryEvidence — lossless identity and diagnostics', () =
     expect(
       evidence.participantDeclarations.map(({ pool, servedBy }) => ({ pool, servedBy })),
     ).toEqual([{ pool: null, servedBy: null }]);
-    expect(evidence.participantDeclarations[0].provenance.evidence).toEqual(
-      expect.arrayContaining([
-        {
-          source: 'snapshot',
-          path: [
-            'runtime',
-            'sharedExternals',
-            '__GLOBAL__',
-            'shared',
-            'versions',
-            0,
-            'remotes',
-            0,
-            'pool',
-          ],
-          state: 'missing',
-        },
-        {
-          source: 'snapshot',
-          path: [
-            'runtime',
-            'sharedExternals',
-            '__GLOBAL__',
-            'shared',
-            'versions',
-            0,
-            'remotes',
-            0,
-            'servedBy',
-          ],
-          state: 'missing',
-        },
-      ]),
-    );
-    expectNonemptyEvidence(evidence);
   });
 });
