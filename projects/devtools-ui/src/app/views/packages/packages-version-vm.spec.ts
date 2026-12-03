@@ -70,7 +70,7 @@ describe('package view — versions table (T5)', () => {
     const [host] = rows.find((row) => row.remote.select === NF_HOST)!.cells;
     expect(host.accepts).toBe(true);
     expect(host.note).toBe(
-      "^2.0.0 excludes 1.2.0 · host ships 1.2.0; a remote's own version always passes",
+      "^2.0.0 excludes 1.2.0 · host ships 1.2.0; a remote's own version always passes (orchestrator 4.8+)",
     );
     // A range that does include the shipped version reads as before.
     const [mfe1] = rows.find((row) => row.remote.name === 'mfe1')!.cells;
@@ -99,7 +99,7 @@ describe('package view — versions table (T5)', () => {
     const [host] = rows.find((row) => row.remote.select === NF_HOST)!.cells;
     expect(host.accepts).toBe(true);
     expect(host.note).toBe(
-      "not-a-range cannot be read against 1.2.0 · host ships 1.2.0; a remote's own version always passes",
+      "not-a-range cannot be read against 1.2.0 · host ships 1.2.0; a remote's own version always passes (orchestrator 4.8+)",
     );
   });
 
@@ -115,7 +115,7 @@ describe('package view — versions table (T5)', () => {
     const plain = hostRow.cells[check.versions.findIndex((v) => v.tag === '1.2.0')];
     expect(plain.accepts).toBe(true);
     expect(plain.note).toBe(
-      "^2.0.0 excludes 1.2.0 · host ships v1.2.0; a remote's own version always passes",
+      "^2.0.0 excludes 1.2.0 · host ships v1.2.0; a remote's own version always passes (orchestrator 4.8+)",
     );
   });
 

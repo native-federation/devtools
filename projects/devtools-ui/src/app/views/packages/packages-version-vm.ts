@@ -447,7 +447,7 @@ function rangeNoteOf(d: DeclarationVerdictRecord, tag: string, accepts: boolean 
   // `acceptsTag` answers true outside the range only through the own-version rule.
   if (accepts === true && inRange !== true) {
     const verb = inRange === null ? 'cannot be read against' : 'excludes';
-    return `${d.requiredVersion} ${verb} ${tag} · ${who} ships ${d.tag}; a remote's own version always passes`;
+    return `${d.requiredVersion} ${verb} ${tag} · ${who} ships ${d.tag}; a remote's own version always passes (orchestrator 4.8+)`;
   }
   const verb = accepts === null ? 'cannot be read against' : accepts ? 'accepts' : 'rejects';
   return `${d.requiredVersion} ${verb} ${tag}${ships}`;
