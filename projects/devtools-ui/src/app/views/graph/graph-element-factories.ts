@@ -57,7 +57,7 @@ function truncated(
 /**
  * Label budget of a dependency node: the DISPLAYED tag sub-label reserves
  * its own characters plus a two-char gap inside the shared node width, so a
- * near-limit label never runs under the tag (T1 open issue). Because the
+ * near-limit label never runs under the tag. Because the
  * displayed tag is itself bounded by `SUB_LABEL_MAX`, label + gap + tag
  * never exceed `LABEL_MAX`; the floor is a pure defensive bound.
  */

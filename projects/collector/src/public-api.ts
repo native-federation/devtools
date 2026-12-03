@@ -1,6 +1,6 @@
 /*
  * Public API surface of the framework-free collector library — exactly
- * what the devtools-bridge (Task 8) consumes: the three fixed probe sources
+ * what the devtools-bridge consumes: the three fixed probe sources
  * and the mapper. Everything else (safe reads, schema projection, URL
  * sanitization, error structure) is an internal building block; import it
  * relatively inside this library if needed.

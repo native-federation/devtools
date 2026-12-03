@@ -1,7 +1,7 @@
 /**
- * Detail half of the Packages vm builder (packages-verdicts T5/T6): one
- * block per share scope of the selected package, each with the versions
- * table (one row per registered version, deviations as notes), the
+ * Detail half of the Packages vm builder: one block per share scope of the
+ * selected package, each with the versions table (one row per registered
+ * version, deviations as notes), the
  * compatibility matrix, and per version the deep dive (whose build serves it,
  * who ships and uses it, its entrypoints and files). Every fact comes from the
  * projection's `packageScopeVerdicts`; bindings that resolve nowhere and

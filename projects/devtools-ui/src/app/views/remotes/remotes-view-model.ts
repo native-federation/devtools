@@ -5,7 +5,7 @@
  * negotiation is deliberately NOT repeated here (one click away via the
  * package link). Inputs are the store model's canonical read surface plus
  * caller-owned UI state; the output is render-ready only: templates
- * consume these rows, never store types (XC-06).
+ * consume these rows, never store types.
  *
  * This file is the FACADE: the left list and the public surface. The
  * detail half lives beside it (`remotes-detail-vm.ts`). Views import from

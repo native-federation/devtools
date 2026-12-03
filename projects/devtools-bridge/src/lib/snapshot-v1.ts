@@ -9,8 +9,8 @@
  * with a reason — never an invented default.
  *
  * Field names inside the runtime projection follow the page repositories
- * verbatim (as projected by the collector) to keep the Task-7 collector
- * port a subset-copy, not a mapping layer.
+ * verbatim (as projected by the collector), so the collector copies a
+ * subset instead of mapping it.
  */
 
 /** Availability of one evidence channel. */
@@ -224,7 +224,7 @@ export interface ImportMapScopeV1 {
 
 /**
  * A document-declared import map. The tags are the map ground truth: the
- * V2 store merges them in document order into the page's effective map, so
+ * store merges them in document order into the page's effective map, so
  * each tag carries its parsed content — as-authored, meaning targets,
  * scope prefixes, and integrity keys stay relative when the tag wrote them
  * relative; resolving against the page base is the store's job. Counts

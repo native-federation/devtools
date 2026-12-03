@@ -1,24 +1,12 @@
 /**
  * `ingestSnapshot` — one ingest of a `SnapshotV1` produces the
- * `FederationModel` every V2 view projects.
+ * `FederationModel` every view projects.
  *
- * Ingest rules (corpus-derived, see the V2 plan/spec):
- * - Chunk reclassification reads the UNION of both sources: scoped
- *   externals named `@nf-internal/...` (v4.5 non-dense) and the
- *   `shared-chunks` bundle lists (v4/dense). Reclassified entries
- *   become chunk groups of their owning remote and never count as
- *   packages; true scoped packages stay scoped externals.
  * - An absent repository key equals `{}` (the mapper already projects
  *   lazily-absent keys to empty containers; `runtime: null` means the
  *   whole channel was missing — the one zero-entry accessor lives here).
  * - Expose joining tolerates the literal `/./` infix: live maps join
  *   naively (`<remoteName>/./<moduleName>`).
- * - Secondary-entry externals (`pkg/subpath`) stay their own externals —
- *   the views nest them by the orchestrator's package rule.
- * - Load-time-relative values (relative map targets, remote scope URLs)
- *   resolve against the recovered parse-time base
- *   (`deriveResolutionBase`), not `capture.pageUrl` — SPA navigation moves
- *   the capture URL away from the base the loader resolved against.
  */
 import { NF_HOST, type SnapshotV1 } from 'devtools-bridge';
 

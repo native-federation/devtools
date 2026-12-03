@@ -16,9 +16,9 @@
   color: var(--nf-color-text);
 }
 
-/* Inverted neutral badge (T7.7 amendment): the one special participant wears
- * a filled muted chip — reserved styling, deliberately NOT a palette hue (no
- * identity claim), not accent (that channel means selection/link-hover), not
+/* Inverted neutral badge: the one special participant wears a filled muted
+ * chip — reserved styling, deliberately NOT a palette hue (no identity
+ * claim), not accent (that channel means selection/link-hover), not
  * a warning tone. Longhand background-color: jsdom drops shorthands
  * containing var(), and the spec pins at token level. */
 .chip-host {

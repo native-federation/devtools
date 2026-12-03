@@ -49,8 +49,8 @@ export interface ExposeVm {
 /**
  * One canonical consumer-copy relation of this remote WITHOUT an own claim
  * behind it — an alias or claim-less consumer whose binding still resolves
- * to a copy (T8-H2). Renders inside the consumes zone under its own muted
- * note; hiding these rows would silently drop canonical knowledge.
+ * to a copy. Renders in its own section under a muted note; hiding these
+ * rows would silently drop canonical knowledge.
  */
 export interface RelationConsumerVm {
   /** Canonical ConsumerCopyRelationId (render tracking key). */
@@ -107,7 +107,7 @@ export type RemoteChunkSectionVm =
       level: 'none';
       /** Short honest-empty line (unified empty grammar). */
       label: string;
-      /** Grounded explanation — the line's tooltip (screenshot review 3). */
+      /** Grounded explanation — the line's tooltip. */
       note: string;
       rule: 'no-chunk-evidence';
     };
@@ -166,12 +166,6 @@ export interface RemoteDetailVm {
 
 const CHUNK_EXPLANATION = "code shared between this remote's exposes, plus lazy modules";
 
-// Flat chunking shows only on classic chunk evidence, `@nf-internal/` externals: scoped, or
-// shared singletons as NF 3.5.0 registers them; a remote without chunks proves nothing. Flat
-// externals show only when a secondary entrypoint is registered as its own external; single-entry
-// packages look the same either way, so they prove nothing. A stored `dense` (orchestrator 4.9+)
-// tells a flat secondary from a package a dense build declared; before it, a record under another
-// of the remote's records is flat.
 function warningsOf(
   remote: RemoteEntity,
   model: FederationModel,
@@ -197,6 +191,9 @@ function warningsOf(
     if (!declaration.dense && npmPackageOf(external.packageName) !== external.packageName)
       flatKeys.add(key);
   }
+  // Only a secondary entrypoint registered as its own external proves a flat build. A stored
+  // `dense` (orchestrator 4.9+) tells it from a package a dense build declared; before it, a
+  // record under another of the remote's records is flat.
   const secondaries = evidence.participantDeclarations.some((d) => d.dense)
     ? [...flatKeys]
     : [...keys].filter((key) => {
@@ -217,6 +214,8 @@ function warningsOf(
     });
   }
 
+  // Only `@nf-internal/` externals prove flat chunking: scoped, or shared singletons as NF 3.5.0
+  // registers them. A remote without chunks proves nothing.
   const classicChunks =
     sharedChunkPseudoPackage ||
     model.resolutionProjection.chunkGroups.some(
@@ -250,7 +249,7 @@ function exposesOf(remote: RemoteEntity): ExposeVm[] {
  * (`claimIds` empty): alias consumers of a shared scope URL and candidate-
  * less declarations still relate to the copies their bindings resolve to
  * (spec: a claim-less binding still relates). Claim-backed relations are
- * already rendered through the zones and private-registration rows.
+ * already rendered through the Runs and private-registration rows.
  */
 function relationOnlyOf(
   remote: RemoteEntity,
@@ -309,7 +308,7 @@ function bundleStatusNote(status: BundleClaimStatus): string {
  * Muted serves tail of one deduped bundle row. The grounded full-list note
  * renders only when it ADDS something the visible tail does not already
  * say — truncated (`+N entries`) or suffix-shortened tails; a tooltip
- * repeating the visible text is noise (screenshot review 2).
+ * repeating the visible text is noise.
  */
 function servesOf(packages: string[]): { serves: string | null; servesNote: string | null } {
   const names = [...new Set(packages)].sort();
@@ -340,8 +339,7 @@ function servesOf(packages: string[]): { serves: string | null; servesNote: stri
  * qualified claims of one bundle collapse (six copies, one row); a
  * DIFFERENTLY qualified claim keeps its own row: an ambiguous candidacy is
  * not the same fact as an exact chunk claim, and merging them would either
- * hide the ambiguity or contaminate the exact row (T8-H1 doctrine,
- * Codex review 2).
+ * hide the ambiguity or contaminate the exact row.
  */
 function chunksOf(
   remote: RemoteEntity,
@@ -381,8 +379,8 @@ function chunksOf(
       level: 'bundle-claims',
       note: `${CHUNK_EXPLANATION} — one row per bundle, attributed through the canonical bundle claims of ${display}'s resolved copies; a differently qualified claim of the same bundle keeps its own row`,
       // Rows with a recorded chunk list first, list-less rows after
-      // (bundle order within each) — presentation order only, the calmer
-      // rhythm of the screenshot review; every claim stays qualified.
+      // (bundle order within each) — presentation order only; every claim
+      // stays qualified.
       rows: [...groups.values()]
         .sort(
           (a, b) =>

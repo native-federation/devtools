@@ -1,9 +1,9 @@
 /**
- * Packages view model — the pure vm layer of the default V2 view. Inputs are
+ * Packages view model — the pure vm layer of the default view. Inputs are
  * the canonical Store façade (`model.resolutionProjection`,
  * `model.effectiveConsumerResolutions`, `model.registryEvidence`) plus
  * caller-owned UI state; the output is render-ready only: templates consume
- * these rows, never store types (T7-AC-05).
+ * these rows, never store types.
  *
  * This file is the FACADE: grouping per package, scopes summary, the
  * combinable filters (status × participant × search), sort, and the public
@@ -13,9 +13,9 @@
  * footer); shared internals in
  * `packages-vm-shared.ts`. Views import from here only.
  *
- * Presentation doctrine (packages-verdicts, over the T7 model): the list
- * names deviations the projection publishes (`packageScopeVerdicts`) and
- * nothing else; scopes, versions and entrypoints live in the detail.
+ * The list names deviations the projection publishes
+ * (`packageScopeVerdicts`) and nothing else; scopes, versions and
+ * entrypoints live in the detail.
  *
  * The builder groups and flattens precomputed knowledge — it derives
  * nothing new.
@@ -314,7 +314,7 @@ function participantChips(entries: PackageEntry[]): ParticipantChipVm[] {
  * One group per (share scope, package) from the canonical shared-external
  * records, store order; copies join source-first (the `packageMeasures`
  * attribution). An empty share scope holds no records and manufactures no
- * packages (T7-AC-02).
+ * packages.
  */
 function groupPackages(model: FederationModel, indexes: CanonicalIndexes): PackageGroup[] {
   const groups: PackageGroup[] = [];

@@ -13,8 +13,7 @@ export type DeclaredVersion = { kind: 'range'; range: string } | { kind: 'pinned
  * Where the participant's request resolves: to the selected copy's served
  * file, or — honest state — nowhere the evidence can point (`none`, e.g.
  * a skip row without a unique winner). The reason renders verbatim; the
- * row never guesses a target. The own-copy arrow is gone since T8.6: zone
- * membership (provides vs consumes) says it in the one remaining consumer.
+ * row never guesses a target.
  */
 export type ParticipantArrow =
   { kind: 'winner'; target: string; provider: string } | { kind: 'none'; reason: string };
@@ -88,7 +87,7 @@ export class ParticipantRow {
     switch (arrow?.kind) {
       case 'winner':
         // "source", not "provider": the named remote is the resolved
-        // target's evidenced source, never a delivery claim (T7 wording).
+        // target's evidenced source, never a delivery claim.
         return `resolves to ${arrow.target} (source: ${arrow.provider})`;
       case 'none':
         // No resolution claim — the honest state names its reason instead.

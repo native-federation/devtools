@@ -8,7 +8,7 @@ import { PoolsView } from './views/pools/pools';
 import { RemotesView } from './views/remotes/remotes';
 
 /**
- * V2 tab set (spec order); `/packages` is the default view.
+ * Tab set in nav order; `/packages` is the default view.
  *
  * Cross-link selection convention: each view owns an optional `select`
  * query parameter carrying its initial selection —
