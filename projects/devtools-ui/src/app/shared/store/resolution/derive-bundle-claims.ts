@@ -3,7 +3,7 @@ import type { ResolutionClaimsDerivation } from './claims-model';
 import type { ResolvedDependencyCopy } from './copies-model';
 import { isChunkPseudoPackage } from './derive-chunk-groups';
 import { encodeRegistryIdTuple, registryEvidenceId, requireRecord } from './ids';
-import type { CanonicalRegistryEvidence, EvidenceRef } from './model';
+import type { CanonicalRegistryEvidence } from './model';
 
 /**
  * Derives each copy's bundle claims. Attribution follows the selected source
@@ -13,7 +13,7 @@ import type { CanonicalRegistryEvidence, EvidenceRef } from './model';
  * ambiguous-source copy surfaces every candidate `(sourceRemote, bundle)`
  * pair as a qualified claim without chunk attribution; a target-only copy
  * carries no bundle evidence at all. Legacy `@nf-internal/...` chunk
- * carriers keep their raw provenance and never claim as dependency sources.
+ * carriers never claim as dependency sources.
  */
 export function deriveBundleClaims(
   evidence: CanonicalRegistryEvidence,
@@ -34,7 +34,7 @@ export function deriveBundleClaims(
     claims.sourceMatches.map((sourceMatch) => [sourceMatch.resolutionId, sourceMatch]),
   );
   // Only dense `shared-chunks` groups join dependency attribution;
-  // pseudo-external groups stay separate raw provenance.
+  // pseudo-external groups stay separate.
   const denseGroupsByEmitterBundle = new Map<string, ChunkGroupProjection[]>();
   for (const group of chunkGroups) {
     if (group.origin !== 'shared-chunks' || group.bundleName === null) {
@@ -61,7 +61,6 @@ export function deriveBundleClaims(
             sourceRecordId: declaration.id,
             sourceRemote: declaration.participant,
             bundle: declaration.bundle,
-            sourceEvidence: declaration.provenance.evidence,
           }),
         );
       }
@@ -80,7 +79,6 @@ export function deriveBundleClaims(
             sourceRecordId: registration.id,
             sourceRemote: registration.ownerRemote,
             bundle: registration.bundle,
-            sourceEvidence: registration.provenance.evidence,
           }),
         );
       }
@@ -91,7 +89,7 @@ export function deriveBundleClaims(
     }
     // Ambiguity retains all candidate sources and chooses none: no chunk
     // groups attribute, and every distinct (sourceRemote, bundle) stays visible.
-    const pairs = new Map<string, { sourceRemote: string; bundle: string; refs: EvidenceRef[] }>();
+    const pairs = new Map<string, { sourceRemote: string; bundle: string }>();
     for (const resolutionId of copy.effectiveResolutionIds) {
       const sourceMatch = sourceMatchByResolution.get(resolutionId);
       if (sourceMatch?.outcome !== 'ambiguous-candidate') {
@@ -104,9 +102,7 @@ export function deriveBundleClaims(
           continue;
         }
         const key = encodeRegistryIdTuple([candidateSource.sourceRemote, candidateSource.bundle]);
-        const pair = pairs.get(key) ?? { ...candidateSource, refs: [] };
-        pair.refs.push(...candidateSource.refs);
-        pairs.set(key, pair);
+        if (!pairs.has(key)) pairs.set(key, candidateSource);
       }
     }
     const sortedPairs = [...pairs.entries()]
@@ -125,7 +121,6 @@ export function deriveBundleClaims(
         bundle: pair.bundle,
         chunkGroupIds: [],
         status: 'ambiguous',
-        provenance: { evidence: pair.refs },
       });
     }
   }
@@ -136,7 +131,6 @@ export function deriveBundleClaims(
     sourceRecordId: string;
     sourceRemote: string;
     bundle: string;
-    sourceEvidence: EvidenceRef[];
   }
 
   function sourceClaim(copy: ResolvedDependencyCopy, facts: SourceClaimFacts): BundleClaim {
@@ -156,18 +150,12 @@ export function deriveBundleClaims(
       bundle: facts.bundle,
       chunkGroupIds,
       status: chunkGroupIds.length > 0 ? 'mapped-source' : 'source-only',
-      provenance: {
-        evidence: [
-          ...facts.sourceEvidence,
-          ...groups.flatMap((group) => group.provenance.evidence),
-        ],
-      },
     };
   }
 
   function candidateBundleSource(
     sourceRecord: (typeof evidence.entrypointCandidates)[number]['sourceRecord'],
-  ): { sourceRemote: string; bundle: string; refs: EvidenceRef[] } | null {
+  ): { sourceRemote: string; bundle: string } | null {
     if (sourceRecord.kind === 'private-entry') {
       const registration = requireRecord(
         privatesById,
@@ -180,7 +168,6 @@ export function deriveBundleClaims(
       return {
         sourceRemote: registration.ownerRemote,
         bundle: registration.bundle,
-        refs: registration.provenance.evidence,
       };
     }
     const declaration = requireRecord(
@@ -194,7 +181,6 @@ export function deriveBundleClaims(
     return {
       sourceRemote: declaration.participant,
       bundle: declaration.bundle,
-      refs: declaration.provenance.evidence,
     };
   }
 }

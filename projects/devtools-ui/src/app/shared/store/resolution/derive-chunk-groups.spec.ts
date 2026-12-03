@@ -54,13 +54,6 @@ describe('deriveChunkGroups — dense shared-chunks origin', () => {
       'chunk-V2SUVJ7R.js',
       'chunk-2VMXMS7J.js',
     ]);
-    expect(core?.provenance.evidence).toEqual([
-      {
-        source: 'snapshot',
-        path: ['runtime', 'sharedChunks', '__NF-HOST__', 'browser-angular_core'],
-        state: 'present',
-      },
-    ]);
     // The structurally empty 'mapping-or-exposed' list never becomes a group.
     expect(groups.some((group) => group.bundleName === 'mapping-or-exposed')).toBe(false);
   });

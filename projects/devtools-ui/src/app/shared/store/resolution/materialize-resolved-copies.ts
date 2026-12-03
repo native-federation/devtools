@@ -18,7 +18,6 @@ import type {
   CanonicalRegistryEvidence,
   EffectiveConsumerResolution,
   EntrypointCandidate,
-  EvidenceRef,
   MappedEffectiveConsumerResolution,
   ParticipantDeclaration,
   PrivateRegistration,
@@ -146,7 +145,6 @@ export function materializeResolvedCopies(
         sourceDisposition: ambiguous ? 'ambiguous-source' : 'target-only',
         sourceActions: evidencedSources?.actions ?? [],
         sourceRegistrationRefs: evidencedSources?.registrationRefs ?? [],
-        sourceEvidence: members.flatMap((member) => member.sourceMatch.provenance.evidence),
         members,
       }),
     );
@@ -161,7 +159,6 @@ export function materializeResolvedCopies(
     sourceDisposition: ResolvedCopySourceDisposition;
     sourceActions: (RegistrationAction | 'private')[];
     sourceRegistrationRefs: ResolvedCopySourceRegistrationRef[];
-    sourceEvidence: EvidenceRef[];
     members: Member[];
   }
 
@@ -232,7 +229,6 @@ export function materializeResolvedCopies(
       registryServingSlotClaims,
       // `attachBundleClaimIds` completes the field after bundle-claim derivation.
       bundleClaimIds: [],
-      provenance: { evidence: assembly.sourceEvidence },
     };
   }
 }
@@ -291,7 +287,6 @@ function sourceFacts(
   sourceDisposition: ResolvedCopySourceDisposition;
   sourceActions: (RegistrationAction | 'private')[];
   sourceRegistrationRefs: ResolvedCopySourceRegistrationRef[];
-  sourceEvidence: EvidenceRef[];
 } {
   if (source.kind === 'shared') {
     const declaration = requireRecord(
@@ -320,7 +315,6 @@ function sourceFacts(
       sourceDisposition: sharedDisposition(registration.action),
       sourceActions: [registration.action],
       sourceRegistrationRefs: [{ kind: 'shared', id: registration.id }],
-      sourceEvidence: [...registration.provenance.evidence, ...declaration.provenance.evidence],
     };
   }
   const privateRegistration = requireRecord(
@@ -339,7 +333,6 @@ function sourceFacts(
     sourceDisposition: 'private-registration',
     sourceActions: ['private'],
     sourceRegistrationRefs: [{ kind: 'private', id: privateRegistration.id }],
-    sourceEvidence: [...privateRegistration.provenance.evidence],
   };
 }
 

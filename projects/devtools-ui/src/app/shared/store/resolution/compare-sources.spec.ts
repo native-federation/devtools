@@ -16,9 +16,8 @@ import {
   observedAgreementStatus,
 } from './compare-sources';
 import { registryEvidenceId } from './ids';
-import type { EffectiveConsumerResolutionId, EvidenceProvenance } from './model';
+import type { EffectiveConsumerResolutionId } from './model';
 
-const EMPTY_PROVENANCE: EvidenceProvenance = { evidence: [] };
 const RESOLUTION_ID =
   'effective-consumer-resolution:["scope-context","pkg"]' as EffectiveConsumerResolutionId;
 const CLAIM_ID = registryEvidenceId(
@@ -57,7 +56,6 @@ function observed(
     remote: options.remote ?? null,
     outcome,
     rule: RULES[outcome],
-    provenance: EMPTY_PROVENANCE,
   };
   return {
     provider,
@@ -67,7 +65,6 @@ function observed(
       source: options.source ?? null,
       candidateIds: [],
       observedTargetProviderId: provider.id,
-      provenance: EMPTY_PROVENANCE,
     },
   };
 }
@@ -113,7 +110,6 @@ describe('createSourceComparison — closed kinds and canonical orientation (T4-
         left: pairing.left,
         right: pairing.right,
         status: 'match',
-        provenance: EMPTY_PROVENANCE,
       });
       expect(comparison.id).toBe(
         registryEvidenceId('source-comparison', [CLAIM_ID, pairing.kind], 0),
@@ -140,7 +136,6 @@ describe('createSourceComparison — closed kinds and canonical orientation (T4-
           left: pairing.left,
           right: pairing.right,
           status: 'unknown',
-          provenance: EMPTY_PROVENANCE,
         }),
       ).toThrowError(/Invalid source comparison pairing/);
     }

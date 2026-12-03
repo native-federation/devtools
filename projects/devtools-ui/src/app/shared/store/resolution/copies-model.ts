@@ -7,7 +7,6 @@ import type {
 } from './claims-model';
 import type {
   EffectiveConsumerResolutionId,
-  EvidenceProvenance,
   ParticipantDeclarationId,
   PrivateRegistrationId,
   RegistrationAction,
@@ -105,7 +104,6 @@ export interface ResolvedDependencyCopy {
    * list and `attachBundleClaimIds` completes the field after derivation.
    */
   bundleClaimIds: BundleClaimId[];
-  provenance: EvidenceProvenance;
 }
 
 /**

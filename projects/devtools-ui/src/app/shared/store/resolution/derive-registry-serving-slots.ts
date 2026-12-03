@@ -19,7 +19,6 @@ export function deriveRegistryServingSlots(
         versionRegistrationId: registration.id,
         declarationId: null,
         status: 'not-applicable' as const,
-        provenance: registration.provenance,
       };
     }
 
@@ -30,7 +29,6 @@ export function deriveRegistryServingSlots(
         versionRegistrationId: registration.id,
         declarationId: null,
         status: 'empty' as const,
-        provenance: registration.provenance,
       };
     }
     return {
@@ -38,7 +36,6 @@ export function deriveRegistryServingSlots(
       versionRegistrationId: registration.id,
       declarationId: firstDeclarationId,
       status: 'basis-slot' as const,
-      provenance: registration.provenance,
     };
   });
 }

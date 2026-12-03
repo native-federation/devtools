@@ -7,7 +7,7 @@ import type {
   SourceMatch,
 } from './claims-model';
 import { registryEvidenceId } from './ids';
-import type { EvidenceProvenance, ParticipantDeclarationId } from './model';
+import type { ParticipantDeclarationId } from './model';
 
 const VALID_PAIRINGS: Record<
   SourceComparisonKind,
@@ -29,7 +29,6 @@ export function createSourceComparison(options: {
   left: QualifiedSourceClaim;
   right: QualifiedSourceClaim;
   status: SourceComparison['status'];
-  provenance: EvidenceProvenance;
 }): SourceComparison {
   const pairing = VALID_PAIRINGS[options.kind];
   if (options.left.kind !== pairing.left || options.right.kind !== pairing.right) {
@@ -45,7 +44,6 @@ export function createSourceComparison(options: {
     left: options.left,
     right: options.right,
     status: options.status,
-    provenance: options.provenance,
   };
 }
 

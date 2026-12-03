@@ -225,14 +225,13 @@ describe('buildCanonicalProjection — raw-free surface (T6-AC-04)', () => {
     ]);
   });
 
-  it('retains copy roles, dispositions, relation ids, claims, and provenance', () => {
+  it('retains copy roles, dispositions, relation ids and claims', () => {
     const projection = project(FIXTURES['pooling-anchor']);
 
     expect(projection.copies.length).toBeGreaterThan(0);
     for (const copy of projection.copies) {
       expect(copy.effectiveRoles.length).toBeGreaterThan(0);
       expect(copy.sourceDisposition).toEqual(expect.any(String));
-      expect(copy.provenance.evidence.length).toBeGreaterThan(0);
       expect(Array.isArray(copy.bundleClaimIds)).toBe(true);
     }
     const copyIds = new Set(projection.copies.map((copy) => copy.id));

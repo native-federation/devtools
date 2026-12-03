@@ -7,16 +7,11 @@ import { FIXTURES } from 'devtools-bridge';
 import type { EffectiveMap } from '../federation-model';
 import { mergeDocumentMaps, resolveUrl } from '../merge-document-maps';
 import { registryEvidenceId } from './ids';
-import type {
-  CanonicalRegistryEvidence,
-  EffectiveConsumerResolution,
-  EvidenceProvenance,
-} from './model';
+import type { CanonicalRegistryEvidence, EffectiveConsumerResolution } from './model';
 import { normalizeRegistryEvidence } from './normalize-registry-evidence';
 import { resolveEffectiveConsumerBindings } from './resolve-effective-consumer-bindings';
 
 const PAGE_URL = 'https://seeded.example/app/';
-const EMPTY_PROVENANCE: EvidenceProvenance = { evidence: [] };
 
 interface Claim {
   consumerRemote: string;
@@ -64,7 +59,6 @@ function evidenceFor(claims: readonly Claim[]): CanonicalRegistryEvidence {
         servedBy: null,
         poolCause: null,
         entrypointCandidateIds: [],
-        provenance: EMPTY_PROVENANCE,
       });
       return participantId;
     });
@@ -78,7 +72,6 @@ function evidenceFor(claims: readonly Claim[]): CanonicalRegistryEvidence {
       rawAction: 'share',
       host: false,
       participantDeclarationIds: participantIds,
-      provenance: EMPTY_PROVENANCE,
     });
     evidence.sharedExternals.push({
       id: sharedId,
@@ -90,7 +83,6 @@ function evidenceFor(claims: readonly Claim[]): CanonicalRegistryEvidence {
       poolWinner: null,
       servingBuild: null,
       versionRegistrationIds: [versionId],
-      provenance: EMPTY_PROVENANCE,
     });
   }
   return evidence;
@@ -585,7 +577,6 @@ describe('resolveEffectiveConsumerBindings — claims-set domain (T4-AC-02/T4-AC
       file: 'sub.js',
       candidateUrl: 'https://seeded.example/app/consumer/sub.js',
       candidateUrlState: 'available',
-      provenance: EMPTY_PROVENANCE,
     });
     declaration.entrypointCandidateIds.push(secondaryId);
 
@@ -603,7 +594,6 @@ describe('resolveEffectiveConsumerBindings — claims-set domain (T4-AC-02/T4-AC
       tag: '1.0.0',
       bundle: null,
       entrypointCandidateIds: [privateCandidateId],
-      provenance: EMPTY_PROVENANCE,
     });
     evidence.entrypointCandidates.push({
       id: privateCandidateId,
@@ -614,7 +604,6 @@ describe('resolveEffectiveConsumerBindings — claims-set domain (T4-AC-02/T4-AC
       file: 'p.js',
       candidateUrl: 'https://seeded.example/app/owner/p.js',
       candidateUrlState: 'available',
-      provenance: EMPTY_PROVENANCE,
     });
 
     const results = resolveEffectiveConsumerBindings(evidence, {
