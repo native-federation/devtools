@@ -13,7 +13,7 @@ export const poolIncompatibleNonstrictFixture: SnapshotV1 = {
     "pageUrl": "http://localhost:4300/",
     "capturedAt": "2026-10-20T08:59:11.821Z",
     "mode": "passive",
-    "collectorVersion": "nf-devtools-collector/10"
+    "collectorVersion": "nf-devtools-collector/11"
   },
   "channels": {
     "nativeFederationGlobals": {
