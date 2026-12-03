@@ -564,6 +564,27 @@ describe('normalizeRegistryEvidence — generation-neutral entrypoints and expli
   });
 });
 
+describe('normalizeRegistryEvidence — resolution base provenance', () => {
+  // Each candidate URL cites the snapshot field its base came from.
+  it.each([
+    ['document-base', ['capture', 'baseUrl']],
+    ['page-url', ['capture', 'pageUrl']],
+    ['shim-effective-map', ['importMaps', 'effective']],
+  ] as const)('names %s as %j', (source, path) => {
+    const evidence = normalizeRegistryEvidence(FIXTURES['co-declared-share'], {
+      resolutionBase: { url: 'http://localhost:4300/', source },
+    });
+    expect(evidence.entrypointCandidates.length).toBeGreaterThan(0);
+    for (const candidate of evidence.entrypointCandidates) {
+      expect(candidate.provenance.evidence).toContainEqual({
+        source: 'snapshot',
+        path: [...path],
+        state: 'present',
+      });
+    }
+  });
+});
+
 describe('normalizeRegistryEvidence — lossless identity and diagnostics', () => {
   it('is byte-stable and preserves delimiter-bearing duplicate occurrences in source order', () => {
     const shareScope = 'scope|:[\"shared\"],';

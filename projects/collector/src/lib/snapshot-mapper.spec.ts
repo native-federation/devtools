@@ -97,7 +97,7 @@ function makeRawAnchorProbe(
   });
 
   return {
-    schemaVersion: 'passive-probe/7',
+    schemaVersion: 'passive-probe/8',
     page: { origin: 'https://edge.example', path: '/', readyState: 'complete' },
     globals: {
       nativeFederation: {
@@ -982,6 +982,48 @@ describe('entry-cap truncation is loud (T4-AC-06)', () => {
     const codes = snapshot.errors.map((error) => error.code);
     expect(codes).not.toContain('array-item-limit');
     expect(codes).not.toContain('object-key-limit');
+  });
+});
+
+// F13: on a page with `<base href="/">` loaded at a deep route, relative map targets resolve
+// against the document base, not the route. `baseURI` carries query and fragment without `<base>`.
+describe('document base URL', () => {
+  const withPage = (page: Record<string, unknown>) =>
+    mapProbeResult({ ...makeRawAnchorProbe(makeAnchorParticipant({})), page }, null, {
+      capturedAt: CAPTURED_AT,
+    });
+
+  it('records the sanitized document base next to the page URL', () => {
+    const snapshot = withPage({
+      origin: 'https://x.example',
+      path: '/app/film/1',
+      readyState: 'complete',
+      baseUri: 'https://x.example/app/?q=1#h',
+    });
+    expect(snapshot.capture.pageUrl).toBe('https://x.example/app/film/1');
+    expect(snapshot.capture.baseUrl).toBe('https://x.example/app/');
+  });
+
+  it('omits the field when the probe read no base', () => {
+    const snapshot = withPage({
+      origin: 'https://x.example',
+      path: '/app/',
+      readyState: 'complete',
+      baseUri: null,
+    });
+    expect('baseUrl' in snapshot.capture).toBe(false);
+  });
+
+  // A real baseURI is always absolute; a relative one only comes from a page shadowing the
+  // getter, and would resolve worse than pageUrl.
+  it.each(['/rel/', '../x', '//evil.example/x'])('omits a relative base %s', (baseUri) => {
+    const snapshot = withPage({
+      origin: 'https://x.example',
+      path: '/app/',
+      readyState: 'complete',
+      baseUri,
+    });
+    expect('baseUrl' in snapshot.capture).toBe(false);
   });
 });
 

@@ -67,11 +67,12 @@ export function ingestSnapshot(snapshot: SnapshotV1): FederationModel {
   const mapMode = detectMapMode(tags);
   // Load-time-relative values (map targets, remote scope URLs) resolve
   // against the parse-time document base, not the capture URL — on an SPA
-  // page `pushState` has moved `pageUrl` away from the base the loader and
-  // the NF runtime already resolved against.
+  // page `pushState` has moved `pageUrl` and `baseUrl` away from the base
+  // the loader and the NF runtime already resolved against.
   const resolutionBase = deriveResolutionBase(
     tags,
     snapshot.importMaps?.effective ?? null,
+    snapshot.capture.baseUrl,
     pageUrl,
   );
   const baseUrl = resolutionBase.url;

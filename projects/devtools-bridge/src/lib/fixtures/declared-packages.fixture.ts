@@ -13,7 +13,7 @@ export const declaredPackagesFixture: SnapshotV1 = {
     "pageUrl": "http://localhost:4300/",
     "capturedAt": "2026-10-28T16:45:04.344Z",
     "mode": "passive",
-    "collectorVersion": "nf-devtools-collector/7"
+    "collectorVersion": "nf-devtools-collector/8"
   },
   "channels": {
     "nativeFederationGlobals": {

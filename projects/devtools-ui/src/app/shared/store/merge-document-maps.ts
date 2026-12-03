@@ -17,15 +17,15 @@ import type { EffectiveMap, MapMode } from './federation-model';
 /**
  * The URL base every load-time-relative capture value resolves against: the
  * document base at import-map parse time, recovered from evidence — or the
- * capture `pageUrl` when no evidence disagrees. The two diverge on SPA pages:
- * `history.pushState` moves `capture.pageUrl` away from the URL the loader
- * (and the Native Federation runtime) already resolved relative targets and
- * scope URLs against.
+ * captured document base (`capture.pageUrl` in older exports) when no
+ * evidence disagrees. The two diverge on SPA pages: `history.pushState` moves
+ * both away from the URL the loader (and the Native Federation runtime)
+ * already resolved relative targets and scope URLs against.
  */
 export interface ResolutionBase {
   url: string;
-  /** Recovered from the shim's parse-time map, or the `capture.pageUrl` fallback. */
-  source: 'shim-effective-map' | 'page-url';
+  /** The shim's parse-time map, `capture.baseUrl`, or `capture.pageUrl` (older exports). */
+  source: 'shim-effective-map' | 'document-base' | 'page-url';
 }
 
 export function detectMapMode(tags: readonly DocumentImportMapV1[]): MapMode {
@@ -57,7 +57,7 @@ export function mergeDocumentMaps(
       continue;
     }
     for (const entry of tag.imports) {
-      // Later tag wins on specifier collision.
+      // Later tag wins on specifier collision; native maps keep the first, which is not modelled.
       setKey(
         effective.imports,
         normalizeSpecifier(entry.specifier, pageBaseUrl),
@@ -90,10 +90,11 @@ export function mergeDocumentMaps(
  * directory. Only WINNING entries (later tag wins, mirroring the merge the
  * shim map is the result of) act as oracles, and a candidate base counts
  * only when EVERY oracle pair re-resolves to its shim target (consensus).
- * Falls back to `pageUrl` in native mode (nothing exposes the parsed map),
- * without a shim map, without a derivable candidate, or on inconsistent
- * evidence — matching the pre-SPA-navigation behavior, where `pageUrl` and
- * the parse-time base coincide.
+ * Falls back to the captured document base (`pageUrl` when absent or
+ * unparseable) in native mode (nothing exposes the parsed map), without a
+ * shim map, without a derivable candidate, or on inconsistent evidence —
+ * matching the pre-SPA-navigation behavior, where it and the parse-time base
+ * coincide.
  *
  * The consensus rule is also what contains the one-base-for-all-tags
  * approximation: tags parsed against diverging bases (appended after an SPA
@@ -103,9 +104,14 @@ export function mergeDocumentMaps(
 export function deriveResolutionBase(
   tags: readonly DocumentImportMapV1[],
   shimEffective: EffectiveImportMapV1 | null,
+  documentBaseUrl: string | undefined,
   pageUrl: string,
 ): ResolutionBase {
-  const fallback: ResolutionBase = { url: pageUrl, source: 'page-url' };
+  // An edited export can carry a base that does not parse on its own.
+  const fallback: ResolutionBase =
+    documentBaseUrl !== undefined && isAbsoluteUrl(documentBaseUrl)
+      ? { url: documentBaseUrl, source: 'document-base' }
+      : { url: pageUrl, source: 'page-url' };
   if (shimEffective === null || detectMapMode(tags) !== 'shim') {
     return fallback;
   }
@@ -186,6 +192,15 @@ export function resolveUrl(value: string, baseUrl: string): string {
     return new URL(value, baseUrl).href;
   } catch {
     return value;
+  }
+}
+
+function isAbsoluteUrl(value: string): boolean {
+  try {
+    new URL(value);
+    return true;
+  } catch {
+    return false;
   }
 }
 

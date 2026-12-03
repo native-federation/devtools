@@ -439,6 +439,16 @@ describe('ingestSnapshot — SPA-navigated capture (resolution base recovery)', 
     expect(projection.completeness.total.ambiguousSourceClaims).toBe(0);
   });
 
+  it('keeps the shim recovery ahead of the document base', () => {
+    // baseURI follows pushState too, so in shim mode the parse-time oracle still decides.
+    const snapshot = spaNavigatedSnapshot();
+    snapshot.capture.baseUrl = 'https://seeded.example/playground/checkout/cart';
+    const model = ingestSnapshot(snapshot);
+    expect(model.remotes.find((remote) => remote.isHost)!.resolvedScopeUrl).toBe(
+      'https://seeded.example/playground/',
+    );
+  });
+
   it('resolves the live playground checkout export with every source unique', () => {
     // The real capture behind the seeded miniature: pageUrl
     // /playground/checkout/cart, map parsed at /playground/. Before base
@@ -480,6 +490,57 @@ describe('ingestSnapshot — SPA-navigated capture (resolution base recovery)', 
       blockedResolutions: 0,
       ambiguousSourceClaims: 0,
     });
+  });
+});
+
+describe('ingestSnapshot — native map on a deep route (document base)', () => {
+  // The s36 lab shape: a native `importmap` tag with `./` targets, `<base href="/">`, and the
+  // page reloaded on /film/1. Native mode exposes no parsed map, so only the document base
+  // the probe records can place the targets at the root.
+  function deepRouteSnapshot(baseUrl: string | undefined): SnapshotV1 {
+    const snapshot = seededSnapshot({
+      remotes: { '__NF-HOST__': { scopeUrl: './', exposes: [], integrity: {} } },
+      sharedExternals: {},
+      documentMaps: [
+        {
+          kind: 'importmap',
+          parsed: true,
+          importCount: 1,
+          scopeCount: 0,
+          imports: [{ specifier: '@angular/cdk', target: './_angular_cdk.js' }],
+          scopes: [],
+          integrity: {},
+        },
+      ],
+    });
+    snapshot.capture.pageUrl = 'http://localhost:4300/film/1';
+    if (baseUrl !== undefined) snapshot.capture.baseUrl = baseUrl;
+    return snapshot;
+  }
+
+  it('resolves relative targets and the host scope against the document base', () => {
+    const model = ingestSnapshot(deepRouteSnapshot('http://localhost:4300/'));
+    expect(model.effectiveMap.imports['@angular/cdk']).toBe(
+      'http://localhost:4300/_angular_cdk.js',
+    );
+    expect(model.remotes.find((remote) => remote.isHost)!.resolvedScopeUrl).toBe(
+      'http://localhost:4300/',
+    );
+  });
+
+  it('falls back to the page URL for a capture without a document base', () => {
+    const model = ingestSnapshot(deepRouteSnapshot(undefined));
+    expect(model.effectiveMap.imports['@angular/cdk']).toBe(
+      'http://localhost:4300/film/_angular_cdk.js',
+    );
+  });
+
+  it('falls back to the page URL when an edited export carries a relative base', () => {
+    // The collector never writes a relative base; only a hand-edited export can.
+    const model = ingestSnapshot(deepRouteSnapshot('/rel/'));
+    expect(model.effectiveMap.imports['@angular/cdk']).toBe(
+      'http://localhost:4300/film/_angular_cdk.js',
+    );
   });
 });
 
@@ -762,7 +823,7 @@ describe('ingestSnapshot — provenance carry', () => {
       schemaVersion: 1,
       pageUrl: 'https://lutzleonhardt.de/frankenstein-meeting-room/',
       capturedAt: '2026-08-11T11:56:25.504Z',
-      collectorVersion: 'nf-devtools-collector/7',
+      collectorVersion: 'nf-devtools-collector/8',
       generation: 'v4',
       runtimeSource: {
         storage: 'globalThis',

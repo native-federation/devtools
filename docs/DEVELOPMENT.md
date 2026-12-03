@@ -191,6 +191,10 @@ each one a single template literal with no page-derived text:
 | `shim-map-probe.ts` | `importShim` is a data property | `importShim.getImportMap()`, the one sanctioned page-function call |
 | `storage-probe.ts` | the descriptor names web storage | the four `<namespace>.<key>` items from `localStorage` / `sessionStorage`, as named own properties (never `getItem`) |
 
+The page metadata reads the platform accessors on `document`/`location`
+(`readyState`, `baseURI`, `origin`, `pathname`) directly, each bounded and
+contained; a throwing `baseURI` costs only the base.
+
 Without the descriptor no registry is read at all and the panel shows itself
 disabled. The gate for the storage probe (`storageProbeIndicated`) is shared
 by the bridge and the fixture pipeline. Custom storage adapters are reported as

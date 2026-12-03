@@ -335,16 +335,19 @@ function normalizeParticipantAnchor(
   };
 }
 
+const BASE_EVIDENCE_PATH: Record<ResolutionBase['source'], readonly EvidencePathSegment[]> = {
+  'shim-effective-map': ['importMaps', 'effective'],
+  'document-base': ['capture', 'baseUrl'],
+  'page-url': ['capture', 'pageUrl'],
+};
+
 function constructCandidateUrl(
   base: ResolutionBase,
   remotes: Record<string, RemoteV1>,
   ownerRemote: string,
   file: string,
 ): CandidateUrlResult {
-  const baseEvidence =
-    base.source === 'shim-effective-map'
-      ? presentEvidence(['importMaps', 'effective'])
-      : presentEvidence(['capture', 'pageUrl']);
+  const baseEvidence = presentEvidence([...BASE_EVIDENCE_PATH[base.source]]);
   const scopePath: EvidencePathSegment[] = ['runtime', 'remotes', ownerRemote, 'scopeUrl'];
   if (!hasOwn(remotes, ownerRemote)) {
     return {
