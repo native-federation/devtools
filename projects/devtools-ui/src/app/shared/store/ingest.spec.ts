@@ -78,7 +78,7 @@ function seededParticipant(
 }
 
 describe('ingestSnapshot — canonical registry evidence (T1-AC-06)', () => {
-  it('wires canonical records into the model and projects legacy shared rows one way', () => {
+  it('wires canonical records into the model', () => {
     const model = ingestSnapshot(FIXTURES['co-declared-share']);
     const evidence = model.registryEvidence;
 
@@ -88,7 +88,7 @@ describe('ingestSnapshot — canonical registry evidence (T1-AC-06)', () => {
     expect(evidence.versionRegistrations[0].participantDeclarationIds).toEqual(
       evidence.participantDeclarations.map((declaration) => declaration.id),
     );
-    expect(model.sharedRows.map((row) => row.participant)).toEqual(['mfe1', 'mfe2']);
+    expect(evidence.participantDeclarations.map((d) => d.participant)).toEqual(['mfe1', 'mfe2']);
   });
 });
 
@@ -233,7 +233,6 @@ describe('ingestSnapshot — effective consumer resolutions (T3-AC-02, T3-AC-03)
         match: 'exact',
       },
     });
-    expect(model.sharedRows[0].resolution).toBeNull();
   });
 
   it('SEEDED: keeps a missing consumer scope unknown despite a top-level mapping', () => {
@@ -283,7 +282,6 @@ describe('ingestSnapshot — effective consumer resolutions (T3-AC-02, T3-AC-03)
       mapEntry: null,
       unknownReasons: ['missing-consumer-scope'],
     });
-    expect(model.sharedRows[0].resolution).toBeNull();
   });
 
   it('SEEDED: keeps shim-only evidence unknown when document-map collection is unavailable', () => {
@@ -327,7 +325,6 @@ describe('ingestSnapshot — effective consumer resolutions (T3-AC-02, T3-AC-03)
       mapEntry: null,
       unknownReasons: ['missing-map-channel'],
     });
-    expect(model.sharedRows[0].resolution).toBeNull();
   });
 
   it('uses native document maps when the captured shim effective map is empty', () => {
@@ -544,83 +541,22 @@ describe('ingestSnapshot — native map on a deep route (document base)', () => 
   });
 });
 
-describe('ingestSnapshot — core relation (T6-AC-01)', () => {
-  it('keeps the clean-skip skip row and its participant intact', () => {
-    const model = ingestSnapshot(FIXTURES['clean-skip']);
-
-    expect(model.sharedRows).toEqual([
-      {
-        scope: '__GLOBAL__',
-        packageName: '@nf-lab/conflict-lib',
-        tag: '2.0.0',
-        action: 'share',
-        dirty: false,
-        host: false,
-        participant: 'mfe2',
-        requiredVersion: '>=1.0.0 <3.0.0',
-        strictVersion: false,
-        bundle: 'browser-shared',
-        cached: true,
-        servedFiles: [
-          { entry: '@nf-lab/conflict-lib', file: '_nf_lab_conflict_lib.jvcc6K1csg.js' },
-        ],
-        generation: 'v4.5',
-        resolution: {
-          targetUrl: 'http://localhost:4300/mfe2/_nf_lab_conflict_lib.jvcc6K1csg.js',
-          hasIntegrity: false,
-        },
-      },
-      {
-        scope: '__GLOBAL__',
-        packageName: '@nf-lab/conflict-lib',
-        tag: '1.0.0',
-        action: 'skip',
-        dirty: false,
-        host: false,
-        participant: 'mfe1',
-        requiredVersion: '>=1.0.0 <3.0.0',
-        strictVersion: false,
-        bundle: 'browser-shared',
-        cached: false,
-        servedFiles: [
-          { entry: '@nf-lab/conflict-lib', file: '_nf_lab_conflict_lib.JF7uEdSVsN.js' },
-        ],
-        generation: 'v4.5',
-        // The map serves the winning 2.0.0 copy to every scope context — the
-        // skip participant's own file has no map entry.
-        resolution: {
-          targetUrl: 'http://localhost:4300/mfe2/_nf_lab_conflict_lib.jvcc6K1csg.js',
-          hasIntegrity: false,
-        },
-      },
-    ]);
-  });
-
-  it('splits the strict-split 1.0.0 tag into distinct skip and scope rows with their own participants', () => {
-    const model = ingestSnapshot(FIXTURES['strict-split']);
-
-    expect(model.sharedRows.map((row) => [row.tag, row.action, row.participant])).toEqual([
-      ['2.0.0', 'share', '__NF-HOST__'],
-      ['1.0.0', 'scope', 'mfe3'],
-      ['1.0.0', 'skip', 'mfe1'],
-    ]);
-  });
-});
-
 describe('ingestSnapshot — frankenstein-live (T6-AC-02)', () => {
   const model = ingestSnapshot(FIXTURES['frankenstein-live']);
 
   it('yields 20 packages with one participant each', () => {
-    expect(model.sharedRows).toHaveLength(20);
-    const packageNames = new Set(model.sharedRows.map((row) => row.packageName));
-    expect(packageNames.size).toBe(20);
+    const evidence = model.registryEvidence;
+    expect(evidence.sharedExternals).toHaveLength(20);
+    expect(evidence.participantDeclarations).toHaveLength(20);
   });
 
-  it('joins every row to an integrity-covered absolute map target', () => {
-    for (const row of model.sharedRows) {
-      expect(row.resolution).not.toBeNull();
-      expect(row.resolution!.targetUrl).toMatch(/^https:\/\/lutzleonhardt\.de\//);
-      expect(row.resolution!.hasIntegrity).toBe(true);
+  it('maps every package to an integrity-covered absolute map target', () => {
+    expect(model.effectiveConsumerResolutions).toHaveLength(20);
+    for (const resolution of model.effectiveConsumerResolutions) {
+      expect(resolution.status).toBe('mapped');
+      if (resolution.status !== 'mapped') continue;
+      expect(resolution.targetUrl).toMatch(/^https:\/\/lutzleonhardt\.de\//);
+      expect(resolution.hasIntegrity).toBe(true);
     }
   });
 
@@ -632,52 +568,55 @@ describe('ingestSnapshot — frankenstein-live (T6-AC-02)', () => {
 });
 
 describe('ingestSnapshot — chunk union (T6-AC-04)', () => {
-  it('reclassifies non-dense @nf-internal scoped externals into mapped chunk groups', () => {
+  it('reclassifies non-dense @nf-internal scoped externals into chunk groups', () => {
     const model = ingestSnapshot(FIXTURES['non-dense']);
+    const groups = model.resolutionProjection.chunkGroups;
 
-    expect(model.chunkGroups).toHaveLength(7);
-    for (const group of model.chunkGroups) {
+    expect(groups).toHaveLength(7);
+    for (const group of groups) {
       expect(group.origin).toBe('scoped-pseudo-external');
-      expect(group.owningRemote).toBe('mfe3');
+      expect(group.emitterRemote).toBe('mfe3');
       expect(group.pseudoPackage).toMatch(/^@nf-internal\//);
       expect(group.bundleName).toBeNull();
       expect(group.files).toHaveLength(1);
-      expect(group.mapped).toBe(true);
     }
-    // Chunks never count as packages — in either package entity.
-    expect(model.scopedPackages).toEqual([]);
-    expect(model.sharedRows.some((row) => row.packageName.startsWith('@nf-internal/'))).toBe(false);
-    expect(new Set(model.sharedRows.map((row) => row.packageName)).size).toBe(14);
+    // Chunks never count as packages: none is shared, and every private registration is a chunk.
+    const packages = model.registryEvidence.sharedExternals.map((e) => e.packageName);
+    expect(packages.some((name) => name.startsWith('@nf-internal/'))).toBe(false);
+    expect(new Set(packages).size).toBe(14);
+    const privates = model.registryEvidence.privateRegistrations.map((r) => r.packageName);
+    expect(privates).toHaveLength(7);
+    expect(privates.every((name) => name.startsWith('@nf-internal/'))).toBe(true);
   });
 
   it('collects frankenstein-live chunks from shared-chunks bundle lists (host only)', () => {
     const model = ingestSnapshot(FIXTURES['frankenstein-live']);
 
+    const groups = model.resolutionProjection.chunkGroups;
     expect(
-      model.chunkGroups.map((group) => [
-        group.owningRemote,
+      groups.map((group) => [
+        group.emitterRemote,
         group.bundleName,
         group.files.length,
         group.origin,
-        group.mapped,
       ]),
     ).toEqual([
-      ['__NF-HOST__', 'browser-angular_common', 1, 'shared-chunks', true],
-      ['__NF-HOST__', 'browser-rxjs', 1, 'shared-chunks', true],
-      ['__NF-HOST__', 'browser-angular_core', 5, 'shared-chunks', true],
+      ['__NF-HOST__', 'browser-angular_common', 1, 'shared-chunks'],
+      ['__NF-HOST__', 'browser-angular_core', 5, 'shared-chunks'],
+      ['__NF-HOST__', 'browser-rxjs', 1, 'shared-chunks'],
     ]);
     // The structural zero-entry 'mapping-or-exposed' list contributes no group.
-    expect(model.chunkGroups.some((group) => group.bundleName === 'mapping-or-exposed')).toBe(
-      false,
-    );
+    expect(groups.some((group) => group.bundleName === 'mapping-or-exposed')).toBe(false);
   });
 
   it('keeps true scoped packages as scoped externals', () => {
     const model = ingestSnapshot(FIXTURES['scoped']);
 
-    expect(model.chunkGroups).toEqual([]);
-    expect(model.sharedRows).toEqual([]);
-    expect(model.scopedPackages.map((row) => [row.scope, row.packageName, row.tag])).toEqual([
+    expect(model.resolutionProjection.chunkGroups).toEqual([]);
+    expect(model.registryEvidence.sharedExternals).toEqual([]);
+    expect(
+      model.registryEvidence.privateRegistrations.map((r) => [r.ownerRemote, r.packageName, r.tag]),
+    ).toEqual([
       ['mfe1', '@nf-lab/conflict-lib', '1.0.0'],
       ['mfe2', '@nf-lab/conflict-lib', '2.0.0'],
     ]);
@@ -685,52 +624,22 @@ describe('ingestSnapshot — chunk union (T6-AC-04)', () => {
 });
 
 describe('ingestSnapshot — ordering and lazy repositories (T6-AC-05)', () => {
-  it('SEEDED: sorts version rows (semver desc, action) regardless of input order', () => {
-    const snapshot = seededSnapshot({
-      sharedExternals: {
-        __GLOBAL__: {
-          pkg: {
-            dirty: false,
-            versions: [
-              { tag: '1.0.0', action: 'share', host: false, remotes: [seededParticipant('a')] },
-              { tag: '10.0.0', action: 'share', host: false, remotes: [seededParticipant('b')] },
-              {
-                tag: '2.0.0-rc.1',
-                action: 'share',
-                host: false,
-                remotes: [seededParticipant('c')],
-              },
-              { tag: '2.0.0', action: 'skip', host: false, remotes: [seededParticipant('d')] },
-              { tag: '2.0.0', action: 'share', host: false, remotes: [seededParticipant('e')] },
-            ],
-          },
-        },
-      },
-    });
-
-    expect(ingestSnapshot(snapshot).sharedRows.map((row) => [row.tag, row.action])).toEqual([
-      ['10.0.0', 'share'],
-      ['2.0.0', 'share'],
-      ['2.0.0', 'skip'],
-      ['2.0.0-rc.1', 'share'],
-      ['1.0.0', 'share'],
-    ]);
-  });
-
   it('treats the absent and the empty repository key alike', () => {
     // scoped: shared-externals ABSENT in the capture; frankenstein-live:
     // scoped-externals present as {} — both ingest to zero rows.
-    expect(ingestSnapshot(FIXTURES['scoped']).sharedRows).toEqual([]);
-    expect(ingestSnapshot(FIXTURES['frankenstein-live']).scopedPackages).toEqual([]);
+    expect(ingestSnapshot(FIXTURES['scoped']).registryEvidence.sharedExternals).toEqual([]);
+    expect(
+      ingestSnapshot(FIXTURES['frankenstein-live']).registryEvidence.privateRegistrations,
+    ).toEqual([]);
   });
 
   it('ingests a runtime-less snapshot to empty entities with unknown generation', () => {
     const model = ingestSnapshot(FIXTURES['synthetic-missing-channel']);
 
-    expect(model.sharedRows).toEqual([]);
-    expect(model.scopedPackages).toEqual([]);
+    expect(model.registryEvidence.sharedExternals).toEqual([]);
+    expect(model.registryEvidence.privateRegistrations).toEqual([]);
     expect(model.remotes).toEqual([]);
-    expect(model.chunkGroups).toEqual([]);
+    expect(model.resolutionProjection.chunkGroups).toEqual([]);
     expect(model.provenance.generation).toBe('unknown');
     expect(model.mapMode).toBe('native');
   });
@@ -764,8 +673,8 @@ describe('ingestSnapshot — seeded shapes and joins (T6-AC-06)', () => {
       },
     });
 
-    const rows = ingestSnapshot(snapshot).sharedRows;
-    expect(rows.map((row) => [row.participant, row.generation])).toEqual([
+    const declarations = ingestSnapshot(snapshot).registryEvidence.participantDeclarations;
+    expect(declarations.map((d) => [d.participant, d.generation])).toEqual([
       ['released', 'v4'],
       ['v45', 'v4.5'],
     ]);
@@ -794,10 +703,9 @@ describe('ingestSnapshot — seeded shapes and joins (T6-AC-06)', () => {
       },
     });
 
-    const rows = ingestSnapshot(snapshot).sharedRows;
-    expect(rows).toHaveLength(1);
-    expect(rows[0].servedFiles).toEqual([]);
-    expect(rows[0].resolution).toBeNull();
+    const declarations = ingestSnapshot(snapshot).registryEvidence.participantDeclarations;
+    expect(declarations).toHaveLength(1);
+    expect(declarations[0].entrypointCandidateIds).toEqual([]);
   });
 
   it('joins an expose through the literal /./ specifier infix (corpus-backed)', () => {

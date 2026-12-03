@@ -6,14 +6,12 @@
  * unmerged in the DTO; they meet here only through explicit,
  * corpus-verified joins. The effective map is computed from document tags,
  * then the canonical consumer resolver records mapped, unmapped, blocked, or
- * unknown outcomes before compatibility rows project those results.
+ * unknown outcomes.
  */
 import type {
   ChannelsV1,
-  GenerationV1,
   CacheStateV1,
   RuntimeSourceV1,
-  ServedFileV1,
   SnapshotGenerationV1,
 } from 'devtools-bridge';
 
@@ -54,43 +52,6 @@ export interface StoreProvenance {
   saveFailed: boolean;
 }
 
-/** Joined effective resolution of one participant row. */
-export interface EffectiveResolution {
-  targetUrl: string;
-  hasIntegrity: boolean;
-}
-
-/**
- * One row of the core relation, keyed
- * (scope, package, version tag, action, participant).
- *
- * `scope` is the share-scope name verbatim — '__GLOBAL__', a scope URL, or
- * a `strict` scope. The strict scope pins `requiredVersion` to the exact
- * tag at store time (config ranges lost); the scope name stays on the row
- * so Task-7 derivations can flag it.
- */
-export interface SharedParticipantRow {
-  scope: string;
-  packageName: string;
-  tag: string;
-  action: string;
-  /** Package-level dirty flag, denormalized onto each row. */
-  dirty: boolean;
-  /** Version-level: the host provides this version. */
-  host: boolean;
-  /** Remote name; '__NF-HOST__' is the host's own registration. */
-  participant: string;
-  requiredVersion: string;
-  strictVersion: boolean;
-  bundle: string | null;
-  cached: boolean;
-  /** Normalized served files (Task-4 mapper output — never the raw spelling). */
-  servedFiles: ServedFileV1[];
-  generation: GenerationV1;
-  /** Compatibility projection of a mapped canonical result; otherwise null. */
-  resolution: EffectiveResolution | null;
-}
-
 export interface ExposeJoin {
   moduleName: string;
   file: string;
@@ -112,38 +73,6 @@ export interface RemoteEntity {
   exposes: ExposeJoin[];
   /** File name → SRI hash, as recorded per remote. */
   integrity: Record<string, string>;
-}
-
-/**
- * A true scoped package. Secondary-entry externals (`pkg/subpath`) stay
- * their own rows at ingest — parent linking is a Task-7 derivation.
- */
-export interface ScopedPackageRow {
-  scope: string;
-  packageName: string;
-  tag: string;
-  bundle: string | null;
-  entries: Record<string, string>;
-}
-
-export type ChunkOrigin = 'scoped-pseudo-external' | 'shared-chunks';
-
-/**
- * A chunk group of its owning remote, reclassified from the union of both
- * chunk sources: `@nf-internal/` pseudo-externals in scoped-externals
- * (v4.5 non-dense builds) and `shared-chunks` bundle lists (v4/dense).
- * Chunk groups never count as packages.
- */
-export interface ChunkGroup {
-  owningRemote: string;
-  /** Bundle name when the source carries one. */
-  bundleName: string | null;
-  /** The `@nf-internal/...` package name for reclassified scoped externals. */
-  pseudoPackage: string | null;
-  origin: ChunkOrigin;
-  files: string[];
-  /** Every file resolves to a target of the effective map. */
-  mapped: boolean;
 }
 
 /** One flattened entry of the effective map. */
@@ -173,10 +102,6 @@ export interface FederationModel {
    * completeness. Migrated views and any future graph read this surface.
    */
   resolutionProjection: CanonicalResolutionProjection;
-  /** Sorted (scope, package, semver tag desc, action); participants keep registry order. */
-  sharedRows: SharedParticipantRow[];
-  scopedPackages: ScopedPackageRow[];
   remotes: RemoteEntity[];
-  chunkGroups: ChunkGroup[];
   importMapEntries: ImportMapEntryRow[];
 }
