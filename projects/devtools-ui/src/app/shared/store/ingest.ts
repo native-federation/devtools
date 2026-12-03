@@ -251,6 +251,7 @@ export function ingestSnapshot(snapshot: SnapshotV1): FederationModel {
       generation: runtime?.generation ?? 'unknown',
       runtimeSource: snapshot.runtimeSource ?? null,
       cacheState: runtime?.cacheState ?? null,
+      saveFailed: runtime?.cacheState === null,
     },
     coverage: deriveCaptureCoverage(runtime ?? null),
     channels: snapshot.channels,

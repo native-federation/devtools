@@ -13,7 +13,7 @@ export const poolTagIslandedFixture: SnapshotV1 = {
     "pageUrl": "http://localhost:4300/",
     "capturedAt": "2026-10-20T08:59:23.671Z",
     "mode": "passive",
-    "collectorVersion": "nf-devtools-collector/8"
+    "collectorVersion": "nf-devtools-collector/9"
   },
   "channels": {
     "nativeFederationGlobals": {

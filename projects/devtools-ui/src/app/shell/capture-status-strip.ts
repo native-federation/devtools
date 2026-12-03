@@ -39,6 +39,7 @@ export class CaptureStatusStrip {
       generation: derived.generationBadge.generation,
       runtimeSource: model.provenance.runtimeSource,
       coverage: model.coverage,
+      saveFailed: model.provenance.saveFailed,
     };
   });
 

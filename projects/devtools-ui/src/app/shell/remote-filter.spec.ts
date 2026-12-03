@@ -22,7 +22,6 @@ function coverageOf(overrides: Record<string, RemoteCoverage> = {}, unlisted = 0
     incompleteScopes: [],
     unlistedRemotes: unlisted,
     known: true,
-    writeFailed: false,
   };
 }
 
