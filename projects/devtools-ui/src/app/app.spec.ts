@@ -35,6 +35,18 @@ class SequenceSnapshotProvider implements SnapshotProvider {
   }
 }
 
+class NavigatingSnapshotProvider extends StubSnapshotProvider {
+  private listener: (() => void) | null = null;
+
+  onNavigated(listener: () => void): void {
+    this.listener = listener;
+  }
+
+  navigate(): void {
+    this.listener?.();
+  }
+}
+
 /** Flush the store's pending capture promise, then re-render. */
 async function settle(fixture: { whenStable(): Promise<unknown>; detectChanges(): void }) {
   await new Promise((resolve) => setTimeout(resolve));
@@ -322,6 +334,27 @@ describe('App', () => {
     expect(el.querySelector('.shell-status')?.textContent).toContain('synthetic-fixture.example');
     expect(el.querySelector<HTMLButtonElement>('.shell-refresh')!.disabled).toBe(false);
     expect(el.querySelector<HTMLButtonElement>('.shell-export')!.disabled).toBe(false);
+  });
+
+  // F10: after the inspected page navigates the shown capture is marked
+  // stale next to its date; Refresh clears the mark.
+  it('marks the capture stale after a navigation until refresh', async () => {
+    const provider = new NavigatingSnapshotProvider();
+    TestBed.overrideProvider(SNAPSHOT_PROVIDER, { useValue: provider });
+    const fixture = TestBed.createComponent(App);
+    await settle(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.shell-status-stale')).toBeNull();
+
+    provider.navigate();
+    await fixture.whenStable();
+    expect(el.querySelector('.shell-status-date + .shell-status-stale')?.textContent?.trim()).toBe(
+      'page navigated since this capture — Refresh to update',
+    );
+
+    el.querySelector<HTMLButtonElement>('.shell-refresh')!.click();
+    await settle(fixture);
+    expect(el.querySelector('.shell-status-stale')).toBeNull();
   });
 
   // Dev environment only: the fixture picker mounts in the status line via

@@ -38,10 +38,14 @@ export type SnapshotState =
 export class FederationStore {
   private readonly provider = inject(SNAPSHOT_PROVIDER);
   private readonly current = signal<SnapshotState>({ status: 'capturing' });
+  private readonly navigated = signal(false);
   /** Guards against an older in-flight capture overwriting a newer one. */
   private captureSeq = 0;
 
   readonly state = this.current.asReadonly();
+
+  // True once the inspected page navigated after the current capture started.
+  readonly stale = this.navigated.asReadonly();
 
   /** Normalized entity model; null while capturing and on capture error. */
   readonly model = computed<FederationModel | null>(() => {
@@ -56,12 +60,14 @@ export class FederationStore {
   });
 
   constructor() {
+    this.provider.onNavigated?.(() => this.navigated.set(true));
     void this.refresh();
   }
 
   /** Re-invoke `captureSnapshot()` through the provider. */
   async refresh(): Promise<void> {
     const seq = ++this.captureSeq;
+    this.navigated.set(false);
     this.current.set({ status: 'capturing' });
     try {
       const snapshot = await this.provider.captureSnapshot();

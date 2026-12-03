@@ -17,13 +17,25 @@ class ManualSnapshotProvider implements SnapshotProvider {
   }
 }
 
+/** Manual provider that also reports inspected-page navigations on command. */
+class NavigatingSnapshotProvider extends ManualSnapshotProvider {
+  readonly listeners: Array<() => void> = [];
+
+  onNavigated(listener: () => void): void {
+    this.listeners.push(listener);
+  }
+
+  navigate(): void {
+    this.listeners.forEach((listener) => listener());
+  }
+}
+
 /** Flush resolved capture promises through the microtask queue. */
 function flush(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve));
 }
 
-function setup() {
-  const provider = new ManualSnapshotProvider();
+function setup<P extends ManualSnapshotProvider>(provider: P = new ManualSnapshotProvider() as P) {
   TestBed.configureTestingModule({
     providers: [{ provide: SNAPSHOT_PROVIDER, useValue: provider }],
   });
@@ -105,5 +117,39 @@ describe('FederationStore', () => {
     expect(state.status === 'error' && state.message).toBe('capture failed');
     expect(store.model()).toBeNull();
     expect(store.derived()).toBeNull();
+  });
+
+  // F10: a navigation of the inspected page marks the capture stale until the
+  // next refresh; providers without navigation events never mark it.
+  it('marks the capture stale on navigation and clears it on refresh', async () => {
+    const { provider, store } = setup(new NavigatingSnapshotProvider());
+    provider.pending[0].resolve(structuredClone(FIXTURES['frankenstein-live']));
+    await flush();
+    expect(provider.listeners).toHaveLength(1);
+    expect(store.stale()).toBe(false);
+
+    provider.navigate();
+    expect(store.stale()).toBe(true);
+
+    void store.refresh();
+    expect(store.stale()).toBe(false);
+  });
+
+  // The page may reload while a capture is in flight; that capture may hold
+  // either page, so it lands already stale.
+  it('marks a capture stale when the page navigates while it is pending', async () => {
+    const { provider, store } = setup(new NavigatingSnapshotProvider());
+    provider.navigate();
+    provider.pending[0].resolve(structuredClone(FIXTURES['frankenstein-live']));
+    await flush();
+    expect(store.state().status).toBe('captured');
+    expect(store.stale()).toBe(true);
+  });
+
+  it('never marks the capture stale for a provider without navigation events', async () => {
+    const { provider, store } = setup();
+    provider.pending[0].resolve(structuredClone(FIXTURES['frankenstein-live']));
+    await flush();
+    expect(store.stale()).toBe(false);
   });
 });
