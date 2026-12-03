@@ -554,6 +554,7 @@ describe('ingestSnapshot — frankenstein-live (T6-AC-02)', () => {
     expect(model.effectiveConsumerResolutions).toHaveLength(20);
     for (const resolution of model.effectiveConsumerResolutions) {
       expect(resolution.status).toBe('mapped');
+      if (resolution.status !== 'mapped') continue;
       expect(resolution.targetUrl).toMatch(/^https:\/\/lutzleonhardt\.de\//);
       expect(resolution.hasIntegrity).toBe(true);
     }
