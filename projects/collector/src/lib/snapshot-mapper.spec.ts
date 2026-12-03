@@ -98,7 +98,7 @@ function makeRawAnchorProbe(
 
   return {
     schemaVersion: 'passive-probe/9',
-    page: { origin: 'https://edge.example', path: '/', readyState: 'complete' },
+    page: { origin: 'https://edge.example', path: '/' },
     globals: {
       nativeFederation: {
         source: { type: 'globalThis', namespace: '__NATIVE_FEDERATION__' },
@@ -731,7 +731,7 @@ describe('URL sanitization (T7-AC-05)', () => {
         },
         'shared-chunks': {},
       },
-      document: { readyState: 'complete', querySelectorAll: () => [mapNode] },
+      document: { querySelectorAll: () => [mapNode] },
       importShim,
     });
 
@@ -842,7 +842,7 @@ describe('document map tag content', () => {
   });
   const captureTags = (nodes: unknown[]): SnapshotV1 => {
     const sandbox = makeBarePage({
-      document: { readyState: 'complete', querySelectorAll: () => nodes },
+      document: { querySelectorAll: () => nodes },
     });
     const raw = evaluateProbe(PASSIVE_PROBE_SOURCE, sandbox);
     return mapProbeResult(raw, null, { capturedAt: CAPTURED_AT });
@@ -1001,7 +1001,6 @@ describe('document base URL', () => {
     const snapshot = withPage({
       origin: 'https://x.example',
       path: '/app/film/1',
-      readyState: 'complete',
       baseUri: 'https://x.example/app/?q=1#h',
     });
     expect(snapshot.capture.pageUrl).toBe('https://x.example/app/film/1');
@@ -1012,7 +1011,6 @@ describe('document base URL', () => {
     const snapshot = withPage({
       origin: 'https://x.example',
       path: '/app/',
-      readyState: 'complete',
       baseUri: null,
     });
     expect('baseUrl' in snapshot.capture).toBe(false);
@@ -1024,7 +1022,6 @@ describe('document base URL', () => {
     const snapshot = withPage({
       origin: 'https://x.example',
       path: '/app/',
-      readyState: 'complete',
       baseUri,
     });
     expect('baseUrl' in snapshot.capture).toBe(false);

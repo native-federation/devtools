@@ -25,8 +25,7 @@
  * descriptor-level reads only — it never invokes getters or any page
  * function, and it never writes page state. The one exception is the page
  * metadata: the platform accessors on `location` and `document` (`origin`,
- * `pathname`, `readyState`, `baseURI`) are read directly, bounded and
- * contained. Proxies are transparent and
+ * `pathname`, `baseURI`) are read directly, bounded and contained. Proxies are transparent and
  * undetectable; a proxied value observes the descriptor reads and
  * `Object.keys` calls through its traps. Against proxies the guarantee is
  * containment: every access is wrapped, a throwing trap becomes a
@@ -422,11 +421,10 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
 
   // A hostile last repository must not starve the page metadata.
   retainedChars = 0;
-  const page = { origin: null, path: null, readyState: null, baseUri: null };
+  const page = { origin: null, path: null, baseUri: null };
   try {
     page.origin = boundedString(globalThis.location.origin, "page.origin");
     page.path = boundedString(globalThis.location.pathname, "page.path");
-    page.readyState = boundedString(globalThis.document.readyState, "page.readyState");
   } catch {
     addError("probe", "page-metadata-unavailable", "page");
   }

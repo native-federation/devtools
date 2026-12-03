@@ -197,7 +197,7 @@ each one a single template literal with no page-derived text:
 | `storage-probe.ts` | the descriptor names web storage | the four `<namespace>.<key>` items from `localStorage` / `sessionStorage`, as named own properties (never `getItem`) |
 
 The page metadata reads the platform accessors on `document`/`location`
-(`readyState`, `baseURI`, `origin`, `pathname`) directly, each bounded and
+(`baseURI`, `origin`, `pathname`) directly, each bounded and
 contained; a throwing `baseURI` costs only the base.
 
 Without the descriptor no registry is read at all and the panel shows itself

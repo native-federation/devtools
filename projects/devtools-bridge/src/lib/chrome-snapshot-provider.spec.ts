@@ -6,7 +6,7 @@ import { ChromeSnapshotProvider } from './chrome-snapshot-provider';
 // minimal but schema-valid shapes (see the collector's passive probe).
 const rawProbe = (importShim: Record<string, unknown>) => ({
   schemaVersion: 'passive-probe/9',
-  page: { origin: 'https://lab.example', path: '/app', readyState: 'complete' },
+  page: { origin: 'https://lab.example', path: '/app' },
   globals: {
     // No __NF_ORCHESTRATOR__ hook: the probe reads no registry.
     nativeFederation: { source: null },
