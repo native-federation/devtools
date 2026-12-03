@@ -26,5 +26,8 @@ export const COLLECTOR_VERSION = 'nf-devtools-collector/11';
 export const NO_ORCHESTRATOR_HOOK_REASON =
   'window.__NF_ORCHESTRATOR__ is not defined (published by orchestrator 4.7+)';
 
+export const SHIM_NOT_READ_WITHOUT_HOOK_REASON =
+  'importShim is not read without the __NF_ORCHESTRATOR__ hook';
+
 export const UNREADABLE_ORCHESTRATOR_HOOK_REASON =
   'window.__NF_ORCHESTRATOR__ lists no readable storage entry';
