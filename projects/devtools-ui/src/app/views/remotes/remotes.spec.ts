@@ -16,6 +16,7 @@ import {
 } from 'devtools-bridge';
 
 import { provideParticipantColors } from '../../shared/store/participant-colors-provider';
+import { SAVE_FAILED_NOTE, saveFailedSnapshot } from '../../shared/testing/save-failed';
 import { RemotesView } from './remotes';
 
 class FixtureSnapshotProvider implements SnapshotProvider {
@@ -502,6 +503,19 @@ describe('RemotesView', () => {
     expect(el.textContent).not.toMatch(/\bused by\b/);
     expect(el.textContent).not.toMatch(/\bloaded\b/);
     expect(el.querySelector('[title]:not(.chip)')).toBeNull();
+  });
+
+  // s38a: the detail must not say "declares no shared packages" for externals that were never saved.
+  it('names the failed save in place of the empty Runs table', async () => {
+    const fixture = await createView({
+      fixture: saveFailedSnapshot({ partial: true }),
+      select: 'whiteboard',
+    });
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('tbody.run')).toBeNull();
+    expect(el.querySelector('nf-remote-detail')?.textContent).toContain(SAVE_FAILED_NOTE);
+    expect(el.textContent).not.toContain('declares no shared packages');
   });
 
   it('renders an honest observation when no snapshot is captured', async () => {

@@ -10,6 +10,7 @@ import { FIXTURES, NF_HOST, SnapshotV1 } from 'devtools-bridge';
 import type { FederationModel } from '../../shared/store/federation-model';
 import { ingestSnapshot } from '../../shared/store/ingest';
 import { registryReasonOf } from '../../shared/testing/registry-reason';
+import { SAVE_FAILED_NOTE, saveFailedSnapshot } from '../../shared/testing/save-failed';
 import {
   RemoteDetailVm,
   RemotesUiState,
@@ -1298,5 +1299,24 @@ describe('buildRemoteDetail — pool chips (share-pools T5)', () => {
   it('T5-AC-01: the orphan tag is flagged on its declaring remote', () => {
     const core = runOf(detailOf('pool-tag-orphan', 'mfe1'), '@nf-lab/ui-core');
     expect(core.pool).toMatchObject({ tag: 'ui', orphan: true });
+  });
+});
+
+// s38a: the remotes were saved, their shared externals were not, so every Runs table is empty.
+describe('buildRemotesVm — failed save', () => {
+  it('names the failed save where a remote would declare no shared packages', () => {
+    const model = ingestSnapshot(saveFailedSnapshot({ partial: true }));
+    for (const remote of model.remotes) {
+      const detail = buildRemotesVm(model, { selectedName: remote.name }).detail!;
+      expect(detail.runs.rows).toEqual([]);
+      expect(detail.runsEmptyNote).toBe(SAVE_FAILED_NOTE);
+    }
+  });
+
+  it('keeps "declares no shared packages" when the registry was saved', () => {
+    const model = modelOf('synthetic-local-storage');
+    expect(buildRemotesVm(model, { selectedName: 'mfe1' }).detail!.runsEmptyNote).toBe(
+      'declares no shared packages',
+    );
   });
 });

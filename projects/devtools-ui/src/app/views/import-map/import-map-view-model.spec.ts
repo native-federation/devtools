@@ -31,6 +31,7 @@ import type {
 import type { FederationModel } from '../../shared/store/federation-model';
 import { ingestSnapshot } from '../../shared/store/ingest';
 import { registryReasonOf } from '../../shared/testing/registry-reason';
+import { SAVE_FAILED_NOTE, saveFailedSnapshot } from '../../shared/testing/save-failed';
 import type { ChunkGroupId } from '../../shared/store/resolution';
 import {
   IMPORT_MAP_CAPTION,
@@ -1127,6 +1128,24 @@ describe('buildImportMapVm — caption and empty states (T9.5-AC-05)', () => {
 
   it('adds no registry note when the registry is readable', () => {
     expect(vmOf('frankenstein-live').registryNote).toBeNull();
+  });
+
+  // s38a: without the unsaved externals every package group reads UNREFERENCED.
+  it('notes a failed save when the registry was saved only in part', () => {
+    const vm = buildImportMapVm(ingestSnapshot(saveFailedSnapshot({ partial: true })), {
+      selected: null,
+    });
+    expect(vm.sections.length).toBeGreaterThan(0);
+    expect(vm.registryNote).toBe(SAVE_FAILED_NOTE);
+  });
+
+  // x-save-failed: later writes may be missing even when the views look complete.
+  it('notes a failed save on a populated import map', () => {
+    const vm = buildImportMapVm(ingestSnapshot(saveFailedSnapshot({ partial: false })), {
+      selected: null,
+    });
+    expect(allRows(vm).some((row) => row.claims.length > 0)).toBe(true);
+    expect(vm.registryNote).toBe(SAVE_FAILED_NOTE);
   });
 
   it("renders the honest empty state for both mapMode 'none' paths — no invented map", () => {

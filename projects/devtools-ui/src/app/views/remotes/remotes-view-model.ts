@@ -19,7 +19,7 @@ import {
   buildCanonicalIndexes,
   countClaim,
   isHostRemote,
-  registryChannelNote,
+  registryNote,
 } from '../../shared/view-conventions';
 import { RemoteDetailVm, buildRemoteDetail } from './remotes-detail-vm';
 import { KIND_LABELS, RunsKind, buildRuns } from './remotes-runs-vm';
@@ -141,7 +141,7 @@ export function buildRemotesVm(model: FederationModel, ui: RemotesUiState): Remo
     boundaryNote: REMOTES_BOUNDARY_NOTE,
     emptyNote:
       all.length === 0
-        ? (registryChannelNote(model) ?? 'no remotes in this capture')
+        ? (registryNote(model) ?? 'no remotes in this capture')
         : rows.length === 0
           ? 'every remote is hidden by the remote filter'
           : null,

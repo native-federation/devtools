@@ -18,6 +18,7 @@ import { FIXTURES, SnapshotV1 } from 'devtools-bridge';
 import type { FederationModel } from '../../shared/store/federation-model';
 import { ingestSnapshot } from '../../shared/store/ingest';
 import { registryReasonOf } from '../../shared/testing/registry-reason';
+import { SAVE_FAILED_NOTE, saveFailedSnapshot } from '../../shared/testing/save-failed';
 import {
   CountVm,
   PackageDetailVm,
@@ -174,6 +175,18 @@ describe('buildPackagesVm — empty registry (UI-2)', () => {
       expect(vm.emptyNote).toBe(registryReasonOf(id));
     });
   }
+
+  // s38a: the shared externals were never saved, so "no shared packages" would be false.
+  it('names the failed save instead of claiming no packages', () => {
+    const vm = buildPackagesVm(ingestSnapshot(saveFailedSnapshot({ partial: true })), {
+      filter: 'all',
+      selectedParticipant: null,
+      selectedId: null,
+    });
+
+    expect(vm.rows).toEqual([]);
+    expect(vm.emptyNote).toBe(SAVE_FAILED_NOTE);
+  });
 });
 
 describe('buildPackagesVm — honest empty + unresolved bucket (T7.5-AC-04)', () => {
