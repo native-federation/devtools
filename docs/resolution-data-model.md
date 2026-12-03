@@ -126,7 +126,6 @@ fourth, and the published canonical projection fifth.
 | Pool families          | Registry rows written back by pooling, tag pools        | `PoolFamily[]`                  |
 | Package verdicts       | Registry evidence, claims, copies, bundle claims, chunks | `PackageScopeVerdicts[]`        |
 | Canonical projection   | Every canonical layer above                             | `CanonicalResolutionProjection` |
-| Existing view contract | Registry evidence plus canonical results                | `SharedParticipantRow[]`        |
 
 ### 1. Registry evidence
 
@@ -221,7 +220,6 @@ classDiagram
     +EffectiveMap effectiveMap
     +RemoteEntity[] remotes
     +EffectiveConsumerResolution[] effectiveConsumerResolutions
-    +SharedParticipantRow[] sharedRows
   }
   class CanonicalRegistryEvidence {
     +SharedExternalRecord[] sharedExternals
@@ -261,12 +259,6 @@ classDiagram
     +string target
     +MatchKind match
   }
-  class SharedParticipantRow {
-    <<compatibility projection>>
-    +string participant
-    +string packageName
-    +EffectiveResolution? resolution
-  }
 
   FederationModel "1" *-- "1" CanonicalRegistryEvidence : registryEvidence
   FederationModel "1" *-- "0..*" EffectiveConsumerResolution : canonical results
@@ -278,9 +270,6 @@ classDiagram
   RemoteEntity --> EffectiveConsumerResolution : consumer scope context
   EffectiveMap --> EffectiveConsumerResolution : scoped exact / prefix lookup
   EffectiveConsumerResolution "1" o-- "0..1" EffectiveMapEntryProvenance : mapped or blocked
-
-  ParticipantDeclaration "1" ..> "1" SharedParticipantRow : registry context
-  EffectiveConsumerResolution "1" ..> "1..*" SharedParticipantRow : resolution projection
 ```
 
 Read the first two views from evidence to result: `normalizeRegistryEvidence`
@@ -301,15 +290,13 @@ scope can resolve differently:
   retained.
 - `unknown` means the map channel or consumer scope evidence is missing.
 
-`SharedParticipantRow` is only a one-way projection for existing views. It is
-never input to canonical resolution. A mapped result describes what the
-captured map would bind — not the browser's complete URL fallback behavior, nor
-what it requested, downloaded, or executed. In particular, a URL-like
-specifier without a matching map entry remains `unmapped` here even though the
-browser can resolve that URL without an import-map binding. The
-registry-specific rationale and invariants remain in the
-[Task 1 design notes](work/resolution-model/task-1-domain-model.md), without
-another copy of the diagrams.
+A mapped result describes what the captured map would bind — not the
+browser's complete URL fallback behavior, nor what it requested, downloaded,
+or executed. In particular, a URL-like specifier without a matching map entry
+remains `unmapped` here even though the browser can resolve that URL without
+an import-map binding. The registry-specific rationale and invariants remain
+in the [Task 1 design notes](work/resolution-model/task-1-domain-model.md),
+without another copy of the diagrams.
 
 ### 3. Declaration resolution claims
 
@@ -535,8 +522,8 @@ the complete canonical pipeline — claims, copies with attached `copyId`
 links, chunk groups, bundle claims, package measures, tag pools, grouping
 facets, pool families, package verdicts — and publishes one
 raw-free `CanonicalResolutionProjection` on the store model
-(`buildCanonicalProjection`). The projection never exposes `SnapshotV1`, the
-raw repositories, or the compatibility `sharedRows`; its
+(`buildCanonicalProjection`). The projection never exposes `SnapshotV1` or the
+raw repositories; its
 `effectiveResolutionId` references resolve against the canonical
 `effectiveConsumerResolutions` collection of view 2.
 

@@ -41,4 +41,3 @@ export {
   buildCanonicalProjection,
   type CanonicalProjectionInputs,
 } from './build-canonical-projection';
-export { projectSharedRows, type SharedRowsCompatibilityContext } from './shared-rows-compat';
