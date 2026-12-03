@@ -66,6 +66,9 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
   let unreadTruncated = false;
   let unreadSeen = new Set();
   let unreadScanned = 0;
+  // A page can share one large map between thousands of records; its keys are listed once per
+  // repository and reused, so the output and its errors stay what a fresh listing would give.
+  let listedKeys = new Map();
 
   const addError = (stage, code, path, observed) => {
     issues += 1;
@@ -124,10 +127,16 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
   };
   const listKeys = (value, path) => {
     if (!isObjectLike(value)) return { keys: [], observed: 0 };
-    let keys;
-    try {
-      keys = Object.keys(value);
-    } catch {
+    let keys = listedKeys.get(value);
+    if (keys === undefined) {
+      try {
+        keys = Object.keys(value);
+      } catch {
+        keys = null;
+      }
+      listedKeys.set(value, keys);
+    }
+    if (keys === null) {
       addError("probe", "keys-unavailable", path);
       return { keys: [], observed: 0 };
     }
@@ -409,6 +418,7 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
       unreadTruncated = false;
       unreadSeen = new Set();
       unreadScanned = 0;
+      listedKeys = new Map();
       if (schema.type !== "map") {
         const projected = project(repository.value, schema, path, 0);
         nativeSummary.repositories[name] = projected === undefined
