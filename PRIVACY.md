@@ -1,6 +1,6 @@
 # Privacy Policy — Native Federation DevTools
 
-_Last updated: 2026-10-29_
+_Last updated: 2026-12-03_
 
 **Short version: the extension collects nothing. No data ever leaves your
 machine.**
@@ -19,29 +19,34 @@ Native Federation panel, the extension reads:
   inspected page
 - the orchestrator's storage descriptor (`window.__NF_ORCHESTRATOR__`) and the
   Native Federation registry where it says the registry lives (by default
-  `window.__NATIVE_FEDERATION__`); without the descriptor nothing else is read.
-  Of each registry record it keeps the fields the panel uses, and of any other
+  `window.__NATIVE_FEDERATION__`). Of each registry record it keeps the fields the panel uses, and of any other
   field only its name, so the panel can say the orchestrator wrote fields it
   does not read
 - when the application stores that registry in `localStorage` or
-  `sessionStorage`: exactly the four orchestrator entries
+  `sessionStorage`: exactly the five orchestrator entries
   `<namespace>.remotes`, `<namespace>.shared-externals`,
-  `<namespace>.scoped-externals` and `<namespace>.shared-chunks`, nothing else
+  `<namespace>.scoped-externals`, `<namespace>.shared-chunks` and
+  `<namespace>.cache-state`, nothing else
 - the import maps present in the page's DOM
-- whether an `importShim` global is present and, if so, the effective import
-  map it reports
+- whether an `importShim` global is present and, if so and the descriptor is
+  there, the effective import map it reports
 
-That is the complete list. The reads are performed by three fixed expressions
+That is the complete list. Without the descriptor the extension reads only the
+page URL and base URI, the import-map tags in the DOM, and whether an
+`importShim` global exists; it reads no registry and calls no page function. The reads are performed by three fixed expressions
 that ship inside the extension bundle; the inspected page never contributes
 executable text to any of them, and none of them writes page state:
 
-- [`passive-probe.ts`](projects/collector/src/lib/passive-probe.ts) performs
-  descriptor-level reads only — it never calls page functions.
+- [`passive-probe.ts`](projects/collector/src/lib/passive-probe.ts) reads
+  data properties only and never invokes getters or page-defined functions.
+  It does call the browser's DOM methods (`querySelectorAll`, `getAttribute`,
+  `textContent`) and the page's built-ins (`Object.keys`, …), which a page can
+  replace.
 - [`shim-map-probe.ts`](projects/collector/src/lib/shim-map-probe.ts) makes
   the one sanctioned page call, `importShim.getImportMap()`, and only when
-  an `importShim` global is present.
+  an `importShim` global and the orchestrator descriptor are both present.
 - [`storage-probe.ts`](projects/collector/src/lib/storage-probe.ts) runs only
-  when the registry lives in web storage. It reads the four entries above by
+  when the registry lives in web storage. It reads the five entries above by
   name, never lists or modifies storage, and never calls `getItem` or any
   other storage method.
 

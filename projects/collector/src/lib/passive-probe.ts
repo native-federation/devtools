@@ -21,14 +21,15 @@
  * main world with console-equivalent power; read-only behavior is enforced
  * by this fixed source plus the tests, not by the browser.
  *
- * The precise passivity guarantee (see also safe.ts): the probe performs
- * descriptor-level reads only — it never invokes getters or any page
- * function, and it never writes page state. The one exception is the page
- * metadata: the platform accessors on `location` and `document` (`origin`,
- * `pathname`, `baseURI`) are read directly, bounded and contained. Proxies
- * are transparent and undetectable; a proxied value observes the descriptor
- * reads and
- * `Object.keys` calls through its traps. Against proxies the guarantee is
+ * The precise passivity guarantee (see also safe.ts): the probe reads data
+ * properties only, never invokes getters or page-defined functions, and
+ * never writes page state. Exceptions: the platform accessors on `location`
+ * and `document` (`origin`, `pathname`, `baseURI`) are read directly,
+ * bounded and contained; the import-map inventory calls the browser's DOM
+ * methods (`querySelectorAll`, `getAttribute`, `textContent`); and every
+ * call to a built-in (`Object.keys`, …) goes to the page's own, which a page
+ * can replace. Proxies are transparent and undetectable; a proxied value
+ * observes the descriptor reads and `Object.keys` calls through its traps. Against proxies the guarantee is
  * containment: every access is wrapped, a throwing trap becomes a
  * structured error entry, inline caps bound the copied data, and the
  * result is always a JSON-serializable value.
