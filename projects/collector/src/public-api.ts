@@ -8,5 +8,10 @@
 export { PASSIVE_PROBE_SOURCE } from './lib/passive-probe';
 export { SHIM_MAP_PROBE_SOURCE } from './lib/shim-map-probe';
 export { STORAGE_PROBE_SOURCE } from './lib/storage-probe';
-export { mapProbeResult, storageProbeIndicated, type CaptureContext } from './lib/snapshot-mapper';
+export {
+  mapProbeResult,
+  shimProbeIndicated,
+  storageProbeIndicated,
+  type CaptureContext,
+} from './lib/snapshot-mapper';
 export { COLLECTOR_VERSION, NO_ORCHESTRATOR_HOOK_REASON } from './lib/constants';

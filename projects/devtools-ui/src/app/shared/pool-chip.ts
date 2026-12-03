@@ -40,8 +40,8 @@ export function poolChipOf(
   declaration: ParticipantDeclaration,
   projection: CanonicalResolutionProjection,
 ): PoolChipVm | null {
-  const tag = declaration.pool?.trim();
-  if (!tag) {
+  const tag = declaration.pool;
+  if (tag === null) {
     return null;
   }
   const outcome = outcomesOf(projection).get(declaration.id);

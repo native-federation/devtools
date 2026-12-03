@@ -43,8 +43,8 @@ export function subpoolWhereOf(record: DeclarationVerdictRecord): string {
   return `runs ${owner}'s build in a subpool of its pool`;
 }
 
-export function ownWholeOf(record: DeclarationVerdictRecord): string {
-  return record.reason?.scope === 'pool' ? 'its whole pool' : `its own ${record.tag}`;
+function ownWholeOf(record: DeclarationVerdictRecord): string {
+  return record.reason?.decidedBy === 'pool' ? 'its whole pool' : `its own ${record.tag}`;
 }
 
 // Before 4.8 nothing names the serving build; a strict rejection is the one reading the rows allow.

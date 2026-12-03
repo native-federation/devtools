@@ -39,8 +39,7 @@ import type {
   VersionRegistrationId,
 } from './store/resolution';
 
-/** The registry's strict share scope name (spec-pinned, matches derivations). */
-export const STRICT_SCOPE = 'strict';
+export { STRICT_SCOPE } from './store/resolution';
 export const GLOBAL_SCOPE = '__GLOBAL__';
 
 /** Selection / `select`-param id of one (share scope, package). */
@@ -67,18 +66,6 @@ export function registryNote(model: FederationModel): string | null {
 export function participantDisplay(name: string): string {
   return name === NF_HOST ? 'host' : name;
 }
-
-/**
- * Grounded action vocabulary (rule: registry-election). Verbatim action
- * stays the label. Notes state REGISTRY evidence only — where a binding
- * actually resolves is the claim's business, never the action's: an
- * anchored skip consumer can resolve to its own copy.
- */
-export const ACTION_NOTES: Record<string, string> = {
-  share: 'offers this copy to the version election',
-  skip: 'registered with action skip — the registry election does not take this copy',
-  scope: 'registered with action scope — an isolated registration outside the version election',
-};
 
 /**
  * Pluralizing count claim of an observed quantity — `3 files`,

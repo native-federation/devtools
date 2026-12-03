@@ -7,6 +7,10 @@ import type { CanonicalRegistryEvidence } from './model';
 /** Stable specifier marker of legacy chunk pseudo-externals. */
 export const CHUNK_PSEUDO_PACKAGE_PREFIX = '@nf-internal/';
 
+export function isChunkPseudoPackage(packageName: string): boolean {
+  return packageName.startsWith(CHUNK_PSEUDO_PACKAGE_PREFIX);
+}
+
 /**
  * Derives the emitter-aware canonical chunk groups from both witnessed chunk
  * sources: the dense `shared-chunks` registry and legacy `@nf-internal/...`
@@ -50,7 +54,7 @@ export function deriveChunkGroups(
     evidence.entrypointCandidates.map((candidate) => [candidate.id, candidate]),
   );
   for (const registration of evidence.privateRegistrations) {
-    if (!registration.packageName.startsWith(CHUNK_PSEUDO_PACKAGE_PREFIX)) {
+    if (!isChunkPseudoPackage(registration.packageName)) {
       continue;
     }
     const files: string[] = [];

@@ -16,7 +16,7 @@ import {
   observedAgreementStatus,
 } from './compare-sources';
 import { deriveRegistryServingSlots } from './derive-registry-serving-slots';
-import { encodeRegistryIdTuple, registryEvidenceId } from './ids';
+import { encodeRegistryIdTuple, registryEvidenceId, requireRecord } from './ids';
 import type {
   CanonicalRegistryEvidence,
   EffectiveConsumerResolution,
@@ -476,16 +476,4 @@ function requireResolution(
     );
   }
   return resolution;
-}
-
-function requireRecord<Key, RecordType>(
-  records: ReadonlyMap<Key, RecordType>,
-  id: Key,
-  label: string,
-): RecordType {
-  const record = records.get(id);
-  if (record === undefined) {
-    throw new Error(`Canonical evidence references a missing ${label}: ${String(id)}`);
-  }
-  return record;
 }

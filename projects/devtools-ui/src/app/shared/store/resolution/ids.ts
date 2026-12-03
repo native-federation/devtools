@@ -26,3 +26,15 @@ export function nextEqualKeyOrdinal(
   occurrences.set(encoded, ordinal + 1);
   return ordinal;
 }
+
+export function requireRecord<Key, RecordType>(
+  records: ReadonlyMap<Key, RecordType>,
+  id: Key,
+  label: string,
+): RecordType {
+  const record = records.get(id);
+  if (record === undefined) {
+    throw new Error(`Canonical evidence references a missing ${label}: ${String(id)}`);
+  }
+  return record;
+}

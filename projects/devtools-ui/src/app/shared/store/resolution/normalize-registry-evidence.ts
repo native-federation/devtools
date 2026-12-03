@@ -193,7 +193,7 @@ export function normalizeRegistryEvidence(
             cached: participant.cached,
             dense: participant.dense === true,
             generation: participant.generation,
-            pool: pool.value,
+            pool: pool.value?.trim() || null,
             servedBy: servedBy.value,
             poolCause: poolCause.value,
             entrypointCandidateIds,

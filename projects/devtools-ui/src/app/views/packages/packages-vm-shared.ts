@@ -18,7 +18,6 @@
 import {
   packageRuleOf,
   type CanonicalRegistryEvidence,
-  type DeclarationResolutionClaim,
   type ParticipantDeclaration,
   type ResolvedDependencyCopy,
   type SharedExternalId,
@@ -78,19 +77,6 @@ export interface PackageGroup {
   multiVersion: boolean;
 }
 
-/**
- * The declaration's claim for the group's own package specifier, else its
- * first claim (secondary-entrypoint declarations claim subpath specifiers).
- */
-export function mainClaimOf(
-  declaration: ParticipantDeclaration,
-  packageName: string,
-  indexes: CanonicalIndexes,
-): DeclarationResolutionClaim | null {
-  const claims = indexes.claimsByDeclaration.get(declaration.id) ?? [];
-  return claims.find((claim) => claim.specifier === packageName) ?? claims[0] ?? null;
-}
-
 // Whether `name` is a subpath of `parent` in the orchestrator's package rule, not a package a 4.9 dense
 // build declared on its own.
 export type SamePackage = (scope: string, name: string, parent: string) => boolean;
@@ -128,7 +114,7 @@ export function parentOf(
 }
 
 /** Whether any declaration claim of the group resolves to a canonical copy. */
-export function groupHasMappedClaim(group: PackageGroup, indexes: CanonicalIndexes): boolean {
+function groupHasMappedClaim(group: PackageGroup, indexes: CanonicalIndexes): boolean {
   return group.registrations.some(({ declarations }) =>
     declarations.some((declaration) =>
       (indexes.claimsByDeclaration.get(declaration.id) ?? []).some(

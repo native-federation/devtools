@@ -95,7 +95,7 @@ export function derivePoolFamilies(
             requiredVersion: declaration.requiredVersion,
             strictVersion: declaration.strictVersion,
             action: registration.action,
-            poolTag: declaration.pool?.trim() || null,
+            poolTag: declaration.pool,
             servedBy: declaration.servedBy,
             poolCause: declaration.poolCause,
             specifiers: declaration.entrypointCandidateIds.map(

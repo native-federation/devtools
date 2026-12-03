@@ -27,7 +27,7 @@ export interface RuntimeSourceBadge {
   tooltip: string;
 }
 
-export interface GenerationBadgeVm {
+export interface VersionBadgeVm {
   /** The orchestrator version the hook reports (`4.7.0`, `dev`). */
   label: string;
   tooltip: string;
@@ -43,7 +43,7 @@ export interface CaptureStatusVm {
   /** Non-quiet indicators in nav order; empty when every channel is healthy. */
   entries: StripEntry[];
   /** Orchestrator badge from snapshot provenance; null suppresses it. */
-  generation: GenerationBadgeVm | null;
+  version: VersionBadgeVm | null;
   /**
    * Where the runtime state was read from; null for the default
    * `window.__NATIVE_FEDERATION__`, which renders quietly.
@@ -89,14 +89,14 @@ export function buildCaptureStatus(source: CaptureStatusSource): CaptureStatusVm
     globalsIndicator(source.channels.nativeFederationGlobals, runtimeSource) ??
     partialIndicator(source.saveFailed === true, runtimeSource, source.coverage);
   const importMap = importMapIndicator(source.channels, source.mapMode, source.effectiveMap);
-  const generation = generationBadge(runtimeSource, source.generation);
+  const version = versionBadge(runtimeSource, source.generation);
   const sourceBadge = runtimeSourceBadge(runtimeSource);
 
   if (globals?.kind === 'off' && importMap?.kind === 'off') {
     return {
       noFederation: { tooltip: `${globals.tooltip}; ${importMap.tooltip}` },
       entries: [],
-      generation,
+      version,
       source: sourceBadge,
     };
   }
@@ -109,7 +109,7 @@ export function buildCaptureStatus(source: CaptureStatusSource): CaptureStatusVm
     entries.push({ tab: 'Import Map', indicator: importMap });
   }
 
-  return { noFederation: null, entries, generation, source: sourceBadge };
+  return { noFederation: null, entries, version, source: sourceBadge };
 }
 
 // A custom adapter is a federated page we cannot read, not a quiet "off".
@@ -166,10 +166,10 @@ function coverageNote(coverage: CaptureCoverage | undefined): string | null {
 
 // Orchestrator 4.7 keeps a web-storage cache an older orchestrator left (no cache-state stamp
 // before 4.8), so its `file`-spelled participants can sit next to `entries`-spelled ones.
-function generationBadge(
+function versionBadge(
   runtimeSource: RuntimeSourceV1 | null,
   generation: SnapshotGenerationV1 | undefined,
-): GenerationBadgeVm | null {
+): VersionBadgeVm | null {
   const version = runtimeSource?.orchestratorVersion ?? null;
   return version === null
     ? null

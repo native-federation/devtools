@@ -2,7 +2,7 @@ import { compareSemver } from '../semver-compare';
 import { acceptsTag } from '../semver-range';
 import type { BundleClaim, ChunkGroupProjection } from './bundle-claims-model';
 import type { DeclarationResolutionClaim } from './claims-model';
-import { packageRuleOf } from './package-rule';
+import { packageRuleOf, STRICT_SCOPE } from './package-rule';
 import type { TagPool } from './grouping-model';
 import type { ResolvedDependencyCopy } from './copies-model';
 import { registryEvidenceId } from './ids';
@@ -26,8 +26,6 @@ import type {
   VersionStatus,
   VersionVerdict,
 } from './verdict-model';
-
-const STRICT_SCOPE = 'strict';
 
 export interface PackageVerdictInputs {
   /** Declaration claims with attached copy IDs. */
@@ -118,7 +116,7 @@ export function derivePackageVerdicts(
         .specifiersOf(declaration.participant)
         .filter((specifier) => !serving.surface.has(specifier));
       return {
-        scope: 'package',
+        decidedBy: 'package',
         build: serving.build,
         miss: missing.length > 0 ? { kind: 'coverage', missing } : null,
         storedCause: null,
@@ -275,7 +273,7 @@ function placementReasons(
       const family = poolFamilies[index];
       const consumer = family?.consumers.find((c) => c.remote === remote);
       return {
-        scope: 'pool',
+        decidedBy: 'pool',
         build: family?.winner ?? null,
         miss: consumer?.miss ?? null,
         storedCause: consumer?.storedCause ?? null,
@@ -283,7 +281,8 @@ function placementReasons(
     }
     const externals = packages.get(packageOf(external))!;
     const serving = externals.find((e) => e.servingBuild !== null)?.servingBuild ?? null;
-    if (serving === null) return { scope: 'package', build: null, miss: null, storedCause: null };
+    if (serving === null)
+      return { decidedBy: 'package', build: null, miss: null, storedCause: null };
 
     // `serving.ts` `surfaceOf`: the serving build's copies at its share tag, and every host-led row.
     const servingCopies = placedOf(externals, serving).filter((p) => p.action === 'share');
@@ -328,7 +327,7 @@ function placementReasons(
           : tags.length > 1 && !placed.some((p) => p.hostLead)
             ? { kind: 'two-tags', tags: tags.sort(compareSemver) }
             : null;
-    return { scope: 'package', build: serving, miss, storedCause: null };
+    return { decidedBy: 'package', build: serving, miss, storedCause: null };
   };
 }
 

@@ -287,6 +287,15 @@ function versionToken(
 }
 
 /**
+ * Gate for `SHIM_MAP_PROBE_SOURCE` (the one sanctioned page-code call), shared by the bridge and
+ * the capture pipeline: the passive probe saw `importShim` as a data property.
+ */
+export function shimProbeIndicated(rawProbe: unknown): boolean {
+  const summary = dataValue(dataValue(rawProbe, 'globals'), 'importShim');
+  return dataValue(summary, 'present') === true && dataValue(summary, 'descriptor') === 'data';
+}
+
+/**
  * Gate for `STORAGE_PROBE_SOURCE`, shared by the bridge and the capture
  * pipeline: the descriptor names a web storage.
  */

@@ -2,6 +2,8 @@ import type { CanonicalRegistryEvidence } from './model';
 
 export type PackageOf = (specifier: string) => string;
 
+export const STRICT_SCOPE = 'strict';
+
 // An npm name carries at most one `/` after an optional `@scope`: `@angular/common/http` → `@angular/common`.
 export function npmPackageOf(name: string): string {
   const depth = name.startsWith('@') ? 2 : 1;

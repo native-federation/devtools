@@ -71,7 +71,7 @@ describe('buildCaptureStatus', () => {
   // renders the Import Map channel quietly: no partial, no warning.
   it('keeps the whole strip quiet for the healthy native fixture', () => {
     const vm = buildCaptureStatus(capturedSource('dynamic-init-native'));
-    expect(vm).toEqual({ noFederation: null, entries: [], generation: null, source: null });
+    expect(vm).toEqual({ noFederation: null, entries: [], version: null, source: null });
   });
 
   // Coverage: a readable registry that still lost data marks the runtime tabs partial.
@@ -134,7 +134,7 @@ describe('buildCaptureStatus', () => {
 
   it('keeps the whole strip quiet for the healthy shim fixture', () => {
     const vm = buildCaptureStatus(capturedSource('dynamic-init-shim'));
-    expect(vm).toEqual({ noFederation: null, entries: [], generation: null, source: null });
+    expect(vm).toEqual({ noFederation: null, entries: [], version: null, source: null });
   });
 
   // T8-AC-04 (SEEDED): shim tags present but the shim yielded nothing —
@@ -229,7 +229,7 @@ describe('buildCaptureStatus', () => {
         tooltip: `${NO_ORCHESTRATOR_HOOK_REASON}; no import-map script tags observed`,
       },
       entries: [],
-      generation: null,
+      version: null,
       source: null,
     });
 
@@ -240,18 +240,18 @@ describe('buildCaptureStatus', () => {
   // The hook reports the version from 4.7 on (the orchestrator's build constant, else 'dev'); the
   // test corpus's pre-4.7 captures get a version-less hook, so their badge stays hidden.
   it('shows no badge without a reported version', () => {
-    expect(buildCaptureStatus(capturedSource('frankenstein-live'))?.generation).toBeNull();
-    expect(buildCaptureStatus(capturedSource('clean-skip'))?.generation).toBeNull();
-    expect(buildCaptureStatus(capturedSource('synthetic-empty-page'))?.generation).toBeNull();
+    expect(buildCaptureStatus(capturedSource('frankenstein-live'))?.version).toBeNull();
+    expect(buildCaptureStatus(capturedSource('clean-skip'))?.version).toBeNull();
+    expect(buildCaptureStatus(capturedSource('synthetic-empty-page'))?.version).toBeNull();
   });
 
   it('shows the orchestrator version the runtime reports', () => {
-    expect(buildCaptureStatus(seeded({ runtimeSource: DESCRIPTOR_SOURCE }))?.generation).toEqual({
+    expect(buildCaptureStatus(seeded({ runtimeSource: DESCRIPTOR_SOURCE }))?.version).toEqual({
       label: '4.7.0',
       tooltip: REPORTED_TOOLTIP,
     });
     // Reported version without any participant: the badge no longer stays hidden.
-    expect(buildCaptureStatus(capturedSource('synthetic-local-storage'))?.generation).toEqual({
+    expect(buildCaptureStatus(capturedSource('synthetic-local-storage'))?.version).toEqual({
       label: '4.7.0',
       tooltip: REPORTED_TOOLTIP,
     });
@@ -261,7 +261,7 @@ describe('buildCaptureStatus', () => {
     const vm = buildCaptureStatus(
       seeded({ generation: 'mixed', runtimeSource: DESCRIPTOR_SOURCE }),
     );
-    expect(vm?.generation).toEqual({
+    expect(vm?.version).toEqual({
       label: '4.7.0',
       tooltip: `${REPORTED_TOOLTIP}; registry format is mixed across participants`,
     });
@@ -269,7 +269,7 @@ describe('buildCaptureStatus', () => {
 
   it("shows a 'dev' build's version as reported", () => {
     const dev = { ...DESCRIPTOR_SOURCE, orchestratorVersion: 'dev' };
-    expect(buildCaptureStatus(seeded({ runtimeSource: dev }))?.generation).toEqual({
+    expect(buildCaptureStatus(seeded({ runtimeSource: dev }))?.version).toEqual({
       label: 'dev',
       tooltip: REPORTED_TOOLTIP,
     });

@@ -21,7 +21,7 @@ export interface CollectionError {
 
 const TOKEN_PATTERN = /^[a-z0-9][a-z0-9._-]*$/u;
 
-export function createCollectionError(
+function createCollectionError(
   stage: unknown,
   code: unknown,
   detail?: unknown,

@@ -265,7 +265,7 @@ function missingOf(record: DeclarationVerdictRecord | undefined): Map<string, st
   const miss = record?.reason?.miss;
   if (miss?.kind !== 'coverage') return new Map();
   const where =
-    record!.reason!.scope === 'pool' || record!.reason!.build === null
+    record!.reason!.decidedBy === 'pool' || record!.reason!.build === null
       ? 'not on the global map'
       : `not in ${participantDisplay(record!.reason!.build)}'s build`;
   return new Map(miss.missing.map((specifier) => [specifier, where]));
