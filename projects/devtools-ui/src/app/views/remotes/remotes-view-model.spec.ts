@@ -120,12 +120,21 @@ describe('buildRemoteDetail — identity, selection, warnings', () => {
     expect(host.warnings[0].note).toContain('features.denseExternals: true');
   });
 
-  // F5: whiteboard registers no chunks at all; there is nothing to attribute and no flag to suggest.
+  // Lab scenario s15: whiteboard registers no chunks at all; there is nothing to attribute and no flag to suggest.
   it('flags no flat chunking for a remote that registers no chunks', () => {
     const whiteboard = detailOf('frankenstein-live', 'whiteboard');
     expect(whiteboard.warnings.map((w) => w.label)).not.toContain('flat chunking');
   });
 });
+
+// Strips a remote's dense chunk evidence: its chunk list and every bundle on its copies.
+function withoutChunkEvidence(snapshot: SnapshotV1, remote: string): void {
+  delete snapshot.runtime!.sharedChunks[remote];
+  for (const scope of Object.values(snapshot.runtime!.sharedExternals))
+    for (const external of Object.values(scope))
+      for (const version of external.versions)
+        for (const copy of version.remotes) if (copy.name === remote) copy.bundle = null;
+}
 
 // share-pools T2 witnesses: each build flag alone, and both.
 describe('buildRemoteDetail — flat-build warnings', () => {
@@ -171,19 +180,33 @@ describe('buildRemoteDetail — flat-build warnings', () => {
   const flatChunkingOf = (detail: RemoteDetailVm) =>
     detail.warnings.find((warning) => warning.label === 'flat chunking');
 
-  it('names the observed @nf-internal/ chunk externals and suggests no flag', () => {
+  it('names the observed @nf-internal/ chunk externals and suggests dense chunking', () => {
     const note = flatChunkingOf(detailOf('non-dense', 'mfe3'))!.note;
     expect(note).toContain('the remote registers its chunks as @nf-internal/ externals');
-    expect(note).not.toContain('config:');
+    expect(note).toContain(
+      'config: features.denseChunking: true, default false, since core v4.0.0',
+    );
+  });
+
+  // A remote that shares nothing (e.g. everything singleton: false) still registers its classic
+  // chunks as scoped @nf-internal/ records.
+  it('flags flat chunking for a remote with scoped chunks and no shared declarations', () => {
+    const snapshot = structuredClone(FIXTURES['non-dense']) as SnapshotV1;
+    for (const scope of Object.values(snapshot.runtime!.sharedExternals))
+      for (const [name, external] of Object.entries(scope)) {
+        for (const version of external.versions)
+          version.remotes = version.remotes.filter((copy) => copy.name !== 'mfe3');
+        external.versions = external.versions.filter((version) => version.remotes.length > 0);
+        if (external.versions.length === 0) delete scope[name];
+      }
+    const detail = buildRemotesVm(ingestSnapshot(snapshot), { selectedName: 'mfe3' }).detail!;
+    expect(detail.warnings.map((w) => w.label)).toEqual(['flat chunking']);
   });
 
   // The s15 shape (`chunks: false` on a dense-chunking build): no chunk list, no bundle, no chunks.
   it('flags no flat chunking for a dense build that emits no chunks', () => {
     const snapshot = structuredClone(FIXTURES['dense-both']) as SnapshotV1;
-    delete snapshot.runtime!.sharedChunks['mfe1'];
-    for (const external of Object.values(snapshot.runtime!.sharedExternals['__GLOBAL__']))
-      for (const version of external.versions)
-        for (const copy of version.remotes) if (copy.name === 'mfe1') copy.bundle = null;
+    withoutChunkEvidence(snapshot, 'mfe1');
     const detail = buildRemotesVm(ingestSnapshot(snapshot), { selectedName: 'mfe1' }).detail!;
     expect(flatChunkingOf(detail)).toBeUndefined();
   });
@@ -191,11 +214,8 @@ describe('buildRemoteDetail — flat-build warnings', () => {
   // NF 3.5.0 (formats S3) registers a classic chunk as a shared singleton at tag 0.0.0, no bundle.
   it('flags flat chunking for a chunk registered as a shared @nf-internal/ external', () => {
     const snapshot = structuredClone(FIXTURES['dense-both']) as SnapshotV1;
-    delete snapshot.runtime!.sharedChunks['mfe1'];
+    withoutChunkEvidence(snapshot, 'mfe1');
     const shared = snapshot.runtime!.sharedExternals['__GLOBAL__'];
-    for (const external of Object.values(shared))
-      for (const version of external.versions)
-        for (const copy of version.remotes) if (copy.name === 'mfe1') copy.bundle = null;
     const template = shared['@nf-lab/dense-lib'].versions[0].remotes[0];
     shared['@nf-internal/chunk-X'] = {
       dirty: false,
