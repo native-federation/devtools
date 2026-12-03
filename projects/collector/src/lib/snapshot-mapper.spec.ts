@@ -361,11 +361,12 @@ describe('unrecognized shapes (T7-AC-04)', () => {
     const raw = evaluateProbe(PASSIVE_PROBE_SOURCE, sandbox);
     const snapshot = mapProbeResult(raw, null, { capturedAt: CAPTURED_AT });
 
-    // All four repository keys are lazily absent here — but a global
-    // carrying none of them is not recognized as Native Federation.
+    // All four repository keys are lazily absent here — a global carrying
+    // none of them stays not-recognized: the orchestrator holds nothing yet.
     expect(snapshot.channels.nativeFederationGlobals).toEqual({
       state: 'not-recognized',
-      reason: 'global present but carries none of the four repository keys',
+      reason:
+        'the orchestrator holds no remotes or externals yet: initFederation is still running, failed, or had nothing to register',
     });
     expect(snapshot.runtime).toBeNull();
     // No raw copy anywhere — neither in the probe result nor the snapshot.

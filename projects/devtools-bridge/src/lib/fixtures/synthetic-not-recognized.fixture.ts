@@ -18,7 +18,8 @@ export const syntheticNotRecognizedFixture = {
   channels: {
     nativeFederationGlobals: {
       state: 'not-recognized',
-      reason: 'global present but carries none of the four repository keys',
+      reason:
+        'the orchestrator holds no remotes or externals yet: initFederation is still running, failed, or had nothing to register',
     },
     domImportMaps: { state: 'available' },
     importShim: { state: 'available' },

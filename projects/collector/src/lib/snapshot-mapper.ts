@@ -75,8 +75,8 @@ export interface CaptureContext {
  * `shared-externals` absent in the all-scoped scenario, `shared-chunks`
  * absent on non-dense builds). An explicitly absent repository is the
  * observation "zero entries" and maps to an empty projection; an
- * unreadable one still means `not-recognized`, and a global carrying NONE
- * of the four keys is not recognized as Native Federation at all.
+ * unreadable one still means `not-recognized`, and so does a global carrying
+ * NONE of the four keys.
  */
 const REPOSITORY_KEYS = [
   'remotes',
@@ -543,7 +543,8 @@ function mapRepositories(
     return {
       nfChannel: {
         state: 'not-recognized',
-        reason: `${holder} present but carries none of the four repository keys`,
+        reason:
+          'the orchestrator holds no remotes or externals yet: initFederation is still running, failed, or had nothing to register',
       },
       runtime: null,
     };

@@ -167,7 +167,7 @@ export const NF_HOST = '__NF-HOST__';
  * 'not-recognized'). The runtime's storage creates ALL repository keys
  * lazily on first commit, so an explicitly absent key is the observation
  * "zero entries" and projects to an empty container — but a global
- * carrying none of the four keys is not recognized as Native Federation.
+ * carrying none of the four keys means the orchestrator has registered nothing yet.
  */
 export interface RuntimeRepositoriesV1 {
   /** remote name → remote; '__NF-HOST__' is the host's own registration. */
