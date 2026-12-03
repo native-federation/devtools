@@ -353,7 +353,8 @@ describe('buildPackagesVm — deep subpath chains keep every row', () => {
       selectedParticipant: null,
       selectedId: null,
     });
-    expect(countOf(vm)).toBe(3);
+    // One package in the orchestrator's rule: the subpaths nest, so the count is its one top-level row.
+    expect(countOf(vm)).toBe(1);
     // Each subpath nests under its nearest package prefix.
     expect(vm.rows.map((row) => ({ id: row.id, depth: row.depth }))).toEqual([
       { id: 'foo', depth: 0 },
@@ -565,14 +566,17 @@ describe('buildPackagesVm — participant filter (T7.5-AC-05)', () => {
 
   it('narrows the list to packages the participant is involved in', () => {
     const all = vmOf('pooling-anchor');
-    expect(countOf(all)).toBe(2);
+    // Two rows, one package: /extra nests under its base and counts with it.
+    expect(all.rows).toHaveLength(2);
+    expect(countOf(all)).toBe(1);
     // host sources/consumes only the base package — /extra is mfe1/mfe2 land.
     const host = vmOf('pooling-anchor', { selectedParticipant: '__NF-HOST__' });
     expect(countOf(host)).toBe(1);
     expect(packageRows(host).map((row) => row.packageName)).toEqual(['@nf-lab/conflict-lib']);
     // Consumers count as involvement: mfe2 resolves to both packages' copies.
     const mfe2 = vmOf('pooling-anchor', { selectedParticipant: 'mfe2' });
-    expect(countOf(mfe2)).toBe(2);
+    expect(mfe2.rows).toHaveLength(2);
+    expect(countOf(mfe2)).toBe(1);
   });
 
   it('combines with the status filter and stays honest when empty', () => {
@@ -590,12 +594,13 @@ describe('buildPackagesVm — participant filter (T7.5-AC-05)', () => {
 });
 
 describe('buildPackagesVm — flat list, links, filter, scopes (structure preserved)', () => {
-  it('lists all 20 live packages as flat leaf rows', () => {
+  it('lists all 20 live registry keys as leaf rows, counted as 9 packages', () => {
     const vm = vmOf('frankenstein-live');
-    expect(countOf(vm)).toBe(20);
     expect(packageRows(vm)).toHaveLength(20);
     expect(vm.rows.every((row) => !row.expandable)).toBe(true);
-    expect(vm.scopes.reduce((sum, scope) => sum + scope.packageCount, 0)).toBe(20);
+    // Flat externals: secondary entrypoints nest under their package and do not count on their own.
+    expect(countOf(vm)).toBe(9);
+    expect(vm.scopes.reduce((sum, scope) => sum + scope.packageCount, 0)).toBe(9);
   });
 
   it('renders /extra as a linked sibling directly under its parent', () => {
@@ -690,6 +695,80 @@ describe('buildPackagesVm — dense secondaries (T7.10)', () => {
     // rows, linked under their name-derived parent.
     const nonDense = vmOf('non-dense');
     expect(packageRows(nonDense).some((row) => row.linked !== null)).toBe(true);
+  });
+});
+
+/** Top-level rows of the built list: the packages it shows. */
+function topLevelRows(vm: PackagesVm): number {
+  return vm.rows.filter((row) => row.depth === 0).length;
+}
+
+// A convertFlatSharedInfo host groups secondaries into one registration's entries map and
+// writes no dense marker: one registry key per package.
+const GROUPED_SECONDARIES_SEED = seedSnapshot({
+  remotes: SEED_REMOTES,
+  sharedExternals: {
+    __GLOBAL__: {
+      foo: {
+        dirty: false,
+        versions: [
+          {
+            tag: '1.0.0',
+            action: 'share',
+            host: false,
+            remotes: [
+              declarationOf('mfe1', { foo: 'foo.js', 'foo/a': 'foo-a.js', 'foo/b': 'foo-b.js' }),
+            ],
+          },
+        ],
+      },
+      bar: {
+        dirty: false,
+        versions: [
+          {
+            tag: '1.0.0',
+            action: 'share',
+            host: false,
+            remotes: [declarationOf('mfe2', { bar: 'bar.js', 'bar/x': 'bar-x.js' })],
+          },
+        ],
+      },
+    },
+  },
+});
+
+// UI-7: with flat externals (s02, denseExternals off) every secondary entrypoint is its own registry
+// key. The list nests them under their package; the counts must count what the list shows.
+describe('buildPackagesVm — counts follow the top-level rows', () => {
+  it('counts the top-level rows of a flat-externals capture, not its registry keys', () => {
+    const vm = vmOf('non-dense');
+    expect(vm.rows.some((row) => row.depth > 0)).toBe(true);
+    expect(countOf(vm)).toBe(topLevelRows(vm));
+    expect(countOf(vm)).toBeLessThan(vm.rows.length);
+    for (const filter of ['multi', 'out-of-range', 'isolated'] as const) {
+      expect(countOf(vm, filter)).toBe(topLevelRows(vmOf('non-dense', { filter })));
+    }
+  });
+
+  it('counts each scope chip in top-level rows', () => {
+    const vm = vmOf('non-dense');
+    expect(vm.scopes.map((scope) => [scope.label, scope.packageCount])).toEqual([
+      ['global', topLevelRows(vm)],
+    ]);
+  });
+
+  it('counts one row per package for grouped secondaries without a dense marker', () => {
+    const vm = buildPackagesVm(ingestSnapshot(GROUPED_SECONDARIES_SEED), {
+      filter: 'all',
+      selectedParticipant: null,
+      selectedId: null,
+    });
+    expect(vm.rows.map((row) => [row.id, row.depth])).toEqual([
+      ['bar', 0],
+      ['foo', 0],
+    ]);
+    expect(countOf(vm)).toBe(2);
+    expect(vm.scopes).toEqual([{ scope: '__GLOBAL__', label: 'global', packageCount: 2 }]);
   });
 });
 

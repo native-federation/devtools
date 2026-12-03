@@ -45,6 +45,7 @@ import {
   noCopyNoteOf,
   packageId,
   participantDisplay,
+  SamePackage,
   samePackageIn,
 } from './packages-vm-shared';
 
@@ -169,9 +170,10 @@ export function parseSelection(
 export function buildPackagesVm(model: FederationModel, ui: PackagesUiState): PackagesVm {
   const indexes = buildCanonicalIndexes(model);
   const groups = groupPackages(model, indexes);
-  const scopes = summarizeScopes(groups);
+  const samePackage = samePackageIn(model.registryEvidence);
   const hidden = ui.hidden ?? new Set<string>();
   const allEntries = entriesOf(groups, model.resolutionProjection.packageScopeVerdicts, indexes);
+  const scopes = summarizeScopes(groups, allEntries, samePackage);
   // A package stays listed while any remote involved in it is shown; a selected one keeps its detail.
   const entries = allEntries.filter((entry) =>
     [...entry.involved].some((name) => isRemoteShown(name, hidden)),
@@ -187,7 +189,10 @@ export function buildPackagesVm(model: FederationModel, ui: PackagesUiState): Pa
     selected === null ? entries : entries.filter((entry) => entry.involved.has(selected));
   const filters = FILTERS.map((option) => ({
     ...option,
-    count: involvedEntries.filter((entry) => keeps(option.id, entry)).length,
+    count: topLevelRowCount(
+      involvedEntries.filter((entry) => keeps(option.id, entry)),
+      samePackage,
+    ),
   }));
 
   const query = (ui.query ?? '').trim().toLowerCase();
@@ -195,7 +200,6 @@ export function buildPackagesVm(model: FederationModel, ui: PackagesUiState): Pa
     .filter((entry) => keeps(ui.filter, entry))
     .filter((entry) => query === '' || entry.packageName.toLowerCase().includes(query))
     .sort(sorter(ui.sort ?? 'name'));
-  const samePackage = samePackageIn(model.registryEvidence);
   const rows = buildRows(visible, samePackage);
 
   const selection = parseSelection(ui.selectedId);
@@ -362,14 +366,22 @@ function groupPackages(model: FederationModel, indexes: CanonicalIndexes): Packa
   return groups;
 }
 
-function summarizeScopes(groups: PackageGroup[]): ScopeSummaryVm[] {
-  const counts = new Map<string, number>();
-  for (const group of groups) {
-    counts.set(group.scope, (counts.get(group.scope) ?? 0) + 1);
-  }
-  return [...counts.entries()].map(([scope, packageCount]) => ({
+// Counts follow the list: a subpath nested under its package is no package of its own.
+function topLevelRowCount(entries: PackageEntry[], samePackage: SamePackage): number {
+  return buildRows(entries, samePackage).filter((row) => row.depth === 0).length;
+}
+
+function summarizeScopes(
+  groups: PackageGroup[],
+  entries: PackageEntry[],
+  samePackage: SamePackage,
+): ScopeSummaryVm[] {
+  return [...new Set(groups.map((group) => group.scope))].map((scope) => ({
     scope,
     label: scope === GLOBAL_SCOPE ? 'global' : scope,
-    packageCount,
+    packageCount: topLevelRowCount(
+      entries.filter((entry) => entry.groups.some((group) => group.scope === scope)),
+      samePackage,
+    ),
   }));
 }
