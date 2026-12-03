@@ -191,6 +191,7 @@ function project(snapshot: SnapshotV1): CanonicalResolutionProjection {
       bundleClaims,
       chunkGroups,
       remotes: projectedRemotes,
+      strictTagServing: true,
     }),
   });
 }

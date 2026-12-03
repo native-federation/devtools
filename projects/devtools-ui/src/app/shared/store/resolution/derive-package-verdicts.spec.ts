@@ -164,7 +164,7 @@ describe('derivePackageVerdicts — version statuses', () => {
   // `strictTagScopes` (4.8+) serves a strict tag from the record named after the package, whether or
   // not its copy lists the root. Here a dense mfe1 names `lib` for `lib/sub` only, and mfe2's flat
   // `lib/other` comes first in record order; each scope maps its remote's own file.
-  const strictSeed = (orchestratorVersion: string): SnapshotV1 => {
+  const strictSeed = (orchestratorVersion: string | null): SnapshotV1 => {
     const declaration = (name: string, specifier: string, file: string) => ({
       name,
       requiredVersion: '1.0.0',
@@ -238,7 +238,7 @@ describe('derivePackageVerdicts — version statuses', () => {
       errors: [],
     };
   };
-  const strictOther = (orchestratorVersion: string) =>
+  const strictOther = (orchestratorVersion: string | null) =>
     byRemote(
       verdictsOf(strictSeed(orchestratorVersion)).find(
         (v) => v.shareScope === 'strict' && v.packageName === 'lib/other',
@@ -258,8 +258,14 @@ describe('derivePackageVerdicts — version statuses', () => {
   });
 
   // 4.7 has no strict tag serving: `processshareScope` maps each record's share row by itself.
-  it('strict (4.7): each record serves itself', () => {
-    expect(strictOther('4.7.0')).toMatchObject({ verdict: 'provides', reason: null });
+  // The same versions as Pools' 4.7 warning (pools-view-model.spec.ts), so the two tabs agree.
+  it.each(['4.7.0', 'v4.7.0', '4.7.3'])('strict (%s): each record serves itself', (version) => {
+    expect(strictOther(version)).toMatchObject({ verdict: 'provides', reason: null });
+  });
+
+  // 'dev' and a missing version name no release and count as current; a 4.8 prerelease is 4.8.
+  it.each(['dev', '4.8.0-rc.1', null])('strict (%s): served as 4.8', (version) => {
+    expect(strictOther(version)).toMatchObject({ verdict: 'own-copy' });
   });
 
   // Before 4.8 the strict map stitched entrypoints; no shipper resolves to its own copy there.

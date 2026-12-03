@@ -16,9 +16,9 @@ export function unsupportedOrchestratorVersion(
   return major !== undefined && Number(major) <= SUPPORTED_ORCHESTRATOR_MAJOR ? null : version;
 }
 
-// Orchestrator 4.8 serves each strict tag from one build (`strictTagScopes`); 4.7 maps every record on
-// its own. A missing or unreadable version ('dev') counts as current.
-export function servesStrictTags(source: RuntimeSourceV1 | null | undefined): boolean {
-  const version = valid(source?.orchestratorVersion ?? null);
-  return version === null || !lt(version, '4.8.0-0');
+// A missing or unparseable version ('dev') counts as current; a prerelease of `release` does not
+// count as before it.
+export function orchestratorBefore(reported: string | null | undefined, release: string): boolean {
+  const version = valid(reported ?? null);
+  return version !== null && lt(version, `${release}-0`);
 }

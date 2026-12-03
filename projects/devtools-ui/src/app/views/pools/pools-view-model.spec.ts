@@ -432,11 +432,16 @@ describe('buildPoolsVm (share-pools T11)', () => {
       expect(warningOf(null)).toBe(
         'No orchestrator version found (exposed from 4.7.0). Pool names and reasons may be missing.',
       );
-      expect(warningOf('4.6.0')).toBe(
-        "This page runs orchestrator 4.6.0, which doesn't store pool names or why a remote got its own copy — this tab may be incomplete.",
-      );
       expect(warningOf('4.7.0')).toBe(
         "This page runs orchestrator 4.7.0. The reasons follow 4.8's pooling and may not explain every placement.",
+      );
+    });
+
+    // The same versions as Packages' strict serving (derive-package-verdicts.spec.ts), so the two
+    // tabs agree.
+    it.each(['4.7.0', 'v4.7.0', '4.7.3'])('warns that %s pools by 4.7 rules', (version) => {
+      expect(warningOf(version)).toBe(
+        `This page runs orchestrator ${version}. The reasons follow 4.8's pooling and may not explain every placement.`,
       );
     });
 
@@ -444,6 +449,7 @@ describe('buildPoolsVm (share-pools T11)', () => {
       expect(warningOf('4.8.0')).toBeNull();
       expect(warningOf('5.0.0-rc.1')).toBeNull();
       expect(warningOf('dev')).toBeNull();
+      expect(warningOf('4.8.0-rc.1')).toBeNull();
       expect(warningOf(null, FIXTURES['frankenstein-live'])).toBeNull();
     });
 

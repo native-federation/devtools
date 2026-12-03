@@ -14,6 +14,7 @@ import type {
 } from '../../shared/store/resolution';
 import { causeLabel, causeOfMiss, missText } from '../../shared/placement-text';
 import { isRemoteShown } from '../../shared/store/remote-filter-store';
+import { orchestratorBefore } from '../../shared/supported-orchestrator';
 import { GLOBAL_SCOPE, isHostRemote, participantDisplay } from '../../shared/view-conventions';
 
 // Wording contract: docs/work/pools-v48/design/pools-reasons-mock.md.
@@ -829,18 +830,10 @@ function versionWarningOf(
       ? null
       : 'No orchestrator version found (exposed from 4.7.0). Pool names and reasons may be missing.';
   }
-  if (!isBefore(version, 8)) return null;
-  if (isBefore(version, 7))
-    return `This page runs orchestrator ${version}, which doesn't store pool names or why a remote got its own copy — this tab may be incomplete.`;
-  return `This page runs orchestrator ${version}. The reasons follow 4.8's pooling and may not explain every placement.`;
-}
-
-// Before 4.<minor>; a non-semver version ('dev', from an unreleased build) is taken as current.
-function isBefore(version: string, minor: number): boolean {
-  const match = /^(\d+)\.(\d+)\./.exec(version);
-  if (match === null) return false;
-  const [major, found] = [Number(match[1]), Number(match[2])];
-  return major < 4 || (major === 4 && found < minor);
+  // The panel needs the hook orchestrator 4.7 introduced, so "before 4.8" means 4.7.
+  return orchestratorBefore(version, '4.8.0')
+    ? `This page runs orchestrator ${version}. The reasons follow 4.8's pooling and may not explain every placement.`
+    : null;
 }
 
 function scopeSuffix(scope: string): string {
