@@ -135,6 +135,17 @@ describe('FederationStore', () => {
     expect(store.stale()).toBe(false);
   });
 
+  // The page may reload while a capture is in flight; that capture may hold
+  // either page, so it lands already stale.
+  it('marks a capture stale when the page navigates while it is pending', async () => {
+    const { provider, store } = setup(new NavigatingSnapshotProvider());
+    provider.navigate();
+    provider.pending[0].resolve(structuredClone(FIXTURES['frankenstein-live']));
+    await flush();
+    expect(store.state().status).toBe('captured');
+    expect(store.stale()).toBe(true);
+  });
+
   it('never marks the capture stale for a provider without navigation events', async () => {
     const { provider, store } = setup();
     provider.pending[0].resolve(structuredClone(FIXTURES['frankenstein-live']));

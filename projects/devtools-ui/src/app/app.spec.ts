@@ -347,9 +347,9 @@ describe('App', () => {
     expect(el.querySelector('.shell-status-stale')).toBeNull();
 
     provider.navigate();
-    fixture.detectChanges();
-    expect(el.querySelector('.shell-status-date + .shell-status-stale')?.textContent).toContain(
-      'page navigated since this capture',
+    await fixture.whenStable();
+    expect(el.querySelector('.shell-status-date + .shell-status-stale')?.textContent?.trim()).toBe(
+      'page navigated since this capture — Refresh to update',
     );
 
     el.querySelector<HTMLButtonElement>('.shell-refresh')!.click();
