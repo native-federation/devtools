@@ -411,11 +411,6 @@ function readStorageProbe(
   return output;
 }
 
-function storageHoldsState(store: unknown): boolean {
-  const items = dataValue(store, 'items');
-  return REPOSITORY_KEYS.some((key) => dataValue(dataValue(items, key), 'present') === true);
-}
-
 function mapWebStorage(
   store: unknown,
   name: WebStorage,
@@ -446,14 +441,7 @@ function mapWebStorage(
       appendError(errors, limits, 'mapper', 'storage-json-invalid', { path: `${name}.${key}` });
     }
   }
-  const result = mapRepositories(repositories, name, errors, limits);
-  if (result.nfChannel.state === 'not-recognized' && !storageHoldsState(store)) {
-    return {
-      nfChannel: { state: 'unavailable', reason: `no Native Federation state in ${name}` },
-      runtime: null,
-    };
-  }
-  return result;
+  return mapRepositories(repositories, name, errors, limits);
 }
 
 function mapGlobalRuntime(

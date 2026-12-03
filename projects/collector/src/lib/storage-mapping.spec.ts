@@ -157,14 +157,17 @@ describe('descriptor path', () => {
     expect(snapshot.runtime && 'cacheState' in snapshot.runtime).toBe(false);
   });
 
-  it('reports an empty web storage as unavailable, not unrecognized', () => {
+  // The hook names the storage, so an orchestrator is there: an empty storage is the same
+  // empty registry as an empty global, not a missing one.
+  it('reports an empty web storage with the empty-registry reason', () => {
     const { snapshot } = capture({
       __NF_ORCHESTRATOR__: descriptor('__NATIVE_FEDERATION__', 'localStorage'),
     });
 
     expect(snapshot.channels.nativeFederationGlobals).toEqual({
-      state: 'unavailable',
-      reason: 'no Native Federation state in localStorage',
+      state: 'not-recognized',
+      reason:
+        'the orchestrator holds no remotes or externals yet: initFederation is still running, failed, or had nothing to register',
     });
     expect(snapshot.runtimeSource?.storage).toBe('localStorage');
   });
