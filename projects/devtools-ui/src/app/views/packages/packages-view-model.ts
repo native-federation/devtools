@@ -149,7 +149,7 @@ const FILTERS: { id: PackagesFilter; label: string; note: string | null }[] = [
   {
     id: 'out-of-range',
     label: 'Out of range',
-    note: 'a non-strict remote resolves to a shared version its range rejects',
+    note: "a non-strict remote resolves to a shared version its range rejects (a remote's own version always passes)",
   },
   {
     id: 'isolated',

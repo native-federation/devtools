@@ -63,6 +63,20 @@ describe('package view — versions table (T5)', () => {
     expect(single.versions).toEqual([{ tag: '1.2.0', elected: true }]);
   });
 
+  // F3 (lab s07): the host's `^2.0.0` excludes the 1.2.0 it ships. The orchestrator still accepts it
+  // (`createAcceptsTag`, own-version rule), so the ✓ stays and only the note says why.
+  it('says an own version passes as its own when its range excludes it', () => {
+    const rows = scopeOf(viewOf('own-tag-out-of-range', `__GLOBAL__|${KIT}`)).rangeCheck!.rows;
+    const [host] = rows.find((row) => row.remote.select === NF_HOST)!.cells;
+    expect(host.accepts).toBe(true);
+    expect(host.note).toBe(
+      '^2.0.0 excludes 1.2.0 · host ships 1.2.0; a copy always accepts its own version',
+    );
+    // A range that does include the shipped version reads as before.
+    const [mfe1] = rows.find((row) => row.remote.name === 'mfe1')!.cells;
+    expect(mfe1.note).toBe('^1.0.0 accepts 1.2.0 · mfe1 ships 1.2.0');
+  });
+
   it('T5-AC-04 every declaration renders as a shipper, and the bindings keep the rest', () => {
     for (const fixture of [
       'frankenstein-live',

@@ -14,6 +14,7 @@ import type {
   TagPool,
   VersionVerdict,
 } from '../../shared/store/resolution';
+import { satisfiesRange } from '../../shared/store/semver-range';
 import { verdictNoteOf } from '../../shared/verdict-text';
 import { PackageDetailVm, buildDetail } from './packages-detail-vm';
 import type { PackageEntry } from './packages-row-vm';
@@ -433,10 +434,22 @@ function rangeCheckOf(verdicts: PackageScopeVerdicts): RangeCheckVm | null {
         accepts,
         elected: tag === elected,
         ships: tag === d.tag,
-        note: `${d.requiredVersion} ${accepts === null ? 'cannot be read against' : accepts ? 'accepts' : 'rejects'} ${tag}${tag === d.tag ? ` · ${participantDisplay(d.participant)} ships ${tag}` : ''}`,
+        note: rangeNoteOf(d, tag, accepts),
       })),
     })),
   };
+}
+
+function rangeNoteOf(d: DeclarationVerdictRecord, tag: string, accepts: boolean | null): string {
+  const ships = tag === d.tag ? ` · ${participantDisplay(d.participant)} ships ${tag}` : '';
+  const inRange = satisfiesRange(tag, d.requiredVersion);
+  // `acceptsTag` answers true outside the range only through the own-version rule.
+  if (accepts === true && inRange !== true) {
+    const verb = inRange === null ? 'cannot be read against' : 'excludes';
+    return `${d.requiredVersion} ${verb} ${tag}${ships}; a copy always accepts its own version`;
+  }
+  const verb = accepts === null ? 'cannot be read against' : accepts ? 'accepts' : 'rejects';
+  return `${d.requiredVersion} ${verb} ${tag}${ships}`;
 }
 
 function poolOf(verdicts: PackageScopeVerdicts, pools: readonly TagPool[]): ScopeBlockVm['pool'] {
