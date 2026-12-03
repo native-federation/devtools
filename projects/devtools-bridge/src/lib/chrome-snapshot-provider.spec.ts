@@ -252,4 +252,29 @@ describe('ChromeSnapshotProvider', () => {
       detail: 'storage-probe',
     });
   });
+
+  // Chrome and Firefox both expose devtools.network.onNavigated; the panel
+  // only learns that a navigation happened, never the URL.
+  it('forwards inspected-page navigations to the listener', () => {
+    const addListener = vi.fn();
+    (globalThis as { chrome?: unknown }).chrome = {
+      devtools: { network: { onNavigated: { addListener } } },
+    };
+    const listener = vi.fn();
+
+    new ChromeSnapshotProvider().onNavigated(listener);
+
+    expect(addListener).toHaveBeenCalledTimes(1);
+    expect(listener).not.toHaveBeenCalled();
+    addListener.mock.calls[0][0]('https://lab.example/reloaded');
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith();
+  });
+
+  it('ignores navigation listeners on a host without the network API', () => {
+    installChrome(() => {});
+    expect(() => new ChromeSnapshotProvider().onNavigated(vi.fn())).not.toThrow();
+    delete (globalThis as { chrome?: unknown }).chrome;
+    expect(() => new ChromeSnapshotProvider().onNavigated(vi.fn())).not.toThrow();
+  });
 });

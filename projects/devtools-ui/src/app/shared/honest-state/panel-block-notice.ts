@@ -14,7 +14,7 @@ import { SUPPORTED_ORCHESTRATOR_MAJOR } from '../supported-orchestrator';
           <p class="not-detected-reason">
             This page publishes no <code>window.__NF_ORCHESTRATOR__</code> hook. The panel reads the
             Native Federation registry only through that hook, which the orchestrator publishes
-            since v4.7.
+            since v4.7. If the page was still loading, Refresh once it has started.
           </p>
         </div>
       }

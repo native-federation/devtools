@@ -32,6 +32,8 @@ export class App {
   /** Dev-only shell additions (fixture picker); empty in the extension build. */
   protected readonly shellExtras = environment.shellExtras;
 
+  protected readonly stale = this.store.stale;
+
   protected readonly capturing = computed(() => this.store.state().status === 'capturing');
 
   // Held through a refresh or a failed capture, so a blocked panel never flashes its views.

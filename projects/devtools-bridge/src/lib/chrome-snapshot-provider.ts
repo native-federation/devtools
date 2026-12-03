@@ -30,6 +30,11 @@ interface DevtoolsHost {
     inspectedWindow?: {
       eval?: (expression: string, callback: EvalCallback) => void;
     };
+    network?: {
+      onNavigated?: {
+        addListener?: (listener: (url: string) => void) => void;
+      };
+    };
   };
 }
 
@@ -99,6 +104,13 @@ export class ChromeSnapshotProvider implements SnapshotProvider {
       mapProbeResult(probeOutcome.value, rawShimMap, context, rawStorage),
       bridgeErrors,
     );
+  }
+
+  onNavigated(listener: () => void): void {
+    const event = (globalThis as { chrome?: DevtoolsHost }).chrome?.devtools?.network?.onNavigated;
+    if (typeof event?.addListener === 'function') {
+      event.addListener(() => listener());
+    }
   }
 }
 

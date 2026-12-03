@@ -46,6 +46,11 @@
         >{{ capture.pageUrl }}</a
       >
       <span class="shell-status-date" [title]="capture.capturedAt">{{ capture.capturedDate }}</span>
+      @if (stale()) {
+        <span class="shell-status-stale" role="status"
+          >page navigated since this capture · Refresh</span
+        >
+      }
       @for (extra of shellExtras; track $index) {
         <ng-container *ngComponentOutlet="extra" />
       }
