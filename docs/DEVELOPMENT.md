@@ -36,16 +36,18 @@ Orchestrator 4.8 borrows no entrypoint from another build, so the devtool shows
 no torn entrypoints; older pages render without them.
 
 **Remotes** — the same data from each participant's point of view, read from
-the declaration verdicts Packages uses: one Runs row per declared package with
-the tag it runs, whose build (`self`, a remote, `own copy`, `subpool of`,
-`out of range`, `not mapped`) and the reason when off the norm; flat secondaries
-fold into their package when they run the same way. A row this remote serves
-says which other remotes run it (`serves 2`, the names in the opened row).
+the declaration verdicts Packages uses: one Runs row per record the remote
+registered, as the registry holds it (a flat secondary, or a second record of
+the same package, gets its own row), with the tag it runs, whose build
+(`self`, a remote, `own copy`, `subpool of`, `out of range`, `not mapped`) and
+the reason when off the norm; the tally counts these rows. A row this remote
+serves says which other remotes run it (`serves 2`, the names in the opened row).
 The remoteEntry.json URL (derived from the scope URL, as the orchestrator does)
 and exposes share one meta line. Instead of capabilities, a warning flags flat
 externals (a secondary entrypoint registered as its own external) or flat
-chunking (no chunk list or bundle recorded) — only what the capture proves. The
-list marks only out-of-range and unresolved declarations. Private
+chunking (its chunks registered as `@nf-internal/` externals, scoped or shared)
+— only what the capture proves. The list marks only out-of-range and
+unresolved declarations. Private
 registrations, claim-less bindings and chunks show only when the capture has
 them.
 

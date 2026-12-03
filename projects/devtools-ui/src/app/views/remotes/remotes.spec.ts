@@ -255,14 +255,15 @@ describe('RemotesView', () => {
     expect(warnings[0].dataset['tip']).toContain('features.denseExternals: true');
   });
 
-  it('renders the dense host as calm runs, one row per package, chunks collapsed', async () => {
+  it('renders the host as calm runs, one row per record, chunks collapsed', async () => {
     const fixture = await createView({ fixture: 'frankenstein-live', select: NF_HOST });
     const el = fixture.nativeElement as HTMLElement;
 
     expect(headings(el).map((h) => h.split(/\s/)[0])).toEqual(['Runs', 'Chunks']);
-    expect(el.querySelector('.tally')?.textContent?.trim()).toBe('5 self');
+    // Flat secondaries are records of their own: 5 packages, 12 records.
+    expect(el.querySelector('.tally')?.textContent?.trim()).toBe('12 self');
     const rows = Array.from(el.querySelectorAll<HTMLElement>('tbody.run'));
-    expect(rows).toHaveLength(5);
+    expect(rows).toHaveLength(12);
     expect(rows.every((row) => row.classList.contains('calm'))).toBe(true);
     expect(el.querySelector('.why-text')).toBeNull();
     // The Why column has no visible header.
@@ -270,14 +271,14 @@ describe('RemotesView', () => {
     expect(el.querySelector('.runs-table thead th:last-child .visually-hidden')).not.toBeNull();
     expect(el.querySelector('tbody.dive')).toBeNull();
 
-    // A row opens onto its declaration and the secondaries it runs with.
+    // A row opens onto its declaration and its own entrypoints.
     const core = runRow(el, '@angular/core');
     core.click();
     fixture.detectChanges();
     expect(core.getAttribute('aria-expanded')).toBe('true');
     const dive = el.querySelector<HTMLElement>('tbody.dive')!;
     expect(dive.querySelector('.facts dd.mono')?.textContent).toBe('^21.2.0 · strict');
-    expect(dive.querySelectorAll('.entrypoints li')).toHaveLength(6);
+    expect(dive.querySelectorAll('.entrypoints li')).toHaveLength(1);
     const packages = Array.from(dive.querySelectorAll<HTMLAnchorElement>('a.pool-link')).find((a) =>
       a.textContent?.includes('Packages'),
     )!;

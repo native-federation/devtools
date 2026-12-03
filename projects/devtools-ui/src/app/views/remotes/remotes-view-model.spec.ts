@@ -295,25 +295,46 @@ describe('buildRemoteDetail — declared packages (orchestrator 4.9)', () => {
     expect(detailOf('declared-packages', 'mfe1').warnings.map((w) => w.label)).toEqual([]);
   });
 
-  it('without the stored dense, folds them into @nf-lab/ws and reads them as flat', () => {
+  it('without the stored dense, lists one row per record and reads them as flat', () => {
     const mfe1 = buildRemotesVm(withoutDense(), { selectedName: 'mfe1' }).detail!;
     expect(runsOf(mfe1)).toEqual([
       ['@nf-lab/ws/dialog', 'own', 'version conflict'],
       ['@nf-lab/ws', 'shared', null],
+      ['@nf-lab/ws/table', 'shared', null],
     ]);
     expect(mfe1.warnings.map((w) => w.label)).toEqual(['flat externals']);
+  });
+
+  // Read as flat, the host's @nf-lab/ws/table is a secondary of @nf-lab/ws; what it serves stays on its row.
+  it('puts what a flat secondary serves on its own row', () => {
+    const host = buildRemotesVm(withoutDense(), { selectedName: NF_HOST }).detail!;
+    expect(
+      host.runs.rows.map((row) => [row.packageName, row.servedTo.map((ref) => ref.name)]),
+    ).toEqual([
+      ['@nf-lab/ws', ['mfe1']],
+      ['@nf-lab/ws/dialog', []],
+      ['@nf-lab/ws/table', ['mfe1']],
+    ]);
   });
 });
 
 describe('buildRemoteDetail — runs (remotes-v48)', () => {
-  it('folds flat secondaries into the package they run with', () => {
+  // The host registers flat secondaries as records of their own; each keeps its row.
+  it('lists one row per record, flat secondaries included', () => {
     const detail = detailOf('frankenstein-live', NF_HOST);
 
     expect(detail.runs.rows.map((row) => [row.packageName, row.kind])).toEqual([
       ['@angular/common', 'self'],
+      ['@angular/common/http', 'self'],
       ['@angular/core', 'self'],
+      ['@angular/core/event-dispatch-contract.min.js', 'self'],
+      ['@angular/core/primitives/di', 'self'],
+      ['@angular/core/primitives/event-dispatch', 'self'],
+      ['@angular/core/primitives/signals', 'self'],
+      ['@angular/core/rxjs-interop', 'self'],
       ['@angular/platform-browser', 'self'],
       ['rxjs', 'self'],
+      ['rxjs/operators', 'self'],
       ['tslib', 'self'],
     ]);
     const core = runOf(detail, '@angular/core');
@@ -322,16 +343,9 @@ describe('buildRemoteDetail — runs (remotes-v48)', () => {
     expect(core.from).toMatchObject({ label: 'self', remote: null });
     expect(core.why).toBeNull();
     expect(core.packageSelect).toBe('__GLOBAL__|@angular/core');
-    expect(core.entrypoints.map((entrypoint) => entrypoint.specifier)).toEqual([
-      '@angular/core',
-      '@angular/core/event-dispatch-contract.min.js',
-      '@angular/core/primitives/di',
-      '@angular/core/primitives/event-dispatch',
-      '@angular/core/primitives/signals',
-      '@angular/core/rxjs-interop',
-    ]);
+    expect(core.entrypoints.map((entrypoint) => entrypoint.specifier)).toEqual(['@angular/core']);
     expect(core.entrypoints.every((entrypoint) => entrypoint.note === null)).toBe(true);
-    expect(detail.runs.tally).toEqual([{ kind: 'self', label: '5 self' }]);
+    expect(detail.runs.tally).toEqual([{ kind: 'self', label: '12 self' }]);
     expect(detail.relationOnly).toEqual([]);
     expect(detail.diagnostics).toEqual([]);
   });
@@ -928,6 +942,61 @@ const SCOPE_ACTION_SEED = seedSnapshot({
     },
   },
   scopes: [{ scope: './r1/', imports: [{ specifier: 'iso-lib', target: './r1/iso.js' }] }],
+});
+
+/**
+ * One build split across bundles (orchestrator 4.10+, #133): r1 ships split-lib at one tag in two
+ * records of the same share row. c1 imports the root, c2 only the locale, so each consumer is served
+ * by a different record.
+ */
+const SPLIT_RECORD_SEED = seedSnapshot({
+  remotes: {
+    '__NF-HOST__': 'https://seed.example/',
+    r1: 'https://seed.example/r1/',
+    c1: 'https://seed.example/c1/',
+    c2: 'https://seed.example/c2/',
+  },
+  sharedExternals: {
+    __GLOBAL__: {
+      'split-lib': {
+        dirty: false,
+        versions: [
+          {
+            tag: '1.0.0',
+            action: 'share',
+            host: false,
+            remotes: [
+              declarationOf('r1', { 'split-lib': 'a.js' }),
+              declarationOf('r1', { 'split-lib/locales/nl': 'nl.js' }),
+              declarationOf('c1', { 'split-lib': 'a.js' }),
+              declarationOf('c2', { 'split-lib/locales/nl': 'nl.js' }),
+            ],
+          },
+        ],
+      },
+    },
+  },
+  imports: [
+    { specifier: 'split-lib', target: './r1/a.js' },
+    { specifier: 'split-lib/locales/nl', target: './r1/nl.js' },
+  ],
+});
+
+describe('buildRemoteDetail — a build split across records (orchestrator 4.10)', () => {
+  it('lists each record on its own row with the consumers it serves', () => {
+    const runs = seededDetail(SPLIT_RECORD_SEED, 'r1').runs;
+    expect(
+      runs.rows.map((row) => [
+        row.packageName,
+        row.entrypoints.map((e) => e.specifier),
+        row.servedTo.map((ref) => ref.name),
+      ]),
+    ).toEqual([
+      ['split-lib', ['split-lib'], ['c1']],
+      ['split-lib', ['split-lib/locales/nl'], ['c2']],
+    ]);
+    expect(runs.tally).toEqual([{ kind: 'self', label: '2 self' }]);
+  });
 });
 
 describe('buildRemoteDetail — one declaration, two sources (T8.6-AC-05)', () => {
