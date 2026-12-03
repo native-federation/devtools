@@ -25,7 +25,8 @@ export class CaptureStatusStrip {
       return { status: state.status };
     }
     const model = this.store.model();
-    // The model is non-null whenever a snapshot is captured; the fallback only satisfies the type system.
+    // The model is non-null whenever a snapshot is captured; the fallback only satisfies the
+    // type system.
     if (model === null) {
       return { status: 'capturing' };
     }
@@ -37,6 +38,7 @@ export class CaptureStatusStrip {
       runtimeSource: model.provenance.runtimeSource,
       coverage: model.coverage,
       saveFailed: model.provenance.saveFailed,
+      generation: model.provenance.generation,
     };
   });
 

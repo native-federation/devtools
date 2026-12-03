@@ -1,4 +1,4 @@
-import { ChannelStateV1, ChannelsV1, RuntimeSourceV1 } from 'devtools-bridge';
+import { ChannelStateV1, ChannelsV1, RuntimeSourceV1, SnapshotGenerationV1 } from 'devtools-bridge';
 
 import type { CaptureCoverage } from '../shared/store/capture-coverage';
 import { EffectiveMap, MapMode } from '../shared/store/federation-model';
@@ -64,14 +64,15 @@ export type CaptureStatusSource =
       runtimeSource?: RuntimeSourceV1 | null;
       coverage?: CaptureCoverage;
       saveFailed?: boolean;
+      generation?: SnapshotGenerationV1;
     };
 
 /**
  * Pure strip view model over the captured evidence — the vm layer of
  * the four-layer data path (see `FederationStore`). Spec 4.6 mapping:
  * Packages and Remotes reflect `nativeFederationGlobals`; Import Map
- * aggregates `domImportMaps` + `importShim`. While capturing and on capture error no channel state is
- * claimed at all (`null`).
+ * aggregates `domImportMaps` + `importShim`. While capturing and on capture
+ * error no channel state is claimed at all (`null`).
  *
  * Mode comes from observed tag types (`mapMode`), never from
  * populated-channel counts — an empty `importShim.getImportMap()` is the
@@ -89,7 +90,7 @@ export function buildCaptureStatus(source: CaptureStatusSource): CaptureStatusVm
     globalsIndicator(source.channels.nativeFederationGlobals, runtimeSource) ??
     partialIndicator(source.saveFailed === true, runtimeSource, source.coverage);
   const importMap = importMapIndicator(source.channels, source.mapMode, source.effectiveMap);
-  const generation = generationBadge(runtimeSource);
+  const generation = generationBadge(runtimeSource, source.generation);
   const sourceBadge = runtimeSourceBadge(runtimeSource);
 
   if (globals?.kind === 'off' && importMap?.kind === 'off') {
@@ -167,13 +168,20 @@ function coverageNote(coverage: CaptureCoverage | undefined): string | null {
   return parts.length === 0 ? null : `capture incomplete: ${parts.join('; ')}`;
 }
 
-function generationBadge(runtimeSource: RuntimeSourceV1 | null): GenerationBadgeVm | null {
+// Orchestrator 4.7 keeps a web-storage cache an older orchestrator left (no cache-state stamp
+// before 4.8), so its `file`-spelled participants can sit next to `entries`-spelled ones.
+function generationBadge(
+  runtimeSource: RuntimeSourceV1 | null,
+  generation: SnapshotGenerationV1 | undefined,
+): GenerationBadgeVm | null {
   const version = runtimeSource?.orchestratorVersion ?? null;
   return version === null
     ? null
     : {
         label: version,
-        tooltip: 'Orchestrator version reported by the runtime (snapshot provenance)',
+        tooltip:
+          'Orchestrator version reported by the runtime (snapshot provenance)' +
+          (generation === 'mixed' ? '; registry format is mixed across participants' : ''),
       };
 }
 

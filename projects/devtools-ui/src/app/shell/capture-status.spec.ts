@@ -4,6 +4,7 @@ import {
   FIXTURES,
   FixtureId,
   RuntimeSourceV1,
+  SnapshotGenerationV1,
   SnapshotV1,
 } from 'devtools-bridge';
 
@@ -53,6 +54,7 @@ function seeded(
     mapMode: MapMode;
     effectiveMap: EffectiveMap;
     runtimeSource: RuntimeSourceV1;
+    generation: SnapshotGenerationV1;
   }>,
 ): CaptureStatusSource {
   return {
@@ -252,6 +254,16 @@ describe('buildCaptureStatus', () => {
     expect(buildCaptureStatus(capturedSource('synthetic-local-storage'))?.generation).toEqual({
       label: '4.7.0',
       tooltip: REPORTED_TOOLTIP,
+    });
+  });
+
+  it('keeps a mixed registry format visible in the tooltip', () => {
+    const vm = buildCaptureStatus(
+      seeded({ generation: 'mixed', runtimeSource: DESCRIPTOR_SOURCE }),
+    );
+    expect(vm?.generation).toEqual({
+      label: '4.7.0',
+      tooltip: `${REPORTED_TOOLTIP}; registry format is mixed across participants`,
     });
   });
 
