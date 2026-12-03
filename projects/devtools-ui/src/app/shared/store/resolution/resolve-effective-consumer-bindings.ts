@@ -13,8 +13,8 @@ import type {
 export interface ResolveEffectiveConsumerBindingsContext {
   /**
    * Base for URL normalization of map lookups — the recovered parse-time
-   * document base (see `deriveResolutionBase`), which equals the capture
-   * `pageUrl` on a never-navigated page.
+   * document base (see `deriveResolutionBase`), which equals the captured
+   * document base on a never-navigated page.
    */
   resolutionBaseUrl: string;
   mapAvailable: boolean;

@@ -189,6 +189,18 @@ describe('deriveResolutionBase', () => {
     ).toEqual(fallback);
   });
 
+  it('falls back to the captured document base, or pageUrl when it does not parse', () => {
+    const nativeTags = [seededTag('importmap', { pkg: './pkg.js' })];
+    expect(deriveResolutionBase(nativeTags, null, LOAD_BASE, NAVIGATED_PAGE)).toEqual({
+      url: LOAD_BASE,
+      source: 'document-base',
+    });
+    expect(deriveResolutionBase(nativeTags, null, '/rel/', NAVIGATED_PAGE)).toEqual({
+      url: NAVIGATED_PAGE,
+      source: 'page-url',
+    });
+  });
+
   it('falls back to pageUrl when no entry carries base information', () => {
     // Absolute and root-relative targets resolve the same against any
     // same-origin base; URL-shaped specifiers never match the shim map
