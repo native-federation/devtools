@@ -124,7 +124,6 @@ describe('buildCaptureStatus', () => {
     });
   });
 
-  // Older snapshots carry no coverage: the strip claims nothing about it.
   // A newer orchestrator may store an action the derivation rules do not cover; the raw value is
   // kept, so the strip names it verbatim.
   describe('unknown registry actions', () => {
@@ -154,7 +153,7 @@ describe('buildCaptureStatus', () => {
     it('names an unknown action on Packages and Remotes', () => {
       expect(packagesIndicatorOf(withActions(['merge']))).toEqual({
         kind: 'partial',
-        tooltip: "1 registry record has an action this panel does not know: 'merge'",
+        tooltip: '1 registry record has an action this panel does not know: "merge"',
       });
     });
 
@@ -164,8 +163,20 @@ describe('buildCaptureStatus', () => {
       ).toEqual({
         kind: 'partial',
         tooltip:
-          "6 registry records have actions this panel does not know: 'merge', 'future-action', 'x' and 2 more",
+          '6 registry records have actions this panel does not know: "merge", "future-action", "x" and 2 more',
       });
+    });
+
+    it('cuts a long action to 40 characters', () => {
+      expect(packagesIndicatorOf(withActions(['a'.repeat(50)]))?.tooltip).toBe(
+        `1 registry record has an action this panel does not know: "${'a'.repeat(40)}…"`,
+      );
+    });
+
+    it('escapes a quote inside an action', () => {
+      expect(packagesIndicatorOf(withActions(['say "hi"']))?.tooltip).toBe(
+        '1 registry record has an action this panel does not know: "say \\"hi\\""',
+      );
     });
 
     it('stays quiet when every action is known', () => {
@@ -173,6 +184,7 @@ describe('buildCaptureStatus', () => {
     });
   });
 
+  // Older snapshots carry no coverage: the strip claims nothing about it.
   it('stays quiet when coverage is unknown', () => {
     const source = capturedSource('dynamic-init-native');
     if (source.status !== 'captured') throw new Error('expected a captured source');

@@ -136,7 +136,8 @@ function globalsIndicator(
   }
 }
 
-// A failed save is not a capture loss, so its note stays outside "capture incomplete:".
+// A failed save or an unknown action is not a capture loss, so their notes stay outside
+// "capture incomplete:".
 function partialIndicator(
   saveFailed: boolean,
   runtimeSource: RuntimeSourceV1 | null,
