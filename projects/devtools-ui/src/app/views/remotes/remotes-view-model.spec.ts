@@ -9,6 +9,7 @@ import { FIXTURES, NF_HOST, SnapshotV1 } from 'devtools-bridge';
 
 import type { FederationModel } from '../../shared/store/federation-model';
 import { ingestSnapshot } from '../../shared/store/ingest';
+import { registryReasonOf } from '../../shared/testing/registry-reason';
 import {
   RemoteDetailVm,
   RemotesUiState,
@@ -99,14 +100,13 @@ describe('buildRemotesVm — left list', () => {
     expect(vm.detail).toBeNull();
   });
 
-  // UI-2: the reason is read from the fixture so its wording can change freely.
+  // UI-2: an unreadable registry shows its channel reason, not "no remotes".
   for (const id of ['synthetic-not-recognized', 'synthetic-custom-storage'] as const) {
-    it(`names why the registry was not read instead of claiming no remotes (${id})`, () => {
-      const reason = (FIXTURES[id].channels.nativeFederationGlobals as { reason: string }).reason;
+    it(`shows the registry channel reason instead of claiming no remotes (${id})`, () => {
       const vm = vmOf(id);
 
       expect(vm.rows).toEqual([]);
-      expect(vm.emptyNote).toContain(`registry not read: ${reason}`);
+      expect(vm.emptyNote).toBe(registryReasonOf(id));
     });
   }
 });

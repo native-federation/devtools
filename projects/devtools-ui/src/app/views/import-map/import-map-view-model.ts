@@ -58,7 +58,7 @@ import {
   isHostRemote,
   packageId,
   participantDisplay,
-  registryUnreadNote,
+  registryChannelNote,
 } from '../../shared/view-conventions';
 
 /** Caller-owned UI state — the `select` payload seeds row highlighting. */
@@ -339,6 +339,8 @@ export interface ImportMapSectionVm {
 export interface ImportMapVm {
   sections: ImportMapSectionVm[];
   caption: string;
+  // Without a readable registry every entry reads UNREFERENCED; this says why.
+  registryNote: string | null;
   /** Honest empty state; null while the map has entries. */
   emptyNote: string | null;
 }
@@ -838,7 +840,8 @@ export function buildImportMapVm(model: FederationModel, ui: ImportMapUiState): 
   if (model.mapMode === 'none') {
     return {
       sections: [],
-      caption: registryUnreadNote(model) ?? IMPORT_MAP_CAPTION,
+      caption: IMPORT_MAP_CAPTION,
+      registryNote: registryChannelNote(model),
       emptyNote: 'no import map recorded in this capture',
     };
   }
@@ -1015,7 +1018,8 @@ export function buildImportMapVm(model: FederationModel, ui: ImportMapUiState): 
 
   return {
     sections,
-    caption: registryUnreadNote(model) ?? IMPORT_MAP_CAPTION,
+    caption: IMPORT_MAP_CAPTION,
+    registryNote: registryChannelNote(model),
     emptyNote:
       sections.length > 0
         ? null

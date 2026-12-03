@@ -17,6 +17,7 @@ import { FIXTURES, SnapshotV1 } from 'devtools-bridge';
 
 import type { FederationModel } from '../../shared/store/federation-model';
 import { ingestSnapshot } from '../../shared/store/ingest';
+import { registryReasonOf } from '../../shared/testing/registry-reason';
 import {
   CountVm,
   PackageDetailVm,
@@ -144,15 +145,29 @@ describe('buildPackagesVm — strict scope shares side by side (T7.5-AC-03)', ()
   });
 });
 
-describe('buildPackagesVm — unreadable registry (UI-2)', () => {
-  // The reason is read from the fixture so its wording can change freely.
+describe('buildPackagesVm — empty registry (UI-2)', () => {
+  it('renders an honest empty note when the capture holds no packages', () => {
+    // No fixture holds a readable registry without packages: mark the empty
+    // page's channel available to reach the read-and-empty wording.
+    const model = modelOf('synthetic-empty-page');
+    const vm = buildPackagesVm(
+      {
+        ...model,
+        channels: { ...model.channels, nativeFederationGlobals: { state: 'available' } },
+      },
+      { filter: 'all', selectedParticipant: null, selectedId: null },
+    );
+
+    expect(vm.rows).toEqual([]);
+    expect(vm.emptyNote).toBe('no shared packages in this capture');
+  });
+
   for (const id of ['synthetic-not-recognized', 'synthetic-custom-storage'] as const) {
-    it(`names why the registry was not read instead of claiming no packages (${id})`, () => {
-      const reason = (FIXTURES[id].channels.nativeFederationGlobals as { reason: string }).reason;
+    it(`shows the registry channel reason instead of claiming no packages (${id})`, () => {
       const vm = vmOf(id);
 
       expect(vm.rows).toEqual([]);
-      expect(vm.emptyNote).toContain(`registry not read: ${reason}`);
+      expect(vm.emptyNote).toBe(registryReasonOf(id));
     });
   }
 });

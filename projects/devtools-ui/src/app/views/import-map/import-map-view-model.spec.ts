@@ -30,8 +30,10 @@ import type {
 
 import type { FederationModel } from '../../shared/store/federation-model';
 import { ingestSnapshot } from '../../shared/store/ingest';
+import { registryReasonOf } from '../../shared/testing/registry-reason';
 import type { ChunkGroupId } from '../../shared/store/resolution';
 import {
+  IMPORT_MAP_CAPTION,
   IMPORT_MAP_SECTION_CONTRACT,
   ImportMapGroupKind,
   ImportMapGroupVm,
@@ -1105,21 +1107,27 @@ describe('buildImportMapVm — caption and empty states (T9.5-AC-05)', () => {
     expect(vmOf('frankenstein-live').caption).toBe(
       'This layer proves resolution only — an import-mapped file is not necessarily requested, and a requested file is not proof of execution.',
     );
+    expect(IMPORT_MAP_CAPTION).toBe(vmOf('synthetic-no-import-maps').caption);
   });
 
-  // UI-2: without a readable registry every entry reads UNREFERENCED, so the
-  // caption names why. The reason is read from the fixture so its wording can
-  // change freely; synthetic-empty-page covers the mapMode 'none' path.
+  // UI-2: without a readable registry every entry reads UNREFERENCED, so a
+  // second note shows the channel reason; synthetic-no-import-maps covers the
+  // mapMode 'none' path.
   for (const id of [
     'synthetic-not-recognized',
     'synthetic-custom-storage',
-    'synthetic-empty-page',
+    'synthetic-no-import-maps',
   ] as const) {
-    it(`captions an unreadable registry with its reason (${id})`, () => {
-      const reason = (FIXTURES[id].channels.nativeFederationGlobals as { reason: string }).reason;
-      expect(vmOf(id).caption).toContain(`registry not read: ${reason}`);
+    it(`notes an unreadable registry with its channel reason (${id})`, () => {
+      const vm = vmOf(id);
+      expect(vm.caption).toBe(IMPORT_MAP_CAPTION);
+      expect(vm.registryNote).toBe(registryReasonOf(id));
     });
   }
+
+  it('adds no registry note when the registry is readable', () => {
+    expect(vmOf('frankenstein-live').registryNote).toBeNull();
+  });
 
   it("renders the honest empty state for both mapMode 'none' paths — no invented map", () => {
     for (const fixture of ['synthetic-empty-page', 'synthetic-no-import-maps'] as const) {
