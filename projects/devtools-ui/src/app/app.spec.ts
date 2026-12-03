@@ -329,6 +329,8 @@ describe('App', () => {
 
     expect(el.querySelector('.devtools-disabled')?.textContent).toContain('DevTools are disabled');
     expect(el.querySelector('.devtools-disabled')?.textContent).toContain('__NF_ORCHESTRATOR__');
+    // Orchestrator main (unreleased) drops the hook under devtools.enable: false.
+    expect(el.querySelector('.devtools-disabled')?.textContent).toContain('devtools.enable: false');
     expect(el.querySelectorAll('.shell-nav a')).toHaveLength(0);
     expect(el.querySelector('nf-remote-filter')).toBeNull();
     expect(el.querySelector('nf-capture-status-strip')).toBeNull();

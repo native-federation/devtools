@@ -119,7 +119,8 @@ checked against the cause it stored.
 > orchestrator publishes since 4.7 (`window.__NF_ORCHESTRATOR__`). On a page
 > without that hook — an older orchestrator, the classic **v3 runtime**
 > (`@softarc/native-federation-runtime`), or no Native Federation at all — the
-> panel shows *DevTools are disabled*.
+> panel shows *DevTools are disabled*. Newer orchestrators also publish no hook
+> when the host turns it off with `devtools.enable: false`.
 >
 > Orchestrators **newer than v4** are not supported either: when the hook
 > reports a version above 4.x, the panel shows *too new for this devtools*
