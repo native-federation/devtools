@@ -27,7 +27,7 @@ import {
  * - `self`: its own build, the one the map serves to everyone
  * - `shared`: another remote's build
  * - `subpool` / `owner`: a subpool runs another remote's build / this remote's build
- * - `own`: its own build, off the shared one (a `scope` row; shown as `scoped`)
+ * - `own`: its own build, off the shared one (a `scope` row; shown as `own copy`)
  * - `off`: another remote's build, outside its declared range
  * - `unresolved`: no binding resolves
  * - `unknown`: a copy without an evidenced source
@@ -194,17 +194,16 @@ function fromOf(
   kind: RunsKind,
   record: DeclarationVerdictRecord | undefined,
   copy: ResolvedDependencyCopy,
-  ctx: Context,
 ): RunsRowVm['from'] {
   const source = copySourceVmOf(copy);
   const sourceRef = source.remoteSelect === null ? null : remoteRef(source.remoteSelect);
   switch (kind) {
     case 'self':
       return { label: 'self', remote: null };
+    // The orchestrator maps a `scope` row to the remote's own file (generate-import-map
+    // addScopeRow, convert-to-import-map), so the copy is always its own.
     case 'own':
-      return source.remoteSelect === null || source.remoteSelect === ctx.remote.name
-        ? { label: 'own copy', remote: null }
-        : { label: 'copy of', remote: sourceRef };
+      return { label: 'own copy', remote: null };
     case 'owner':
       return { label: 'self · subpool', remote: null };
     case 'subpool':
@@ -326,7 +325,7 @@ function rowOf(declaration: ParticipantDeclaration, ctx: Context): RunsRowVm | n
     ...base,
     kind,
     tag: mainCopy.resolvedTag ?? record?.runsTag ?? null,
-    from: fromOf(kind, record, mainCopy, ctx),
+    from: fromOf(kind, record, mainCopy),
     why: whyOf(kind, record, mainCopy, ctx),
     entrypoints: claims.map((claim) => {
       const copy = copyOf(claim);

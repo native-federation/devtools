@@ -948,29 +948,6 @@ describe('buildRemoteDetail — one declaration, two sources (T8.6-AC-05)', () =
     expect(row.why?.label).toBe('no reason stored');
     expect(row.why?.note).toContain('keeps its own 1.0.0');
   });
-
-  // The scope row's specifier resolves to another remote's file: still off the shared build, but not
-  // its own, so the row names whose copy it runs.
-  it('names the build a scope registration runs when it is not its own', () => {
-    const seed = structuredClone(SCOPE_ACTION_SEED);
-    seed.runtime!.remotes['r2'] = {
-      scopeUrl: 'https://seed.example/r2/',
-      exposes: [],
-      integrity: {},
-    };
-    seed.runtime!.sharedExternals['__GLOBAL__']['iso-lib'].versions.push({
-      tag: '1.0.0',
-      action: 'share',
-      host: false,
-      remotes: [declarationOf('r2', { 'iso-lib': 'iso2.js' })],
-    });
-    seed.importMaps!.documentMaps[0].scopes = [
-      { scope: './r1/', imports: [{ specifier: 'iso-lib', target: './r2/iso2.js' }] },
-    ];
-    const [row] = seededDetail(seed, 'r1').runs.rows;
-    expect(row.kind).toBe('own');
-    expect(row.from).toMatchObject({ label: 'copy of', remote: { name: 'r2' } });
-  });
 });
 
 /**
