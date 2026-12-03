@@ -110,6 +110,17 @@ describe('PackagesView', () => {
     expect(chipOf('whiteboard').querySelector('.dot')?.classList.contains('dot-2')).toBe(true);
   });
 
+  // Packages and entries agree on a dense capture: one number, as before, and no tooltip.
+  it('shows a single count when packages and entries agree', async () => {
+    const { fixture } = await createView({ fixture: 'synthetic-dense-entries' });
+    const el = fixture.nativeElement as HTMLElement;
+    const scopeCount = el.querySelector<HTMLElement>('.scope-count')!;
+    expect(scopeCount.textContent?.trim()).toBe('2');
+    expect(scopeCount.hasAttribute('data-tip')).toBe(false);
+    expect(scopeCount.classList.contains('tip')).toBe(false);
+    expect(el.querySelector('.filter-button')?.textContent?.trim()).toBe('All (2)');
+  });
+
   // T7.5-AC-05: the participant filter renders every involved participant
   // as a single-select chip toggle and combines with the status filter.
   it('filters by participant via single-select chips (on / off / switch)', async () => {
