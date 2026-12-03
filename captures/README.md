@@ -259,8 +259,8 @@ nf/playground (branch lab/v2-scenarios)          lutzleonhardt.de/frankenstein-m
                      │                     losslessness + live-evidence predicates)
                      ▼
         scripts/derive-fixtures.mjs      → reads manifest + capture envelopes, runs the REAL
-                     │                     collector pipeline (passive-probe/5, shim-map-probe/1,
-                     │                     storage-probe/2 when indicated, mapper → nf-devtools-collector/5)
+                     │                     collector pipeline (passive probe, shim map probe and
+                     │                     storage probe when indicated, mapper)
                      ▼
         projects/devtools-bridge/src/lib/fixtures/<id>.fixture.ts   (SnapshotV1, schemaVersion 1)
                      │

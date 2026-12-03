@@ -85,7 +85,7 @@ export function derivePoolFamilies(
           declarationById.get(id)!,
         )) {
           // A build ships a package at one tag: rows at a later tag than its first are dropped,
-          // same-tag split records kept (orchestrator `pooling/builds.ts` `rowsByRemote`).
+          // same-tag split records kept (orchestrator `pooling/builds.ts` `recordsByRemote`).
           const first = rows.find((row) => row.remote === declaration.participant);
           if (first !== undefined && first.tag !== registration.tag) continue;
           rows.push({

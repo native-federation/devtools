@@ -439,7 +439,7 @@ describe('derivePoolFamilies — hand-built records', () => {
       'a@2.0.0:host',
       'b@2.0.0:host',
     ]);
-    // The 1.0.0 row is at a later tag than host's first, so orchestrator `rowsByRemote` drops it
+    // The 1.0.0 row is at a later tag than host's first, so orchestrator `recordsByRemote` drops it
     // whole: `a/legacy` is neither declared nor missed, and no cell reads as a gap — not in the
     // matrix, and not in r2's lens, whose build lacks `a/legacy`.
     expect(consumer(family, 'host')).toMatchObject({ miss: null, consistent: true });

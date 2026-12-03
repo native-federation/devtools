@@ -9,7 +9,6 @@ import type {
   SnapshotV1,
 } from 'devtools-bridge';
 
-import type { CanonicalRegistryEvidence } from './model';
 import { normalizeRegistryEvidence } from './normalize-registry-evidence';
 
 const SEEDED_PAGE = 'https://seeded.example/app/';

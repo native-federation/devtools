@@ -4,7 +4,8 @@
  * repositories of the globalThis namespace it points at (no descriptor, no
  * repositories read), DOM import-map inventory, and an `importShim`
  * presence summary. Web-storage namespaces are only reported here; their
- * items are read by storage-probe.ts. The descriptor's `get` is never read. The repository schemas are the corpus-validated shapes
+ * items are read by storage-probe.ts. The descriptor's `get` is never read.
+ * The repository schemas are the corpus-validated shapes
  * (ground truth: captures/ + docs/work/v2/shape-validation.md) and accept
  * both registry-format generations — participants carry `entries` (v4.5+)
  * or `file` (v4), scoped-externals has its own single-object schema,
