@@ -505,8 +505,9 @@ describe('ImportMapView', () => {
     expect(group.querySelector('.chip')).toBeNull();
   });
 
-  // T9.5-AC-05: the honesty caption renders verbatim on populated AND
-  // empty captures; mapMode 'none' renders the honest empty state.
+  // T9.5-AC-05: the honesty caption renders verbatim on a populated capture;
+  // mapMode 'none' renders the honest empty state. The empty page has no
+  // readable registry, so its caption names why instead (UI-2).
   it('renders the caption verbatim and the honest empty state for mapMode none', async () => {
     const live = await createView({ fixture: 'frankenstein-live' });
     const caption =
@@ -517,7 +518,10 @@ describe('ImportMapView', () => {
 
     const empty = await createView({ fixture: 'synthetic-empty-page' });
     const el = empty.nativeElement as HTMLElement;
-    expect(el.querySelector('.caption')?.textContent).toBe(caption);
+    const reason = (
+      FIXTURES['synthetic-empty-page'].channels.nativeFederationGlobals as { reason: string }
+    ).reason;
+    expect(el.querySelector('.caption')?.textContent).toContain(`registry not read: ${reason}`);
     expect(el.querySelectorAll('.map-row')).toHaveLength(0);
     expect(el.textContent).toContain('no import map recorded in this capture');
   });

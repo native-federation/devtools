@@ -144,6 +144,19 @@ describe('buildPackagesVm — strict scope shares side by side (T7.5-AC-03)', ()
   });
 });
 
+describe('buildPackagesVm — unreadable registry (UI-2)', () => {
+  // The reason is read from the fixture so its wording can change freely.
+  for (const id of ['synthetic-not-recognized', 'synthetic-custom-storage'] as const) {
+    it(`names why the registry was not read instead of claiming no packages (${id})`, () => {
+      const reason = (FIXTURES[id].channels.nativeFederationGlobals as { reason: string }).reason;
+      const vm = vmOf(id);
+
+      expect(vm.rows).toEqual([]);
+      expect(vm.emptyNote).toContain(`registry not read: ${reason}`);
+    });
+  }
+});
+
 describe('buildPackagesVm — honest empty + unresolved bucket (T7.5-AC-04)', () => {
   const uiLib = packageId('__GLOBAL__', 'ui-lib');
   const vm = vmOf('synthetic-multi-version', { selectedId: uiLib });

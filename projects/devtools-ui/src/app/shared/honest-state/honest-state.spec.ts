@@ -1,23 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 
-import { MissingEvidence } from './missing-evidence';
-import { NotDetected } from './not-detected';
 import { StateBadge } from './state-badge';
 
 // T3-AC-04: the honest-state primitives are shared components with distinct
 // renderings for missing / partial / ambiguous.
 describe('honest-state primitives', () => {
-  it('missing-evidence renders the label and the verbatim reason', () => {
-    const fixture = TestBed.createComponent(MissingEvidence);
-    fixture.componentRef.setInput('reason', 'window.__NATIVE_FEDERATION__ is not defined');
-    fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.missing-label')?.textContent).toContain('Evidence missing');
-    expect(el.querySelector('.missing-reason')?.textContent).toContain(
-      'window.__NATIVE_FEDERATION__ is not defined',
-    );
-  });
-
   it('partial badge renders distinctly from the ambiguous badge', () => {
     const partial = TestBed.createComponent(StateBadge);
     partial.componentRef.setInput('kind', 'partial');
@@ -43,18 +30,5 @@ describe('honest-state primitives', () => {
     fixture.detectChanges();
     const badge = (fixture.nativeElement as HTMLElement).querySelector('.badge')!;
     expect(badge.getAttribute('title')).toBe('association not proven by evidence');
-  });
-
-  it('not-detected renders the global empty state with the reason', () => {
-    const fixture = TestBed.createComponent(NotDetected);
-    fixture.componentRef.setInput('reason', 'global present but repositories missing');
-    fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.not-detected-title')?.textContent).toContain(
-      'No Native Federation detected',
-    );
-    expect(el.querySelector('.not-detected-reason')?.textContent).toContain(
-      'global present but repositories missing',
-    );
   });
 });

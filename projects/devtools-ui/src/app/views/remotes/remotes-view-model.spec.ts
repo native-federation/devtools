@@ -83,12 +83,32 @@ describe('buildRemotesVm — left list', () => {
   });
 
   it('renders an honest empty note when the capture holds no remotes', () => {
-    const vm = vmOf('synthetic-empty-page');
+    // No fixture holds a readable registry without remotes: mark the empty
+    // page's channel available to reach the read-and-empty wording.
+    const model = modelOf('synthetic-empty-page');
+    const vm = buildRemotesVm(
+      {
+        ...model,
+        channels: { ...model.channels, nativeFederationGlobals: { state: 'available' } },
+      },
+      { selectedName: null },
+    );
 
     expect(vm.rows).toEqual([]);
     expect(vm.emptyNote).toBe('no remotes in this capture');
     expect(vm.detail).toBeNull();
   });
+
+  // UI-2: the reason is read from the fixture so its wording can change freely.
+  for (const id of ['synthetic-not-recognized', 'synthetic-custom-storage'] as const) {
+    it(`names why the registry was not read instead of claiming no remotes (${id})`, () => {
+      const reason = (FIXTURES[id].channels.nativeFederationGlobals as { reason: string }).reason;
+      const vm = vmOf(id);
+
+      expect(vm.rows).toEqual([]);
+      expect(vm.emptyNote).toContain(`registry not read: ${reason}`);
+    });
+  }
 });
 
 describe('buildRemoteDetail — identity, selection, warnings', () => {

@@ -32,7 +32,7 @@ import { SUPPORTED_ORCHESTRATOR_MAJOR } from '../supported-orchestrator';
       }
     }
   `,
-  styleUrl: './not-detected.css',
+  styleUrl: './panel-block-notice.css',
 })
 export class PanelBlockNotice {
   readonly block = input.required<PanelBlock>();

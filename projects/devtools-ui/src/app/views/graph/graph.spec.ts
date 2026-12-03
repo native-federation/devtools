@@ -36,6 +36,10 @@ import type {
 import { GraphView } from './graph';
 import { MAX_BUNDLE_EDGES } from './graph-types';
 
+function unreadReasonOf(id: FixtureId): string {
+  return (FIXTURES[id].channels.nativeFederationGlobals as { reason: string }).reason;
+}
+
 class FixtureSnapshotProvider implements SnapshotProvider {
   /** Mutable so a test can change the captured content between refreshes. */
   constructor(public id: FixtureId | null) {}
@@ -76,8 +80,8 @@ async function createView(fixtureId: FixtureId | null, extraProviders: Provider[
 
 /**
  * Seeded projection harness for cases no fixture reaches (ghost consumer):
- * the store is stubbed with a model carrying only the projection — the
- * component reads nothing else. The color lookup stays the neutral kit
+ * the store is stubbed with a model carrying only the projection and a
+ * readable registry channel — the component reads nothing else. The color lookup stays the neutral kit
  * default here.
  */
 async function createSeededView(projection: CanonicalResolutionProjection): Promise<HTMLElement> {
@@ -95,6 +99,7 @@ async function createSeededViewFixture(projection: CanonicalResolutionProjection
           model: signal({
             resolutionProjection: projection,
             coverage: deriveCaptureCoverage(null),
+            channels: { nativeFederationGlobals: { state: 'available' } },
           } as FederationModel),
         },
       },
@@ -469,11 +474,12 @@ describe('GraphView', () => {
   });
 
   // T1-AC-06: a capture producing no nodes says so; a missing snapshot
-  // reuses the panel's existing empty wording.
+  // reuses the panel's existing empty wording. A readable but empty registry
+  // ("Nothing to graph.") is pinned by the seeded divergence test below.
   it('renders the two empty states honestly', async () => {
     const emptyEl = await createView('synthetic-empty-page');
-    expect(emptyEl.querySelector('.view-observation')?.textContent?.trim()).toBe(
-      'Nothing to graph.',
+    expect(emptyEl.querySelector('.view-observation')?.textContent).toContain(
+      `registry not read: ${unreadReasonOf('synthetic-empty-page')}`,
     );
     expect(emptyEl.querySelector('svg')).toBeNull();
 
@@ -484,6 +490,19 @@ describe('GraphView', () => {
     );
     expect(missingEl.querySelector('svg')).toBeNull();
   });
+
+  // UI-2: an unreadable registry is not an empty one; the note carries the
+  // channel reason, read from the fixture so its wording can change freely.
+  for (const id of ['synthetic-not-recognized', 'synthetic-custom-storage'] as const) {
+    it(`names why the registry was not read (${id})`, async () => {
+      TestBed.resetTestingModule();
+      const el = await createView(id);
+      expect(el.querySelector('.view-observation')?.textContent).toContain(
+        `registry not read: ${unreadReasonOf(id)}`,
+      );
+      expect(el.querySelector('svg')).toBeNull();
+    });
+  }
 
   // ---- Task 2: clustered columns, chunk stubs, honest footer ----
 

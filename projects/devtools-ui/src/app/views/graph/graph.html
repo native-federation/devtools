@@ -2,7 +2,7 @@
   <h1>Graph</h1>
   @if (vm(); as vm) {
     @if (vm.empty) {
-      <p class="view-observation">Nothing to graph.</p>
+      <p class="view-observation">{{ emptyNote() }}</p>
     } @else {
       <div class="graph-toolbar">
         <div class="graph-group-by" role="group" aria-label="group dependencies by">
