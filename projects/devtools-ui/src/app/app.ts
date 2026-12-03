@@ -36,11 +36,18 @@ export class App {
 
   protected readonly capturing = computed(() => this.store.state().status === 'capturing');
 
-  // Held through a refresh or a failed capture, so a blocked panel never flashes its views.
+  // Held through a refresh or a failed capture, so a blocked panel never flashes its views. A
+  // registry the panel does not read ('disabled', 'too new') explains an ingest failure, so it wins.
   protected readonly block = linkedSignal<SnapshotState, PanelBlock | null>({
     source: this.store.state,
-    computation: (state, previous) =>
-      state.status === 'captured' ? panelBlock(state.snapshot) : (previous?.value ?? null),
+    computation: (state, previous) => {
+      if (state.status !== 'captured') return previous?.value ?? null;
+      const message = this.store.ingestError();
+      return (
+        panelBlock(state.snapshot) ??
+        (message === null ? null : { kind: 'uninterpretable', message })
+      );
+    },
   });
 
   protected readonly hasPools = computed(() => {

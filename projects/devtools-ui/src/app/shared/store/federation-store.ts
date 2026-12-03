@@ -47,10 +47,27 @@ export class FederationStore {
   // True once the inspected page navigated after the current capture started.
   readonly stale = this.navigated.asReadonly();
 
-  /** Normalized entity model; null while capturing and on capture error. */
-  readonly model = computed<FederationModel | null>(() => {
+  // A snapshot ingest cannot read stays captured (and exportable); the failure becomes `ingestError`.
+  private readonly ingested = computed<FederationModel | Error | null>(() => {
     const state = this.current();
-    return state.status === 'captured' ? ingestSnapshot(state.snapshot) : null;
+    if (state.status !== 'captured') return null;
+    try {
+      return ingestSnapshot(state.snapshot);
+    } catch (error) {
+      return error instanceof Error ? error : new Error(String(error));
+    }
+  });
+
+  /** Normalized entity model; null while capturing, on capture error, and when ingest fails. */
+  readonly model = computed<FederationModel | null>(() => {
+    const ingested = this.ingested();
+    return ingested instanceof Error ? null : ingested;
+  });
+
+  /** The message of a failed ingest of the captured snapshot; null otherwise. */
+  readonly ingestError = computed<string | null>(() => {
+    const ingested = this.ingested();
+    return ingested instanceof Error ? ingested.message : null;
   });
 
   /** Derived federation knowledge; null while capturing and on capture error. */

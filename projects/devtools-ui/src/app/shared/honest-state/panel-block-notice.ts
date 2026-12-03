@@ -32,6 +32,16 @@ import { SUPPORTED_ORCHESTRATOR_MAJOR } from '../supported-orchestrator';
           </p>
         </div>
       }
+      @case ('uninterpretable') {
+        <div class="block-notice uninterpretable-capture" role="status">
+          <p class="block-notice-title">This capture could not be interpreted</p>
+          <p class="block-notice-reason">
+            The page was captured, but this panel failed to read the snapshot:
+            <code>{{ message() }}</code
+            >. Export JSON and report it.
+          </p>
+        </div>
+      }
     }
   `,
   styleUrl: './panel-block-notice.css',
@@ -43,5 +53,10 @@ export class PanelBlockNotice {
   protected version(): string {
     const block = this.block();
     return block.kind === 'too-new' ? block.version : '';
+  }
+
+  protected message(): string {
+    const block = this.block();
+    return block.kind === 'uninterpretable' ? block.message : '';
   }
 }

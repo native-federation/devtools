@@ -302,6 +302,30 @@ describe('App', () => {
     expect(el.querySelector('.devtools-disabled')).not.toBeNull();
   });
 
+  // UI-1: a captured snapshot the panel cannot read keeps the capture and the shell actions and
+  // shows ingest's error verbatim instead of every tab claiming nothing was captured.
+  it('says a capture it cannot interpret was captured, with the error and Export', async () => {
+    const snapshot = structuredClone(FIXTURES['frankenstein-live']) as SnapshotV1;
+    const [first] = Object.values(snapshot.runtime!.sharedExternals['__GLOBAL__']);
+    (first.versions[0] as { remotes: unknown }).remotes = null;
+    TestBed.overrideProvider(SNAPSHOT_PROVIDER, {
+      useValue: { captureSnapshot: () => Promise.resolve(snapshot) },
+    });
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/packages');
+    await settle(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+
+    const notice = el.querySelector('.uninterpretable-capture')!;
+    expect(notice.textContent).toContain('This capture could not be interpreted');
+    expect(notice.textContent).toContain('Export JSON and report it');
+    expect(notice.querySelector('code')?.textContent).toMatch(/null/);
+    expect(el.querySelector('router-outlet')).toBeNull();
+    expect(el.querySelector('.shell-status')?.textContent).toContain('frankenstein-meeting-room');
+    expect(el.querySelector<HTMLButtonElement>('.shell-export')!.disabled).toBe(false);
+    expect(el.querySelector<HTMLButtonElement>('.shell-refresh')!.disabled).toBe(false);
+  });
+
   // Without the __NF_ORCHESTRATOR__ hook (orchestrator < 4.7, or no Native
   // Federation) the collector reads no registry; the panel says it is disabled
   // and keeps only the capture identity and the shell actions.
