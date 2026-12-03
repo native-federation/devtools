@@ -10,7 +10,7 @@
  */
 import { NF_HOST, type SnapshotV1 } from 'devtools-bridge';
 
-import { servesStrictTags } from '../supported-orchestrator';
+import { orchestratorBefore } from '../supported-orchestrator';
 import { deriveCaptureCoverage } from './capture-coverage';
 import type {
   EffectiveMap,
@@ -150,7 +150,9 @@ export function ingestSnapshot(snapshot: SnapshotV1): FederationModel {
       bundleClaims,
       chunkGroups: canonicalChunkGroups,
       remotes: projectedRemotes,
-      strictTagServing: servesStrictTags(snapshot.runtimeSource),
+      // Orchestrator 4.8 serves each strict tag from one build (`strictTagScopes`); 4.7 maps every
+      // record on its own.
+      strictTagServing: !orchestratorBefore(snapshot.runtimeSource?.orchestratorVersion, '4.8.0'),
     }),
   });
 

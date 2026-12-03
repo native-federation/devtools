@@ -39,7 +39,7 @@ export interface PackageVerdictInputs {
   remotes: readonly RemoteProjection[];
   tagPools?: readonly TagPool[];
   poolFamilies?: readonly PoolFamily[];
-  strictTagServing?: boolean;
+  strictTagServing: boolean;
 }
 
 export function derivePackageVerdicts(
@@ -53,7 +53,7 @@ export function derivePackageVerdicts(
     remotes,
     tagPools = [],
     poolFamilies = [],
-    strictTagServing = true,
+    strictTagServing,
   }: PackageVerdictInputs,
 ): PackageScopeVerdicts[] {
   const registrationById = new Map(evidence.versionRegistrations.map((r) => [r.id, r]));
