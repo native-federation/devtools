@@ -31,6 +31,7 @@ import {
   PackagesRowPayload,
   buildRows,
   mappedVersionsOf,
+  topLevelCount,
   marksOf,
 } from './packages-row-vm';
 import {
@@ -45,6 +46,7 @@ import {
   noCopyNoteOf,
   packageId,
   participantDisplay,
+  SamePackage,
   samePackageIn,
 } from './packages-vm-shared';
 
@@ -89,7 +91,13 @@ export interface ScopeSummaryVm {
   scope: string;
   /** Display label — the `__GLOBAL__` sentinel reads as 'global'. */
   label: string;
-  packageCount: number;
+  count: CountVm;
+}
+
+// `packages`: the list's top-level rows; `entries`: the registry records, nested rows included.
+export interface CountVm {
+  packages: number;
+  entries: number;
 }
 
 /** One participant-filter chip; `name` is the raw select value. */
@@ -101,8 +109,8 @@ export interface ParticipantChipVm {
 export interface FilterOptionVm {
   id: PackagesFilter;
   label: string;
-  /** Packages it keeps within the participant selection. */
-  count: number;
+  /** Packages and entries it keeps within the participant selection. */
+  count: CountVm;
   /** What it keeps (tooltip); null on All. */
   note: string | null;
 }
@@ -169,9 +177,10 @@ export function parseSelection(
 export function buildPackagesVm(model: FederationModel, ui: PackagesUiState): PackagesVm {
   const indexes = buildCanonicalIndexes(model);
   const groups = groupPackages(model, indexes);
-  const scopes = summarizeScopes(groups);
+  const samePackage = samePackageIn(model.registryEvidence);
   const hidden = ui.hidden ?? new Set<string>();
   const allEntries = entriesOf(groups, model.resolutionProjection.packageScopeVerdicts, indexes);
+  const scopes = summarizeScopes(groups, allEntries, samePackage);
   // A package stays listed while any remote involved in it is shown; a selected one keeps its detail.
   const entries = allEntries.filter((entry) =>
     [...entry.involved].some((name) => isRemoteShown(name, hidden)),
@@ -187,7 +196,10 @@ export function buildPackagesVm(model: FederationModel, ui: PackagesUiState): Pa
     selected === null ? entries : entries.filter((entry) => entry.involved.has(selected));
   const filters = FILTERS.map((option) => ({
     ...option,
-    count: involvedEntries.filter((entry) => keeps(option.id, entry)).length,
+    count: countOf(
+      involvedEntries.filter((entry) => keeps(option.id, entry)),
+      samePackage,
+    ),
   }));
 
   const query = (ui.query ?? '').trim().toLowerCase();
@@ -195,7 +207,6 @@ export function buildPackagesVm(model: FederationModel, ui: PackagesUiState): Pa
     .filter((entry) => keeps(ui.filter, entry))
     .filter((entry) => query === '' || entry.packageName.toLowerCase().includes(query))
     .sort(sorter(ui.sort ?? 'name'));
-  const samePackage = samePackageIn(model.registryEvidence);
   const rows = buildRows(visible, samePackage);
 
   const selection = parseSelection(ui.selectedId);
@@ -362,14 +373,34 @@ function groupPackages(model: FederationModel, indexes: CanonicalIndexes): Packa
   return groups;
 }
 
-function summarizeScopes(groups: PackageGroup[]): ScopeSummaryVm[] {
-  const counts = new Map<string, number>();
-  for (const group of groups) {
-    counts.set(group.scope, (counts.get(group.scope) ?? 0) + 1);
-  }
-  return [...counts.entries()].map(([scope, packageCount]) => ({
+function countOf(entries: PackageEntry[], samePackage: SamePackage): CountVm {
+  return { packages: topLevelCount(entries, samePackage), entries: entries.length };
+}
+
+export function countText(count: CountVm): string {
+  return count.packages === count.entries
+    ? `${count.packages}`
+    : `${count.packages} · ${count.entries}`;
+}
+
+export function countTip(count: CountVm): string | null {
+  if (count.packages === count.entries) return null;
+  const packages = `${count.packages} ${count.packages === 1 ? 'package' : 'packages'}`;
+  const entries = `${count.entries} ${count.entries === 1 ? 'entry' : 'entries'}`;
+  return `${packages} · ${entries}`;
+}
+
+function summarizeScopes(
+  groups: PackageGroup[],
+  entries: PackageEntry[],
+  samePackage: SamePackage,
+): ScopeSummaryVm[] {
+  return [...new Set(groups.map((group) => group.scope))].map((scope) => ({
     scope,
     label: scope === GLOBAL_SCOPE ? 'global' : scope,
-    packageCount,
+    count: countOf(
+      entries.filter((entry) => entry.groups.some((group) => group.scope === scope)),
+      samePackage,
+    ),
   }));
 }

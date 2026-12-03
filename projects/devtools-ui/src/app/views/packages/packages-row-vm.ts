@@ -150,6 +150,11 @@ function parentNameOf(
   return null;
 }
 
+export function topLevelCount(entries: readonly PackageEntry[], samePackage: SamePackage): number {
+  const names = new Set(entries.map((entry) => entry.packageName));
+  return entries.filter((entry) => parentNameOf(entry, names, samePackage) === null).length;
+}
+
 /**
  * Rows in the given (filtered, sorted) order. A linked subpath renders under
  * its parent when both are visible; with its parent filtered out it stands

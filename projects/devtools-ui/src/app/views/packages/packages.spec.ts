@@ -92,6 +92,11 @@ describe('PackagesView', () => {
     expect(scopeName.textContent).toBe('global');
     expect(scopeName.dataset['tip']).toBe('__GLOBAL__');
     expect(el.textContent).not.toContain('__GLOBAL__');
+    // Flat externals: 9 packages (top-level rows) over 20 registry entries.
+    const scopeCount = el.querySelector<HTMLElement>('.scope-count')!;
+    expect(scopeCount.textContent?.trim()).toBe('9 · 20');
+    expect(scopeCount.dataset['tip']).toBe('9 packages · 20 entries');
+    expect(el.querySelector('.filter-button')?.textContent?.trim()).toBe('All (9 · 20)');
     // Linked secondaries render the glyph, no visible rule chip.
     expect(el.querySelectorAll('.linked-glyph').length).toBeGreaterThan(0);
     expect(el.textContent).not.toContain('name-derived');
@@ -103,6 +108,17 @@ describe('PackagesView', () => {
     const chipOf = (name: string) => chips.find((chip) => chip.textContent === name)!;
     expect(chipOf('mermaid').querySelector('.dot')?.classList.contains('dot-1')).toBe(true);
     expect(chipOf('whiteboard').querySelector('.dot')?.classList.contains('dot-2')).toBe(true);
+  });
+
+  // Packages and entries agree on a dense capture: one number, as before, and no tooltip.
+  it('shows a single count when packages and entries agree', async () => {
+    const { fixture } = await createView({ fixture: 'synthetic-dense-entries' });
+    const el = fixture.nativeElement as HTMLElement;
+    const scopeCount = el.querySelector<HTMLElement>('.scope-count')!;
+    expect(scopeCount.textContent?.trim()).toBe('2');
+    expect(scopeCount.hasAttribute('data-tip')).toBe(false);
+    expect(scopeCount.classList.contains('tip')).toBe(false);
+    expect(el.querySelector('.filter-button')?.textContent?.trim()).toBe('All (2)');
   });
 
   // T7.5-AC-05: the participant filter renders every involved participant

@@ -15,6 +15,8 @@ import {
   PackagesSort,
   PackagesVm,
   buildPackagesVm,
+  countText,
+  countTip,
 } from './packages-view-model';
 
 /**
@@ -39,6 +41,8 @@ export class PackagesView {
   private readonly store = inject(FederationStore);
   private readonly remoteFilter = inject(RemoteFilterStore);
   private readonly route = inject(ActivatedRoute);
+  protected readonly countText = countText;
+  protected readonly countTip = countTip;
 
   protected readonly filter = signal<PackagesFilter>('all');
   protected readonly selectedParticipant = signal<string | null>(null);

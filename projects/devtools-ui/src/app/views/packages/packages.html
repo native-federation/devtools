@@ -25,7 +25,11 @@
               @if (option.id === 'out-of-range' || option.id === 'isolated') {
                 <span [class]="'mark-dot mark-' + option.id" aria-hidden="true"></span>
               }
-              {{ option.label }} ({{ option.count }})
+              {{ option.label }} (<span
+                [class.tip]="countTip(option.count) !== null"
+                [attr.data-tip]="countTip(option.count)"
+                >{{ countText(option.count) }}</span
+              >)
             </button>
           }
         </div>
@@ -62,7 +66,12 @@
                 [attr.data-tip]="scope.label === scope.scope ? null : scope.scope"
                 >{{ scope.label }}</span
               >
-              <span class="scope-count">{{ scope.packageCount }}</span>
+              <span
+                class="scope-count"
+                [class.tip]="countTip(scope.count) !== null"
+                [attr.data-tip]="countTip(scope.count)"
+                >{{ countText(scope.count) }}</span
+              >
             </li>
           }
         </ul>

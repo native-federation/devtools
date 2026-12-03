@@ -21,7 +21,9 @@ serving build of each tag is derived (orchestrator 4.8 stores none), and a
 shipper counts as running its own copy only when the import map shows it.
 Explanations use the same tooltip as the Pools tab.
 Filters for multiple versions, out of range and isolated
-packages; a range check per scope (a copy's own version always passes); a
+packages. Filter and scope counts read `packages · entries` when the two differ: packages are the
+list's top-level rows, entries the registry records (flat secondaries included); a scope chip counts
+within its scope, so the chips need not add up to All. A range check per scope (a copy's own version always passes); a
 per-version deep dive with whose build it is served from, who ships it (range and verdict in each chip's
 tooltip), who uses it, entrypoints (marked where
 the serving build or global map lacks them, each linking to the Import Map) and
