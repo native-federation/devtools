@@ -251,26 +251,23 @@ function mergedNoteOf(version: VersionVerdict): string {
 function sriOf(version: VersionVerdict): LabelNoteVm & { complete: boolean } {
   const files = version.builds.flatMap((b) => b.entryFiles);
   const hashed = files.filter((f) => f.hasIntegrity).length;
-  const chunkNote = version.builds.some((b) => b.chunkFiles.length > 0)
-    ? ' Chunk files are not import-map targets, so the map records no integrity for them.'
-    : '';
   if (hashed === files.length) {
     return {
       label: 'SRI ✓',
-      note: `every mapped entry file carries an SRI hash.${chunkNote}`,
+      note: `every mapped entry file carries an SRI hash.`,
       complete: true,
     };
   }
   if (hashed === 0) {
     return {
       label: 'no SRI',
-      note: `no mapped entry file carries an SRI hash in the captured import map.${chunkNote}`,
+      note: `no mapped entry file carries an SRI hash in the captured import map.`,
       complete: false,
     };
   }
   return {
     label: `SRI ${hashed}/${files.length}`,
-    note: `${hashed} of ${files.length} mapped entry files carry an SRI hash.${chunkNote}`,
+    note: `${hashed} of ${files.length} mapped entry files carry an SRI hash.`,
     complete: false,
   };
 }

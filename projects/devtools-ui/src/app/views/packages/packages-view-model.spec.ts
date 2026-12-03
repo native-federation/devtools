@@ -142,6 +142,10 @@ describe('buildPackagesVm — strict scope shares side by side (T7.5-AC-03)', ()
     expect(row.marks).toEqual([]);
     expect(row.strict).not.toBeNull();
     expect(countOf(vm, 'multi')).toBe(0);
+    // It is the 'strict' share scope that is left out, not strictVersion declarations (UI-11).
+    expect(vm.filters.find((option) => option.id === 'multi')!.note).toBe(
+      "more than one version resolves in a share scope (the 'strict' share scope excluded)",
+    );
   });
 });
 

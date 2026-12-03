@@ -214,6 +214,10 @@ describe('package view — version deep dive (T6)', () => {
     const files = scopeOf(view, external.shareScope).versions.find((v) => v.mapped)!.dive.files!;
     expect(files.sri.label).toMatch(/^(SRI ✓|SRI \d+\/\d+|no SRI)$/);
     expect(files.sri.complete).toBe(files.sri.label === 'SRI ✓');
+    // F1: chunk files are import-map targets with integrity (orchestrator generate-import-map
+    // addChunkImports/addScopedExternals, 4.7+), so the note claims nothing about them.
+    expect(files.sri.note).toMatch(/SRI hash(?: in the captured import map)?\.$/);
+    expect(files.sri.note).not.toContain('Chunk files');
   });
 });
 

@@ -380,7 +380,7 @@ describe('buildRemoteDetail — runs (remotes-v48)', () => {
     const [row] = detail.runs.rows;
     expect(row.kind).toBe('own');
     expect(row.tag).toBe('1.2.0');
-    expect(row.from).toMatchObject({ label: 'scoped', remote: null });
+    expect(row.from).toMatchObject({ label: 'own copy', remote: null });
     expect(row.why).toEqual({
       label: 'not covered',
       note: 'not covered: the serving build of host lacks @nf-lab/kit/table, @nf-lab/kit/dialog',
@@ -391,7 +391,7 @@ describe('buildRemoteDetail — runs (remotes-v48)', () => {
       ['@nf-lab/kit/table', "not in host's build"],
       ['@nf-lab/kit/dialog', "not in host's build"],
     ]);
-    expect(detail.runs.tally).toEqual([{ kind: 'own', label: '1 scoped' }]);
+    expect(detail.runs.tally).toEqual([{ kind: 'own', label: '1 own copy' }]);
 
     // host serves mfe2, not mfe1.
     const host = detailOf('strict-uncovered', NF_HOST);
@@ -412,7 +412,10 @@ describe('buildRemoteDetail — runs (remotes-v48)', () => {
     });
     expect(runOf(dashboard, '@nf-lab/form-core').from.remote?.name).toBe('checkout');
     expect(runOf(dashboard, '@nf-lab/form-core').ships).toBe('1.0.0');
-    expect(dashboard.runs.tally.map((item) => item.label)).toEqual(['2 scoped', '2 from checkout']);
+    expect(dashboard.runs.tally.map((item) => item.label)).toEqual([
+      '2 own copy',
+      '2 from checkout',
+    ]);
 
     const catalog = detailOf('pool-showcase', 'catalog');
     const ui = runOf(catalog, '@nf-lab/ui-core');
@@ -941,9 +944,32 @@ describe('buildRemoteDetail — one declaration, two sources (T8.6-AC-05)', () =
   it('reads a scope registration as its own build', () => {
     const [row] = seededDetail(SCOPE_ACTION_SEED, 'r1').runs.rows;
     expect(row.kind).toBe('own');
-    expect(row.from.label).toBe('scoped');
+    expect(row.from.label).toBe('own copy');
     expect(row.why?.label).toBe('no reason stored');
     expect(row.why?.note).toContain('keeps its own 1.0.0');
+  });
+
+  // The scope row's specifier resolves to another remote's file: still off the shared build, but not
+  // its own, so the row names whose copy it runs.
+  it('names the build a scope registration runs when it is not its own', () => {
+    const seed = structuredClone(SCOPE_ACTION_SEED);
+    seed.runtime!.remotes['r2'] = {
+      scopeUrl: 'https://seed.example/r2/',
+      exposes: [],
+      integrity: {},
+    };
+    seed.runtime!.sharedExternals['__GLOBAL__']['iso-lib'].versions.push({
+      tag: '1.0.0',
+      action: 'share',
+      host: false,
+      remotes: [declarationOf('r2', { 'iso-lib': 'iso2.js' })],
+    });
+    seed.importMaps!.documentMaps[0].scopes = [
+      { scope: './r1/', imports: [{ specifier: 'iso-lib', target: './r2/iso2.js' }] },
+    ];
+    const [row] = seededDetail(seed, 'r1').runs.rows;
+    expect(row.kind).toBe('own');
+    expect(row.from).toMatchObject({ label: 'copy of', remote: { name: 'r2' } });
   });
 });
 

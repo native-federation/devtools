@@ -100,7 +100,7 @@ const ORDER: Record<RunsKind, number> = {
 export const KIND_LABELS: Partial<Record<RunsKind, string>> = {
   unresolved: 'not mapped',
   off: 'out of range',
-  own: 'scoped',
+  own: 'own copy',
   owner: 'subpool owner',
   subpool: 'subpool',
 };
@@ -203,8 +203,8 @@ function fromOf(
       return { label: 'self', remote: null };
     case 'own':
       return source.remoteSelect === null || source.remoteSelect === ctx.remote.name
-        ? { label: 'scoped', remote: null }
-        : { label: 'scoped copy of', remote: sourceRef };
+        ? { label: 'own copy', remote: null }
+        : { label: 'copy of', remote: sourceRef };
     case 'owner':
       return { label: 'self · subpool', remote: null };
     case 'subpool':

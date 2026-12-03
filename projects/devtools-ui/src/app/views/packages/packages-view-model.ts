@@ -144,7 +144,7 @@ const FILTERS: { id: PackagesFilter; label: string; note: string | null }[] = [
   {
     id: 'multi',
     label: 'Multiple versions',
-    note: 'more than one version resolves in a share scope (strict excluded)',
+    note: "more than one version resolves in a share scope (the 'strict' share scope excluded)",
   },
   {
     id: 'out-of-range',
