@@ -23,7 +23,10 @@
  *
  * The precise passivity guarantee (see also safe.ts): the probe performs
  * descriptor-level reads only — it never invokes getters or any page
- * function, and it never writes page state. Proxies are transparent and
+ * function, and it never writes page state. The one exception is the page
+ * metadata: the platform accessors on `location` and `document` (`origin`,
+ * `pathname`, `readyState`, `baseURI`) are read directly, bounded and
+ * contained. Proxies are transparent and
  * undetectable; a proxied value observes the descriptor reads and
  * `Object.keys` calls through its traps. Against proxies the guarantee is
  * containment: every access is wrapped, a throwing trap becomes a
