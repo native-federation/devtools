@@ -34,12 +34,6 @@ export interface VersionBadgeVm {
 }
 
 export interface CaptureStatusVm {
-  /**
-   * Single summary replacing all per-tab entries when no channel carries
-   * any federation evidence (every tab would be off) — the normal state
-   * on non-federated pages. Tooltip carries the channel reasons verbatim.
-   */
-  noFederation: { tooltip: string } | null;
   /** Non-quiet indicators in nav order; empty when every channel is healthy. */
   entries: StripEntry[];
   /** Orchestrator badge from snapshot provenance; null suppresses it. */
@@ -99,15 +93,6 @@ export function buildCaptureStatus(source: CaptureStatusSource): CaptureStatusVm
   const version = versionBadge(runtimeSource, source.generation, source.unreadFieldsNote ?? null);
   const sourceBadge = runtimeSourceBadge(runtimeSource);
 
-  if (globals?.kind === 'off' && importMap?.kind === 'off') {
-    return {
-      noFederation: { tooltip: `${globals.tooltip}; ${importMap.tooltip}` },
-      entries: [],
-      version,
-      source: sourceBadge,
-    };
-  }
-
   const entries: StripEntry[] = [];
   if (globals) {
     entries.push({ tab: 'Packages', indicator: globals }, { tab: 'Remotes', indicator: globals });
@@ -116,7 +101,7 @@ export function buildCaptureStatus(source: CaptureStatusSource): CaptureStatusVm
     entries.push({ tab: 'Import Map', indicator: importMap });
   }
 
-  return { noFederation: null, entries, version, source: sourceBadge };
+  return { entries, version, source: sourceBadge };
 }
 
 // A custom adapter is a federated page we cannot read, not a quiet "off".

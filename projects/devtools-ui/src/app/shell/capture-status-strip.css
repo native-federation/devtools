@@ -15,10 +15,6 @@
   color: var(--nf-color-text-muted);
 }
 
-.strip-none {
-  color: var(--nf-color-text-muted);
-}
-
 .strip-na {
   padding: 0 4px;
   border-radius: 3px;
@@ -68,7 +64,6 @@
 
 /* Tooltip affordance: every element carrying a reason signals it. */
 .strip-source[title],
-.strip-none[title],
 .strip-na[title],
 .strip-warning[title] {
   text-decoration: underline dotted;

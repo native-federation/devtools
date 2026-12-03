@@ -72,7 +72,7 @@ describe('buildCaptureStatus', () => {
   // renders the Import Map channel quietly: no partial, no warning.
   it('keeps the whole strip quiet for the healthy native fixture', () => {
     const vm = buildCaptureStatus(capturedSource('dynamic-init-native'));
-    expect(vm).toEqual({ noFederation: null, entries: [], version: null, source: null });
+    expect(vm).toEqual({ entries: [], version: null, source: null });
   });
 
   // Coverage: a readable registry that still lost data marks the runtime tabs partial.
@@ -196,7 +196,7 @@ describe('buildCaptureStatus', () => {
 
   it('keeps the whole strip quiet for the healthy shim fixture', () => {
     const vm = buildCaptureStatus(capturedSource('dynamic-init-shim'));
-    expect(vm).toEqual({ noFederation: null, entries: [], version: null, source: null });
+    expect(vm).toEqual({ entries: [], version: null, source: null });
   });
 
   // T8-AC-04 (SEEDED): shim tags present but the shim yielded nothing —
@@ -283,19 +283,22 @@ describe('buildCaptureStatus', () => {
       { tab: 'Remotes', indicator: globalsOff },
     ]);
 
-    // No import-map evidence either: all tabs would be off — the strip
-    // collapses to the single no-federation summary (channel reasons
-    // joined verbatim in the tooltip).
+    // No import-map evidence either: every tab is n/a with its own reason. A federated page gets
+    // here too (registry not readable yet, failed save), so the strip claims no "no federation".
+    const hookOff = { kind: 'off', tooltip: NO_ORCHESTRATOR_HOOK_REASON };
     expect(emptyPage).toEqual({
-      noFederation: {
-        tooltip: `${NO_ORCHESTRATOR_HOOK_REASON}; no import-map script tags observed`,
-      },
-      entries: [],
+      entries: [
+        { tab: 'Packages', indicator: hookOff },
+        { tab: 'Remotes', indicator: hookOff },
+        {
+          tab: 'Import Map',
+          indicator: { kind: 'off', tooltip: 'no import-map script tags observed' },
+        },
+      ],
       version: null,
       source: null,
     });
 
-    expect(missingChannel?.noFederation).toBeNull();
     expect(missingChannel).not.toEqual(emptyPage);
   });
 
@@ -426,7 +429,6 @@ describe('buildCaptureStatus', () => {
   it('warns on custom storage adapters instead of a quiet n/a', () => {
     const vm = buildCaptureStatus(capturedSource('synthetic-custom-storage'));
     const reason = "custom storage adapters are not supported (namespace '__NATIVE_FEDERATION__')";
-    expect(vm?.noFederation).toBeNull();
     expect(vm?.source).toBeNull();
     expect(vm?.entries).toContainEqual({
       tab: 'Packages',
