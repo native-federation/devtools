@@ -50,6 +50,8 @@ export interface StoreProvenance {
   runtimeSource: RuntimeSourceV1 | null;
   /** The orchestrator's `cache-state` (v4.8+); null when not captured. */
   cacheState: CacheStateV1 | null;
+  /** The stored `cache-state` is null: the orchestrator (4.9+) could not save to its storage. */
+  saveFailed: boolean;
 }
 
 /** Joined effective resolution of one participant row. */

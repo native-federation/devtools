@@ -572,7 +572,7 @@ function mapRepositories(
       sharedExternals,
       sharedChunks: toSharedChunks(projected['shared-chunks']),
       generation: deriveGeneration(sharedExternals),
-      ...(cacheState ? { cacheState } : {}),
+      ...(cacheState !== undefined ? { cacheState } : {}),
       remoteNames: collectRemoteNames(evidence),
       coverage: projectCoverage(evidence),
     },
@@ -633,19 +633,24 @@ function toCacheState(
   repository: unknown,
   errors: CollectionError[],
   limits: CollectorLimits,
-): CacheStateV1 | null {
+): CacheStateV1 | null | undefined {
   if (dataValue(repository, 'present') !== true || dataValue(repository, 'descriptor') !== 'data') {
+    return undefined;
+  }
+  const value = dataValue(repository, 'value');
+  // Orchestrator 4.9+ stores null after its first failed write; later writes stay in memory.
+  if (value === null) {
     return null;
   }
   const projected = projectSchema(
-    dataValue(repository, 'value'),
+    value,
     REPOSITORY_SCHEMAS[CACHE_STATE_KEY],
     createContext(limits, errors, 'mapper', `repository.${CACHE_STATE_KEY}`),
   );
   const version = dataValue(projected, 'version');
   const undecided = dataValue(projected, 'undecidedScopes');
   if (typeof version !== 'string') {
-    return null;
+    return undefined;
   }
   return {
     version,

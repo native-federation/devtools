@@ -64,6 +64,7 @@ export type CaptureStatusSource =
       /** Absent for snapshots from collectors before runtime-source discovery. */
       runtimeSource?: RuntimeSourceV1 | null;
       coverage?: CaptureCoverage;
+      saveFailed?: boolean;
     };
 
 /**
@@ -88,7 +89,7 @@ export function buildCaptureStatus(source: CaptureStatusSource): CaptureStatusVm
   const runtimeSource = source.runtimeSource ?? null;
   const globals =
     globalsIndicator(source.channels.nativeFederationGlobals, runtimeSource) ??
-    coverageIndicator(source.coverage);
+    partialIndicator(source.saveFailed === true, runtimeSource, source.coverage);
   const importMap = importMapIndicator(source.channels, source.mapMode, source.effectiveMap);
   const generation = generationBadge(source.generation, runtimeSource);
   const sourceBadge = runtimeSourceBadge(runtimeSource);
@@ -135,8 +136,23 @@ function globalsIndicator(
   }
 }
 
+// A failed save is not a capture loss, so its note stays outside "capture incomplete:".
+function partialIndicator(
+  saveFailed: boolean,
+  runtimeSource: RuntimeSourceV1 | null,
+  coverage: CaptureCoverage | undefined,
+): StripIndicator | null {
+  const notes = [
+    saveFailed
+      ? `the orchestrator could not save to ${runtimeSource?.storage ?? 'its storage'}; the panel shows only what was saved`
+      : null,
+    coverageNote(coverage),
+  ].filter((note) => note !== null);
+  return notes.length === 0 ? null : { kind: 'partial', tooltip: notes.join('; ') };
+}
+
 // A readable registry can still be incomplete; unknown coverage (older snapshots) stays quiet.
-function coverageIndicator(coverage: CaptureCoverage | undefined): StripIndicator | null {
+function coverageNote(coverage: CaptureCoverage | undefined): string | null {
   if (coverage === undefined || !coverage.known) {
     return null;
   }
@@ -154,9 +170,7 @@ function coverageIndicator(coverage: CaptureCoverage | undefined): StripIndicato
       ? `${countClaim(coverage.unlistedRemotes, 'remote key')} could not be listed`
       : null,
   ].filter((part) => part !== null);
-  return parts.length === 0
-    ? null
-    : { kind: 'partial', tooltip: `capture incomplete: ${parts.join('; ')}` };
+  return parts.length === 0 ? null : `capture incomplete: ${parts.join('; ')}`;
 }
 
 /**

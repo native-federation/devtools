@@ -144,6 +144,22 @@ describe('descriptor path', () => {
     expect(snapshot.errors).toEqual([]);
   });
 
+  // Orchestrator 4.9+ (guardWrites) stores a null cache-state after its first failed write and
+  // keeps every later write in memory: the stored registry is readable but partial.
+  it('keeps a null cache-state next to the repositories as stored', () => {
+    const { snapshot } = capture({
+      __NF_ORCHESTRATOR__: descriptor('__NATIVE_FEDERATION__', 'localStorage'),
+      local: {
+        ...webItems('__NATIVE_FEDERATION__', 'https://web.example/'),
+        '__NATIVE_FEDERATION__.cache-state': JSON.stringify(null),
+      },
+    });
+
+    expect(snapshot.channels.nativeFederationGlobals).toEqual({ state: 'available' });
+    expect(snapshot.runtime?.cacheState).toBeNull();
+    expect(snapshot.errors).toEqual([]);
+  });
+
   it('keeps a page recognized when only cache-state is unreadable', () => {
     const { snapshot } = capture({
       __NF_ORCHESTRATOR__: descriptor('__NATIVE_FEDERATION__', 'localStorage'),

@@ -100,6 +100,10 @@ remote is `incomplete` when any of its data raised a collection error,
 `not registered` when only its name survived, and a cut share scope of
 `shared-externals` is named in the capture-status strip. Coverage is counted
 separately from the error list, so the 128-error cap cannot hide a loss.
+A null `cache-state` (orchestrator 4.9+, written after a failed save, in
+localStorage possibly by another tab) adds a note to the same strip badge
+that the orchestrator could not save to its storage and the panel shows only
+what was saved; it is not called a capture loss.
 Narrowing collection to the selected remotes is deliberately not built: the
 budget fits about 100 remotes, and shared-externals is keyed by scope, not
 remote. If needed, the panel would pass the names into the probe as a JSON
