@@ -63,6 +63,7 @@ export type CaptureStatusSource =
       runtimeSource?: RuntimeSourceV1 | null;
       coverage?: CaptureCoverage;
       saveFailed?: boolean;
+      unknownActionNote?: string | null;
       generation?: SnapshotGenerationV1;
     };
 
@@ -87,7 +88,12 @@ export function buildCaptureStatus(source: CaptureStatusSource): CaptureStatusVm
   const runtimeSource = source.runtimeSource ?? null;
   const globals =
     globalsIndicator(source.channels.nativeFederationGlobals, runtimeSource) ??
-    partialIndicator(source.saveFailed === true, runtimeSource, source.coverage);
+    partialIndicator(
+      source.saveFailed === true,
+      runtimeSource,
+      source.coverage,
+      source.unknownActionNote ?? null,
+    );
   const importMap = importMapIndicator(source.channels, source.mapMode, source.effectiveMap);
   const version = versionBadge(runtimeSource, source.generation);
   const sourceBadge = runtimeSourceBadge(runtimeSource);
@@ -130,15 +136,19 @@ function globalsIndicator(
   }
 }
 
-// A failed save is not a capture loss, so its note stays outside "capture incomplete:".
+// A failed save or an unknown action is not a capture loss, so their notes stay outside
+// "capture incomplete:".
 function partialIndicator(
   saveFailed: boolean,
   runtimeSource: RuntimeSourceV1 | null,
   coverage: CaptureCoverage | undefined,
+  unknownActionNote: string | null,
 ): StripIndicator | null {
-  const notes = [saveFailed ? saveFailedNote(runtimeSource) : null, coverageNote(coverage)].filter(
-    (note) => note !== null,
-  );
+  const notes = [
+    saveFailed ? saveFailedNote(runtimeSource) : null,
+    coverageNote(coverage),
+    unknownActionNote,
+  ].filter((note) => note !== null);
   return notes.length === 0 ? null : { kind: 'partial', tooltip: notes.join('; ') };
 }
 
