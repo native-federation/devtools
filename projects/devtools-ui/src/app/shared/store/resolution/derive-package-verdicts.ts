@@ -39,6 +39,7 @@ export interface PackageVerdictInputs {
   remotes: readonly RemoteProjection[];
   tagPools?: readonly TagPool[];
   poolFamilies?: readonly PoolFamily[];
+  strictTagServing?: boolean;
 }
 
 export function derivePackageVerdicts(
@@ -52,6 +53,7 @@ export function derivePackageVerdicts(
     remotes,
     tagPools = [],
     poolFamilies = [],
+    strictTagServing = true,
   }: PackageVerdictInputs,
 ): PackageScopeVerdicts[] {
   const registrationById = new Map(evidence.versionRegistrations.map((r) => [r.id, r]));
@@ -108,7 +110,7 @@ export function derivePackageVerdicts(
       registration: VersionRegistration,
       declaration: ParticipantDeclaration,
     ): PlacementReason | null => {
-      if (!strict || registration.action !== 'share') return null;
+      if (!strict || !strictTagServing || registration.action !== 'share') return null;
       const serving = strictServingOf(external, registration.tag);
       if (serving === null || serving.build === declaration.participant) return null;
       if (runsBuildOf(declaration) !== declaration.participant) return null;
@@ -336,8 +338,8 @@ interface StrictServing {
   specifiersOf: (remote: string) => string[];
 }
 
-// `serving.ts` `strictTagScopes` (orchestrator 4.9): per package and tag, the lead of the root's share
-// row, or of the package's first share row when no build ships the root.
+// `serving.ts` `strictTagScopes` (orchestrator 4.8+): per package and tag, the lead of the share row of
+// the record named after the package, else of the package's first share row.
 function strictServing(
   evidence: CanonicalRegistryEvidence,
 ): (external: SharedExternalRecord, tag: string) => StrictServing | null {
@@ -364,17 +366,7 @@ function strictServing(
         .filter((r) => r.action === 'share' && r.tag === tag)
         .map((registration) => ({ external: e, registration })),
     );
-    // 4.9: a dense build names the record of secondaries it does not declare by npm name, without the root.
-    const basis =
-      rows.find(
-        (r) =>
-          r.external.packageName === name &&
-          r.registration.participantDeclarationIds.some((id) =>
-            declarationById
-              .get(id)!
-              .entrypointCandidateIds.some((c) => candidateById.get(c)!.specifier === name),
-          ),
-      ) ?? rows[0];
+    const basis = rows.find((r) => r.external.packageName === name) ?? rows[0];
     const lead = basis && declarationById.get(basis.registration.participantDeclarationIds[0]);
     if (lead === undefined) {
       memo.set(key, null);

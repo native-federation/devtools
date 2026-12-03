@@ -1,6 +1,6 @@
 import type { RuntimeSourceV1 } from 'devtools-bridge';
 
-import { unsupportedOrchestratorVersion } from './supported-orchestrator';
+import { servesStrictTags, unsupportedOrchestratorVersion } from './supported-orchestrator';
 
 function source(orchestratorVersion: string | null): RuntimeSourceV1 {
   return {
@@ -34,5 +34,19 @@ describe('unsupportedOrchestratorVersion', () => {
   // major, is too new for this devtools.
   it.each(['5.0.0', '5.0.0-next.0', 'v5', '10.1.0', '40.0.0', 'next'])('rejects %s', (version) => {
     expect(unsupportedOrchestratorVersion(source(version))).toBe(version);
+  });
+});
+
+describe('servesStrictTags', () => {
+  // strictTagScopes arrived in orchestrator 4.8.0; without a readable version the panel assumes current.
+  it.each([null, 'dev', '4.8.0', '4.8.0-next.1', '4.10.2', 'v4.9.0'])(
+    'serves strict tags on %s',
+    (version) => {
+      expect(servesStrictTags(source(version))).toBe(true);
+    },
+  );
+
+  it.each(['4.7.0', '4.7.3', 'v4.7.0'])('maps each strict record by itself on %s', (version) => {
+    expect(servesStrictTags(source(version))).toBe(false);
   });
 });
