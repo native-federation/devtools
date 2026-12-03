@@ -120,12 +120,10 @@ describe('buildRemoteDetail — identity, selection, warnings', () => {
     expect(host.warnings[0].note).toContain('features.denseExternals: true');
   });
 
-  it('flags flat chunking when no chunk list or bundle is recorded', () => {
+  // F5: whiteboard registers no chunks at all; there is nothing to attribute and no flag to suggest.
+  it('flags no flat chunking for a remote that registers no chunks', () => {
     const whiteboard = detailOf('frankenstein-live', 'whiteboard');
-    expect(whiteboard.warnings.map((w) => w.label)).toContain('flat chunking');
-    expect(whiteboard.warnings.find((w) => w.label === 'flat chunking')!.note).toContain(
-      'features.denseChunking: true',
-    );
+    expect(whiteboard.warnings.map((w) => w.label)).not.toContain('flat chunking');
   });
 });
 
@@ -169,6 +167,60 @@ describe('buildRemoteDetail — flat-build warnings', () => {
   it('warns nothing for a remote that declares no shared packages', () => {
     expect(detailOf('clean-skip', NF_HOST).warnings).toEqual([]);
   });
+
+  const flatChunkingOf = (detail: RemoteDetailVm) =>
+    detail.warnings.find((warning) => warning.label === 'flat chunking');
+
+  it('names the observed @nf-internal/ chunk externals and suggests no flag', () => {
+    const note = flatChunkingOf(detailOf('non-dense', 'mfe3'))!.note;
+    expect(note).toContain('the remote registers its chunks as @nf-internal/ externals');
+    expect(note).not.toContain('config:');
+  });
+
+  // The s15 shape (`chunks: false` on a dense-chunking build): no chunk list, no bundle, no chunks.
+  it('flags no flat chunking for a dense build that emits no chunks', () => {
+    const snapshot = structuredClone(FIXTURES['dense-both']) as SnapshotV1;
+    delete snapshot.runtime!.sharedChunks['mfe1'];
+    for (const external of Object.values(snapshot.runtime!.sharedExternals['__GLOBAL__']))
+      for (const version of external.versions)
+        for (const copy of version.remotes) if (copy.name === 'mfe1') copy.bundle = null;
+    const detail = buildRemotesVm(ingestSnapshot(snapshot), { selectedName: 'mfe1' }).detail!;
+    expect(flatChunkingOf(detail)).toBeUndefined();
+  });
+
+  // NF 3.5.0 (formats S3) registers a classic chunk as a shared singleton at tag 0.0.0, no bundle.
+  it('flags flat chunking for a chunk registered as a shared @nf-internal/ external', () => {
+    const snapshot = structuredClone(FIXTURES['dense-both']) as SnapshotV1;
+    delete snapshot.runtime!.sharedChunks['mfe1'];
+    const shared = snapshot.runtime!.sharedExternals['__GLOBAL__'];
+    for (const external of Object.values(shared))
+      for (const version of external.versions)
+        for (const copy of version.remotes) if (copy.name === 'mfe1') copy.bundle = null;
+    const template = shared['@nf-lab/dense-lib'].versions[0].remotes[0];
+    shared['@nf-internal/chunk-X'] = {
+      dirty: false,
+      versions: [
+        {
+          tag: '0.0.0',
+          action: 'share',
+          host: false,
+          remotes: [
+            {
+              ...template,
+              requiredVersion: '0.0.0',
+              entries: { '@nf-internal/chunk-X': 'chunk-X.js' },
+              bundle: null,
+              servedFiles: [{ entry: '@nf-internal/chunk-X', file: 'chunk-X.js' }],
+            },
+          ],
+        },
+      ],
+    };
+    const detail = buildRemotesVm(ingestSnapshot(snapshot), { selectedName: 'mfe1' }).detail!;
+    expect(flatChunkingOf(detail)?.note).toContain(
+      'the remote registers its chunks as @nf-internal/ externals',
+    );
+  });
 });
 
 // declared-packages (orchestrator 4.9.0, core 4.9.0): `@nf-lab/ws`, `@nf-lab/ws/table` and
@@ -200,9 +252,7 @@ describe('buildRemoteDetail — declared packages (orchestrator 4.9)', () => {
   });
 
   it('flags no flat externals on dense records that nest by name', () => {
-    expect(detailOf('declared-packages', 'mfe1').warnings.map((w) => w.label)).toEqual([
-      'flat chunking',
-    ]);
+    expect(detailOf('declared-packages', 'mfe1').warnings.map((w) => w.label)).toEqual([]);
   });
 
   it('without the stored dense, folds them into @nf-lab/ws and reads them as flat', () => {
@@ -211,7 +261,7 @@ describe('buildRemoteDetail — declared packages (orchestrator 4.9)', () => {
       ['@nf-lab/ws/dialog', 'own', 'version conflict'],
       ['@nf-lab/ws', 'shared', null],
     ]);
-    expect(mfe1.warnings.map((w) => w.label)).toEqual(['flat externals', 'flat chunking']);
+    expect(mfe1.warnings.map((w) => w.label)).toEqual(['flat externals']);
   });
 });
 
