@@ -139,7 +139,7 @@ export function mapProbeResult(
   carryErrors(dataValue(rawProbe, 'errors'), errors, limits);
 
   const pageUrl = mapPageUrl(dataValue(rawProbe, 'page'), errors, limits);
-  const baseUrl = sanitizeUrl(dataValue(dataValue(rawProbe, 'page'), 'baseUri'));
+  const baseUrl = mapBaseUrl(dataValue(rawProbe, 'page'));
   const globals = dataValue(rawProbe, 'globals');
 
   const { nfChannel, runtime, runtimeSource } = mapRuntime(globals, rawStorage, errors, limits);
@@ -213,6 +213,12 @@ function mapPageUrl(page: unknown, errors: CollectionError[], limits: CollectorL
   }
   appendError(errors, limits, 'mapper', 'page-url-unavailable');
   return '';
+}
+
+// A real document.baseURI is always absolute; a relative one means a shadowed getter.
+function mapBaseUrl(page: unknown): string | null {
+  const sanitized = sanitizeUrl(dataValue(page, 'baseUri'));
+  return sanitized !== null && /^https?:\/\//iu.test(sanitized) ? sanitized : null;
 }
 
 /** Bounds a page-derived string before it is interpolated into a reason. */

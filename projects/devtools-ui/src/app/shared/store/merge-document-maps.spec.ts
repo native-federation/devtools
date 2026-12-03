@@ -102,7 +102,10 @@ describe('mergeDocumentMaps', () => {
     // No capture demonstrates a collision; this pins the es-module-shims
     // semantics the merge adopts.
     const merged = mergeDocumentMaps(
-      [seededTag('importmap-shim', { pkg: './first.js' }), seededTag('importmap-shim', { pkg: './second.js' })],
+      [
+        seededTag('importmap-shim', { pkg: './first.js' }),
+        seededTag('importmap-shim', { pkg: './second.js' }),
+      ],
       SEEDED_BASE,
     );
     expect(merged.imports).toEqual({ pkg: 'https://seeded.example/app/second.js' });
@@ -156,6 +159,7 @@ describe('deriveResolutionBase', () => {
     const base = deriveResolutionBase(
       [seededTag('importmap-shim', { pkg: './pkg.hash.js' })],
       shimEffective({ pkg: `${LOAD_BASE}pkg.hash.js` }),
+      undefined,
       NAVIGATED_PAGE,
     );
     expect(base).toEqual({ url: LOAD_BASE, source: 'shim-effective-map' });
@@ -168,12 +172,18 @@ describe('deriveResolutionBase', () => {
   it('falls back to pageUrl without a shim map and in native mode', () => {
     const fallback = { url: NAVIGATED_PAGE, source: 'page-url' };
     expect(
-      deriveResolutionBase([seededTag('importmap-shim', { pkg: './pkg.js' })], null, NAVIGATED_PAGE),
+      deriveResolutionBase(
+        [seededTag('importmap-shim', { pkg: './pkg.js' })],
+        null,
+        undefined,
+        NAVIGATED_PAGE,
+      ),
     ).toEqual(fallback);
     expect(
       deriveResolutionBase(
         [seededTag('importmap', { pkg: './pkg.js' })],
         shimEffective({ pkg: `${LOAD_BASE}pkg.js` }),
+        undefined,
         NAVIGATED_PAGE,
       ),
     ).toEqual(fallback);
@@ -195,6 +205,7 @@ describe('deriveResolutionBase', () => {
         abs: 'https://cdn.example/abs.js',
         rooted: 'https://playground.example/playground/rooted.js',
       }),
+      undefined,
       NAVIGATED_PAGE,
     );
     expect(base).toEqual({ url: NAVIGATED_PAGE, source: 'page-url' });
@@ -214,6 +225,7 @@ describe('deriveResolutionBase', () => {
         up: 'https://playground.example/up.js',
         pkg: `${LOAD_BASE}nested/pkg.js`,
       }),
+      undefined,
       NAVIGATED_PAGE,
     );
     expect(base).toEqual({ url: LOAD_BASE, source: 'shim-effective-map' });
@@ -236,6 +248,7 @@ describe('deriveResolutionBase', () => {
         pkg: 'https://cdn.example/pkg.js',
         other: `${LOAD_BASE}other.js`,
       }),
+      undefined,
       NAVIGATED_PAGE,
     );
     expect(base).toEqual({ url: LOAD_BASE, source: 'shim-effective-map' });
@@ -258,6 +271,7 @@ describe('deriveResolutionBase', () => {
         pkg: `${LOAD_BASE}pkg.js`,
         stale: 'https://elsewhere.example/stale.js',
       }),
+      undefined,
       NAVIGATED_PAGE,
     );
     expect(base).toEqual({ url: NAVIGATED_PAGE, source: 'page-url' });

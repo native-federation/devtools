@@ -1013,6 +1013,18 @@ describe('document base URL', () => {
     });
     expect('baseUrl' in snapshot.capture).toBe(false);
   });
+
+  // A real baseURI is always absolute; a relative one only comes from a page shadowing the
+  // getter, and would resolve worse than pageUrl.
+  it.each(['/rel/', '../x', '//evil.example/x'])('omits a relative base %s', (baseUri) => {
+    const snapshot = withPage({
+      origin: 'https://x.example',
+      path: '/app/',
+      readyState: 'complete',
+      baseUri,
+    });
+    expect('baseUrl' in snapshot.capture).toBe(false);
+  });
 });
 
 describe('degenerate probe input', () => {

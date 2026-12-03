@@ -72,7 +72,8 @@ export function ingestSnapshot(snapshot: SnapshotV1): FederationModel {
   const resolutionBase = deriveResolutionBase(
     tags,
     snapshot.importMaps?.effective ?? null,
-    snapshot.capture.baseUrl ?? pageUrl,
+    snapshot.capture.baseUrl,
+    pageUrl,
   );
   const baseUrl = resolutionBase.url;
   const effectiveMap = mergeDocumentMaps(tags, baseUrl);

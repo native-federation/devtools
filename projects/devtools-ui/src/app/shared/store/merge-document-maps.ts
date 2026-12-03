@@ -101,13 +101,20 @@ export function mergeDocumentMaps(
 export function deriveResolutionBase(
   tags: readonly DocumentImportMapV1[],
   shimEffective: EffectiveImportMapV1 | null,
+  documentBaseUrl: string | undefined,
   pageUrl: string,
 ): ResolutionBase {
-  const fallback: ResolutionBase = { url: pageUrl, source: 'page-url' };
+  // An edited export can carry a base that does not parse on its own.
+  const fallback: ResolutionBase =
+    documentBaseUrl !== undefined && isAbsoluteUrl(documentBaseUrl)
+      ? { url: documentBaseUrl, source: 'page-url' }
+      : { url: pageUrl, source: 'page-url' };
   if (shimEffective === null || detectMapMode(tags) !== 'shim') {
     return fallback;
   }
-  const shimTargets = new Map(shimEffective.imports.map((entry) => [entry.specifier, entry.target]));
+  const shimTargets = new Map(
+    shimEffective.imports.map((entry) => [entry.specifier, entry.target]),
+  );
 
   // Winning as-authored target per bare specifier (later tag wins). The
   // shim's final target for a specifier is the resolution of the WINNING
@@ -184,6 +191,15 @@ export function resolveUrl(value: string, baseUrl: string): string {
     return new URL(value, baseUrl).href;
   } catch {
     return value;
+  }
+}
+
+function isAbsoluteUrl(value: string): boolean {
+  try {
+    new URL(value);
+    return true;
+  } catch {
+    return false;
   }
 }
 

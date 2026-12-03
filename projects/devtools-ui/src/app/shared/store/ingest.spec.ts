@@ -534,6 +534,14 @@ describe('ingestSnapshot — native map on a deep route (document base)', () => 
       'http://localhost:4300/film/_angular_cdk.js',
     );
   });
+
+  it('falls back to the page URL when an edited export carries a relative base', () => {
+    // The collector never writes a relative base; only a hand-edited export can.
+    const model = ingestSnapshot(deepRouteSnapshot('/rel/'));
+    expect(model.effectiveMap.imports['@angular/cdk']).toBe(
+      'http://localhost:4300/film/_angular_cdk.js',
+    );
+  });
 });
 
 describe('ingestSnapshot — core relation (T6-AC-01)', () => {
