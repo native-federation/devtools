@@ -772,11 +772,13 @@ form one package by npm name. Pool membership, pinned tags, each copy's
 `CopyGroupingFacets.package`, and every view that nests a name under a shorter
 one (Packages rows and detail, Remotes Runs folding, Graph secondaries) follow
 the same rule (fixture `declared-packages`). A placement the stored rows do not explain has no miss. In the
-`strict` scope orchestrator 4.8 serves each tag from one build (`serving.ts`
-`strictTagScopes`: the lead of the root's `share` row at that tag, or of the
-package's first one) and stores nothing of it; a `share`-row shipper whose
-own specifier resolves to its own copy is an `own-copy`, its reason judged
-against that lead's entrypoints. Each registered version carries its status
+`strict` scope orchestrator 4.8+ serves each tag from one build (`serving.ts`
+`strictTagScopes`: the lead of the `share` row at that tag of the record named
+after the package, else of the package's first one in record order) and stores
+nothing of it; a `share`-row shipper whose own specifier resolves to its own
+copy is an `own-copy`, its reason judged against that lead's entrypoints.
+Orchestrator 4.7 maps each strict record by itself, so no shipper is off a
+lead there. Each registered version carries its status
 (`shared`, `scoped`, `subpool` — only `skip` rows, yet a copy materializes for
 a `servedBy` subpool —, `skipped` — only `skip` rows and no copy —, or
 `unknown`) and its builds, the copies that materialize it with their entry and
