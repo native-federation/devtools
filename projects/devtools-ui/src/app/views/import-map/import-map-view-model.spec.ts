@@ -1140,8 +1140,8 @@ describe('buildImportMapVm — caption and empty states (T9.5-AC-05)', () => {
 
 // UI-3: the remote filter on a dense capture (16 exposes, chunk-wiring scopes
 // whose rows carry no source or claim). Every listed name but checkout is
-// unticked, the host included: the filter hides what was unticked, and a
-// host-owned scope stays (the host is never hidden).
+// unticked, the host included: the filter hides what was unticked, the host's
+// scope as well.
 describe('buildImportMapVm — remote filter', () => {
   const SHOWN = '@tractor-store/checkout';
   const model = modelOf('exported-playground-checkout');
@@ -1165,7 +1165,7 @@ describe('buildImportMapVm — remote filter', () => {
     expect(exposing.every((name) => name === SHOWN)).toBe(true);
   });
 
-  it('drops every scope section owned by a hidden remote, keeping the host scope', () => {
+  it('drops every scope section owned by a hidden remote', () => {
     const owners = (vm: ImportMapVm) =>
       vm.sections.map((section) =>
         section.owner?.kind === 'remote' ? section.owner.remote : section.kind,
@@ -1177,7 +1177,7 @@ describe('buildImportMapVm — remote filter', () => {
       SHOWN,
       '@tractor-store/decide',
     ]);
-    expect(owners(filtered)).toEqual(['global', NF_HOST, SHOWN]);
+    expect(owners(filtered)).toEqual(['global', SHOWN]);
   });
 
   it("keeps the shown remote's rows as they were, and hides nothing without a filter", () => {
@@ -1190,6 +1190,33 @@ describe('buildImportMapVm — remote filter', () => {
       exposeRows(unfiltered).filter((row) => row.exposes.some((e) => e.select === SHOWN)),
     );
     expect(buildImportMapVm(model, { selected: null, hidden: new Set() })).toEqual(unfiltered);
+  });
+
+  it('shows the empty note when every remote is unticked', () => {
+    const all = new Set(model.remotes.map((remote) => remote.name));
+    const vm = buildImportMapVm(model, { selected: null, hidden: all });
+    expect(vm.sections).toEqual([]);
+    expect(vm.emptyNote).toBe('every entry belongs to a remote hidden by the remote filter');
+  });
+
+  it('SEEDED: a shared scope URL hides only when every co-owner is hidden', () => {
+    const model = ingestSnapshot(
+      seededSnapshot({
+        remotes: {
+          [NF_HOST]: seededRemote('./'),
+          'team-a': seededRemote('./team/app/'),
+          'team-b': seededRemote('./team/app/'),
+        },
+        documentMaps: [mapTag({}, { './team/app/': { shared: './team/app/shared.js' } })],
+      }),
+    );
+    const scopes = (hidden: string[]) =>
+      buildImportMapVm(model, { selected: null, hidden: new Set(hidden) })
+        .sections.filter((section) => section.kind === 'scope')
+        .map((section) => section.owner?.kind);
+    expect(scopes([])).toEqual(['shared-scope-url']);
+    expect(scopes(['team-a'])).toEqual(['shared-scope-url']);
+    expect(scopes(['team-a', 'team-b'])).toEqual([]);
   });
 });
 

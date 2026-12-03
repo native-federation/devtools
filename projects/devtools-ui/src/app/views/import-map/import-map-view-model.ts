@@ -1030,7 +1030,6 @@ export function buildImportMapVm(model: FederationModel, ui: ImportMapUiState): 
 }
 
 // An entry without any attributed remote stays visible: the filter cannot say whose it is.
-// A host-owned scope never counts as attribution: the host scope stays.
 function rowShown(
   row: ImportMapRowVm,
   owner: SectionOwnerVm | null,
@@ -1041,7 +1040,11 @@ function rowShown(
     ...row.claims.map((claim) => claim.select),
     ...row.claimlessConsumers.map((consumer) => consumer.select),
     ...row.exposes.map((expose) => expose.select),
-    ...(owner?.kind === 'remote' && !owner.host ? [owner.remote] : []),
+    ...(owner?.kind === 'remote'
+      ? [owner.remote]
+      : owner?.kind === 'shared-scope-url'
+        ? owner.remotes.map((remote) => remote.remote)
+        : []),
   ];
   return remotes.length === 0 || remotes.some((name) => isRemoteShown(name, hidden));
 }
