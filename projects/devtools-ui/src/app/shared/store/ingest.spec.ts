@@ -550,10 +550,10 @@ describe('ingestSnapshot — frankenstein-live (T6-AC-02)', () => {
     expect(evidence.participantDeclarations).toHaveLength(20);
   });
 
-  it('resolves every mapped package to an integrity-covered absolute map target', () => {
-    const mapped = model.effectiveConsumerResolutions.filter((r) => r.status === 'mapped');
-    expect(mapped.length).toBeGreaterThan(0);
-    for (const resolution of mapped) {
+  it('maps every package to an integrity-covered absolute map target', () => {
+    expect(model.effectiveConsumerResolutions).toHaveLength(20);
+    for (const resolution of model.effectiveConsumerResolutions) {
+      expect(resolution.status).toBe('mapped');
       expect(resolution.targetUrl).toMatch(/^https:\/\/lutzleonhardt\.de\//);
       expect(resolution.hasIntegrity).toBe(true);
     }
@@ -579,10 +579,13 @@ describe('ingestSnapshot — chunk union (T6-AC-04)', () => {
       expect(group.bundleName).toBeNull();
       expect(group.files).toHaveLength(1);
     }
-    // Chunks never count as shared packages.
+    // Chunks never count as packages: none is shared, and every private registration is a chunk.
     const packages = model.registryEvidence.sharedExternals.map((e) => e.packageName);
     expect(packages.some((name) => name.startsWith('@nf-internal/'))).toBe(false);
     expect(new Set(packages).size).toBe(14);
+    const privates = model.registryEvidence.privateRegistrations.map((r) => r.packageName);
+    expect(privates).toHaveLength(7);
+    expect(privates.every((name) => name.startsWith('@nf-internal/'))).toBe(true);
   });
 
   it('collects frankenstein-live chunks from shared-chunks bundle lists (host only)', () => {

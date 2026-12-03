@@ -126,9 +126,8 @@ is enforced by tests in `guards/` and the collector's probe-source specs, not
 by convention.
 
 **Explicit about what it cannot know.** Where the runtime data proves
-resolution but not intent, the UI says so instead of inferring. Derived values
-are labelled (`source-derived`); missing chunk evidence is stated rather than
-silently omitted.
+resolution but not intent, the UI says so instead of inferring. Missing chunk
+evidence is stated rather than silently omitted.
 
 **No permissions.** The manifest requests none — no host permissions, no
 content scripts. The panel talks to the inspected page through the DevTools

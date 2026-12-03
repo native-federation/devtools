@@ -290,14 +290,13 @@ scope can resolve differently:
   retained.
 - `unknown` means the map channel or consumer scope evidence is missing.
 
-A mapped result describes what the
-captured map would bind — not the browser's complete URL fallback behavior, nor
-what it requested, downloaded, or executed. In particular, a URL-like
-specifier without a matching map entry remains `unmapped` here even though the
-browser can resolve that URL without an import-map binding. The
-registry-specific rationale and invariants remain in the
-[Task 1 design notes](work/resolution-model/task-1-domain-model.md), without
-another copy of the diagrams.
+A mapped result describes what the captured map would bind — not the
+browser's complete URL fallback behavior, nor what it requested, downloaded,
+or executed. In particular, a URL-like specifier without a matching map entry
+remains `unmapped` here even though the browser can resolve that URL without
+an import-map binding. The registry-specific rationale and invariants remain
+in the [Task 1 design notes](work/resolution-model/task-1-domain-model.md),
+without another copy of the diagrams.
 
 ### 3. Declaration resolution claims
 

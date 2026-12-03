@@ -93,13 +93,14 @@ describe('FederationStore', () => {
     const model = store.model();
     expect(model).not.toBeNull();
     expect(store.model()).toBe(model);
+    expect(model?.provenance.generation).toBe('v4');
 
     void store.refresh();
     expect(store.model()).toBeNull();
     provider.pending[1].resolve(structuredClone(FIXTURES['clean-skip']));
     await flush();
     expect(store.model()).not.toBe(model);
-    expect(store.model()?.provenance.pageUrl).not.toContain('frankenstein-meeting-room');
+    expect(store.model()?.provenance.generation).toBe('v4.5');
   });
 
   // T8-AC-02: on capture error the model is null.

@@ -90,9 +90,9 @@ export interface ResolutionCompleteness {
 /**
  * The raw-free canonical resolution projection — the one surface migrated
  * views and any future graph read. It never exposes `SnapshotV1` or the raw
- * repositories; resolution IDs resolve
- * against the canonical `effectiveConsumerResolutions` collection. Nothing
- * in it proves requests, downloads, cache hits, or execution.
+ * repositories; resolution IDs resolve against the canonical
+ * `effectiveConsumerResolutions` collection. Nothing in it proves requests,
+ * downloads, cache hits, or execution.
  */
 export interface CanonicalResolutionProjection {
   remotes: RemoteProjection[];
