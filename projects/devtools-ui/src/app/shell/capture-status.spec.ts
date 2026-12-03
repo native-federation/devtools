@@ -10,7 +10,7 @@ import {
 
 import { EffectiveMap, MapMode } from '../shared/store/federation-model';
 import { ingestSnapshot } from '../shared/store/ingest';
-import { unknownActionNote } from '../shared/view-conventions';
+import { unknownActionNote, unreadFieldsNote } from '../shared/view-conventions';
 import { CaptureStatusSource, buildCaptureStatus } from './capture-status';
 
 /** Captured source built through the real ingest. */
@@ -325,6 +325,56 @@ describe('buildCaptureStatus', () => {
     expect(vm?.version).toEqual({
       label: '4.7.0',
       tooltip: `${REPORTED_TOOLTIP}; registry format is mixed across participants`,
+    });
+  });
+
+  // Every orchestrator 4.10 registry carries fields this build does not read (`exposes[].chunks`),
+  // so the note is informational and sits on the version badge, not on a tab's partial badge.
+  describe('unread registry fields', () => {
+    function withUnread(coverage: NonNullable<SnapshotV1['runtime']>['coverage']): SnapshotV1 {
+      const snapshot = structuredClone(FIXTURES['frankenstein-live']) as SnapshotV1;
+      snapshot.runtimeSource = DESCRIPTOR_SOURCE;
+      snapshot.runtime!.coverage = coverage;
+      return snapshot;
+    }
+
+    function statusOf(snapshot: SnapshotV1) {
+      const model = ingestSnapshot(snapshot);
+      return buildCaptureStatus({
+        status: 'captured',
+        channels: model.channels,
+        mapMode: model.mapMode,
+        effectiveMap: model.effectiveMap,
+        runtimeSource: model.provenance.runtimeSource,
+        coverage: model.coverage,
+        unreadFieldsNote: unreadFieldsNote(model),
+      });
+    }
+
+    it('names them on the version badge and leaves the tabs quiet', () => {
+      const vm = statusOf(
+        withUnread({
+          remotes: { partial: [], unread: ['chunks'] },
+          'shared-externals': { partial: [], unread: ['dev', 'preload'] },
+        }),
+      );
+      expect(vm?.entries).toEqual([]);
+      expect(vm?.version?.tooltip).toBe(
+        `${REPORTED_TOOLTIP}; the orchestrator wrote 3 fields this panel does not read: 'chunks', 'dev', 'preload'`,
+      );
+    });
+
+    it('names at most three', () => {
+      const vm = statusOf(
+        withUnread({ remotes: { partial: [], unread: ['a', 'b', 'c', 'd', 'e'] } }),
+      );
+      expect(vm?.version?.tooltip).toBe(
+        `${REPORTED_TOOLTIP}; the orchestrator wrote 5 fields this panel does not read: 'a', 'b', 'c' and 2 more`,
+      );
+    });
+
+    it('adds nothing when every field is read', () => {
+      expect(statusOf(withUnread({}))?.version?.tooltip).toBe(REPORTED_TOOLTIP);
     });
   });
 

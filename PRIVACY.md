@@ -19,7 +19,10 @@ Native Federation panel, the extension reads:
   `document.baseURI` of the inspected page
 - the orchestrator's storage descriptor (`window.__NF_ORCHESTRATOR__`) and the
   Native Federation registry where it says the registry lives (by default
-  `window.__NATIVE_FEDERATION__`); without the descriptor nothing else is read
+  `window.__NATIVE_FEDERATION__`); without the descriptor nothing else is read.
+  Of each registry record it keeps the fields the panel uses, and of any other
+  field only its name, so the panel can say the orchestrator wrote fields it
+  does not read
 - when the application stores that registry in `localStorage` or
   `sessionStorage`: exactly the four orchestrator entries
   `<namespace>.remotes`, `<namespace>.shared-externals`,

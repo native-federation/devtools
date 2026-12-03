@@ -94,9 +94,11 @@ interface RepositoryEvidence {
   keys: string[];
   partial: string[];
   keysObserved: number;
+  unread: string[];
 }
 
-const NO_EVIDENCE: RepositoryEvidence = { keys: [], partial: [], keysObserved: 0 };
+const NO_EVIDENCE: RepositoryEvidence = { keys: [], partial: [], keysObserved: 0, unread: [] };
+const MAX_UNREAD_FIELDS = 16;
 const NAME_LIST: SchemaNode = { type: 'array', item: { type: 'string' } };
 
 // Orchestrator 4.8+ bookkeeping, not a repository: it neither makes a holder
@@ -119,7 +121,7 @@ export function mapProbeResult(
   const limits = DEFAULT_LIMITS;
   const errors: CollectionError[] = [];
 
-  if (!isObjectLike(rawProbe) || dataValue(rawProbe, 'schemaVersion') !== 'passive-probe/8') {
+  if (!isObjectLike(rawProbe) || dataValue(rawProbe, 'schemaVersion') !== 'passive-probe/9') {
     appendError(errors, limits, 'mapper', 'probe-result-invalid');
     const reason = 'probe result unavailable';
     return {
@@ -600,6 +602,7 @@ function probeEvidence(
     keys: nameList(dataValue(repository, 'keys'), context),
     partial: nameList(dataValue(repository, 'partial'), context),
     keysObserved: Number.isSafeInteger(keysObserved) ? Math.max(0, keysObserved as number) : 0,
+    unread: nameList(dataValue(repository, 'unread'), context).slice(0, MAX_UNREAD_FIELDS),
   };
 }
 
@@ -613,6 +616,7 @@ function mergeEvidence(host: RepositoryEvidence, probe: RepositoryEvidence): Rep
     keys: union(host.keys, probe.keys),
     partial: union(host.partial, probe.partial),
     keysObserved: Math.max(host.keysObserved, probe.keysObserved),
+    unread: union(host.unread, probe.unread).slice(0, MAX_UNREAD_FIELDS),
   };
 }
 
@@ -629,10 +633,14 @@ function collectRemoteNames(
 function projectCoverage(evidence: Partial<Record<RepositoryKey, RepositoryEvidence>>): CoverageV1 {
   const coverage: CoverageV1 = {};
   for (const key of REPOSITORY_KEYS) {
-    const { keys, partial, keysObserved } = evidence[key] ?? NO_EVIDENCE;
+    const { keys, partial, keysObserved, unread } = evidence[key] ?? NO_EVIDENCE;
     const unlisted = Math.max(0, keysObserved - keys.length);
-    if (partial.length > 0 || unlisted > 0) {
-      coverage[key] = unlisted > 0 ? { partial, unlisted } : { partial };
+    if (partial.length > 0 || unlisted > 0 || unread.length > 0) {
+      coverage[key] = {
+        partial,
+        ...(unlisted > 0 ? { unlisted } : {}),
+        ...(unread.length > 0 ? { unread } : {}),
+      };
     }
   }
   return coverage;

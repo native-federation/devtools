@@ -13,7 +13,7 @@
  *
  * Hand-sync discipline: these inline schemas are deliberately duplicated
  * in runtime-schema.ts (the host-side re-projection) — a change here needs
- * mirroring there, and the corpus-shaped specs cover both layers.
+ * mirroring there; unread-fields.spec.ts pins both to the same fields.
  *
  * This is deliberately one fixed expression rather than a source builder —
  * the inspected page never contributes executable text to the eval call.
@@ -59,6 +59,8 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
   let retainedChars = 0;
   // Counts every error, also those past maxErrors, so coverage cannot be crowded out of the error list.
   let issues = 0;
+  // Record fields the orchestrator wrote that the schemas do not name; distinct names, per repository.
+  let unread = [];
 
   const addError = (stage, code, path, observed) => {
     issues += 1;
@@ -138,6 +140,19 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
     return { keys: output, observed: keys.length };
   };
   const ownKeys = (value, path) => listKeys(value, path).keys;
+  const noteUnread = (value, fields) => {
+    let keys;
+    try {
+      keys = Object.keys(value);
+    } catch {
+      return;
+    }
+    for (let index = 0; index < keys.length && unread.length < 16; index += 1) {
+      const key = keys[index];
+      if (Object.prototype.hasOwnProperty.call(fields, key) || !isSafeKey(key) || key.length > 64) continue;
+      if (unread.indexOf(key) === -1) unread.push(key);
+    }
+  };
   const arrayLength = (value, path) => {
     let array;
     try {
@@ -260,6 +275,7 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
         const projected = project(item.value, schema.fields[key], path + "." + key, depth + 1);
         if (projected !== undefined) output[key] = projected;
       }
+      noteUnread(value, schema.fields);
       return output;
     }
     if (schema.type === "map") {
@@ -377,6 +393,7 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
       // One budget per repository, as on the host: a large repository must not starve the next.
       retainedEntries = 0;
       retainedChars = 0;
+      unread = [];
       if (schema.type !== "map") {
         const projected = project(repository.value, schema, path, 0);
         nativeSummary.repositories[name] = projected === undefined
@@ -394,7 +411,8 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
             value: projection.value,
             keys: projection.keys,
             partial: projection.partial,
-            keysObserved: projection.keysObserved
+            keysObserved: projection.keysObserved,
+            unread
           };
     }
   }
@@ -456,7 +474,7 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
   }
 
   return {
-    schemaVersion: "passive-probe/8",
+    schemaVersion: "passive-probe/9",
     page,
     globals: {
       orchestrator: orchestratorSummary,

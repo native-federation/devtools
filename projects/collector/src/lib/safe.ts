@@ -31,6 +31,8 @@ export interface SafeContext {
   stage: string;
   path?: string;
   state?: { entries: number };
+  /** Set by projectRepository: collects record fields the schema does not name. */
+  unread?: string[];
 }
 
 export type ReadResult =

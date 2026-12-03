@@ -13,7 +13,7 @@ export const poolTagAnchoredFixture: SnapshotV1 = {
     "pageUrl": "http://localhost:4300/",
     "capturedAt": "2026-10-20T08:59:20.421Z",
     "mode": "passive",
-    "collectorVersion": "nf-devtools-collector/9"
+    "collectorVersion": "nf-devtools-collector/10"
   },
   "channels": {
     "nativeFederationGlobals": {

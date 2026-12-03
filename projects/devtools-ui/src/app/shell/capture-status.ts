@@ -64,6 +64,7 @@ export type CaptureStatusSource =
       coverage?: CaptureCoverage;
       saveFailed?: boolean;
       unknownActionNote?: string | null;
+      unreadFieldsNote?: string | null;
       generation?: SnapshotGenerationV1;
     };
 
@@ -95,7 +96,7 @@ export function buildCaptureStatus(source: CaptureStatusSource): CaptureStatusVm
       source.unknownActionNote ?? null,
     );
   const importMap = importMapIndicator(source.channels, source.mapMode, source.effectiveMap);
-  const version = versionBadge(runtimeSource, source.generation);
+  const version = versionBadge(runtimeSource, source.generation, source.unreadFieldsNote ?? null);
   const sourceBadge = runtimeSourceBadge(runtimeSource);
 
   if (globals?.kind === 'off' && importMap?.kind === 'off') {
@@ -176,9 +177,11 @@ function coverageNote(coverage: CaptureCoverage | undefined): string | null {
 
 // Orchestrator 4.7 keeps a web-storage cache an older orchestrator left (no cache-state stamp
 // before 4.8), so its `file`-spelled participants can sit next to `entries`-spelled ones.
+// Unread fields are informational: every orchestrator 4.10 registry carries `exposes[].chunks`.
 function versionBadge(
   runtimeSource: RuntimeSourceV1 | null,
   generation: SnapshotGenerationV1 | undefined,
+  unreadFieldsNote: string | null,
 ): VersionBadgeVm | null {
   const version = runtimeSource?.orchestratorVersion ?? null;
   return version === null
@@ -187,7 +190,8 @@ function versionBadge(
         label: version,
         tooltip:
           'Orchestrator version reported by the runtime (snapshot provenance)' +
-          (generation === 'mixed' ? '; registry format is mixed across participants' : ''),
+          (generation === 'mixed' ? '; registry format is mixed across participants' : '') +
+          (unreadFieldsNote === null ? '' : `; ${unreadFieldsNote}`),
       };
 }
 

@@ -7,7 +7,7 @@
  * carry per-remote `integrity` maps whose SRI hash values are collected
  * by policy. Hand-sync discipline: the in-page probe
  * (passive-probe.ts) inlines the same schemas — changes here need
- * mirroring there.
+ * mirroring there; unread-fields.spec.ts pins both to the same fields.
  *
  * `projectSchema` copies only recognized fields out of an untrusted value.
  * The mapper runs every raw probe result through it a second time on the
@@ -22,6 +22,7 @@ import {
   childContext,
   defineSafe,
   isObjectLike,
+  isSafeDynamicKey,
   listOwnKeys,
   readDataProperty,
   safeArrayLength,
@@ -231,6 +232,7 @@ export function projectSchema(
     if (!isObjectLike(value)) {
       return undefined;
     }
+    if (context.unread !== undefined) noteUnread(value, schema.fields, context.unread);
     const output: Record<string, unknown> = {};
     for (const [key, fieldSchema] of Object.entries(schema.fields)) {
       const fieldContext = childContext(context, `${context.path}.${key}`);
@@ -266,6 +268,23 @@ export function projectSchema(
   return undefined;
 }
 
+const MAX_UNREAD_FIELDS = 16;
+
+// Mirrors the probe's noteUnread: distinct field names a record carries that its schema does not name.
+function noteUnread(value: object, fields: Record<string, SchemaNode>, unread: string[]): void {
+  let keys: string[];
+  try {
+    keys = Object.keys(value);
+  } catch {
+    return;
+  }
+  for (const key of keys) {
+    if (unread.length >= MAX_UNREAD_FIELDS) return;
+    if (Object.hasOwn(fields, key) || !isSafeDynamicKey(key) || key.length > 64) continue;
+    if (!unread.includes(key)) unread.push(key);
+  }
+}
+
 export interface RepositoryProjection {
   value: Record<string, unknown>;
   /** Every top-level key listed, also those whose value was later lost. */
@@ -274,6 +293,8 @@ export interface RepositoryProjection {
   partial: string[];
   /** Raw top-level key count, before caps and the safe-key filter. */
   keysObserved: number;
+  /** Record fields the schemas do not name, distinct, at most 16. */
+  unread: string[];
 }
 
 // Host mirror of the probe's projectRepository: each key gets its own error list, so attribution does
@@ -289,9 +310,10 @@ export function projectRepository(
   const listed = listOwnKeys(value, context);
   const output: Record<string, unknown> = {};
   const partial: string[] = [];
+  const unread: string[] = [];
   for (const key of listed.keys) {
     const keyErrors: CollectionError[] = [];
-    const entryContext = { ...context, errors: keyErrors, path: `${context.path}.entry` };
+    const entryContext = { ...context, errors: keyErrors, unread, path: `${context.path}.entry` };
     const entry = readDataProperty(value, key, entryContext);
     const projected =
       entry.status === 'data'
@@ -307,5 +329,5 @@ export function projectRepository(
       }
     }
   }
-  return { value: output, keys: listed.keys, partial, keysObserved: listed.observed };
+  return { value: output, keys: listed.keys, partial, keysObserved: listed.observed, unread };
 }

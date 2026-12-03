@@ -66,6 +66,14 @@ export function unknownActionNote(model: FederationModel): string | null {
   return `${countClaim(raw.length, 'registry record')} ${raw.length === 1 ? 'has an action' : 'have actions'} this panel does not know: ${named.join(', ')}${more}`;
 }
 
+export function unreadFieldsNote(model: FederationModel): string | null {
+  const fields = model.coverage.unreadFields;
+  if (fields.length === 0) return null;
+  const named = fields.slice(0, 3).map((field) => `'${field}'`);
+  const more = fields.length > 3 ? ` and ${fields.length - 3} more` : '';
+  return `the orchestrator wrote ${countClaim(fields.length, 'field')} this panel does not read: ${named.join(', ')}${more}`;
+}
+
 // A failed save leaves the channel available but the registry short of what was not saved, so a
 // view that reads empty must say so instead of claiming the page has nothing.
 export function registryNote(model: FederationModel): string | null {

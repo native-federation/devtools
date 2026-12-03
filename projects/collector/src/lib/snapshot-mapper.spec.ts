@@ -97,7 +97,7 @@ function makeRawAnchorProbe(
   });
 
   return {
-    schemaVersion: 'passive-probe/8',
+    schemaVersion: 'passive-probe/9',
     page: { origin: 'https://edge.example', path: '/', readyState: 'complete' },
     globals: {
       nativeFederation: {
@@ -335,7 +335,11 @@ describe('frankenstein pipeline (T7-AC-06)', () => {
     const snapshot = capturePage(page.sandbox);
 
     expect(snapshot.channels).toEqual(frankensteinLiveFixture.channels);
-    expect(snapshot.runtime).toEqual(frankensteinLiveFixture.runtime);
+    // The page's accessor-backed `businessPayload` is listed by name only; its getter never fires.
+    expect(snapshot.runtime).toEqual({
+      ...frankensteinLiveFixture.runtime,
+      coverage: { remotes: { partial: [], unread: ['businessPayload'] } },
+    });
     expect(snapshot.importMaps).toEqual(frankensteinLiveFixture.importMaps);
     expect(snapshot.capture.pageUrl).toBe(frankensteinLiveFixture.capture.pageUrl);
     expect(snapshot.capture.capturedAt).toBe(CAPTURED_AT);
