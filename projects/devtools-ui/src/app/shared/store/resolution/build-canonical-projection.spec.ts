@@ -517,6 +517,7 @@ describe('resolution layer surface (T6-AC-06)', () => {
     const runtimeExports = Object.keys(resolutionBarrel).sort();
 
     expect(runtimeExports).toEqual([
+      'CHUNK_PSEUDO_PACKAGE_PREFIX',
       'aggregatePackageMeasures',
       'attachBundleClaimIds',
       'attachCopyIds',

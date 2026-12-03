@@ -9,6 +9,7 @@
  */
 import type { FederationModel, RemoteEntity } from '../../shared/store/federation-model';
 import {
+  CHUNK_PSEUDO_PACKAGE_PREFIX,
   npmPackageOf,
   type BundleClaimStatus,
   type DeclarationResolutionClaim,
@@ -165,11 +166,12 @@ export interface RemoteDetailVm {
 
 const CHUNK_EXPLANATION = "code shared between this remote's exposes, plus lazy modules";
 
-// Chunk lists and `bundle` are both written only under `features.denseChunking` (see
-// docs/work/share-pools/plan.md, persisted-evidence table). Flat externals show only when a
-// secondary entrypoint is registered as its own external; single-entry packages look the same
-// either way, so they prove nothing. A stored `dense` (orchestrator 4.9+) tells a flat secondary from
-// a package a dense build declared; before it, a record under another of the remote's records is flat.
+// Flat chunking shows only on classic chunk evidence, `@nf-internal/` externals: scoped, or
+// shared singletons as NF 3.5.0 registers them; a remote without chunks proves nothing. Flat
+// externals show only when a secondary entrypoint is registered as its own external; single-entry
+// packages look the same either way, so they prove nothing. A stored `dense` (orchestrator 4.9+)
+// tells a flat secondary from a package a dense build declared; before it, a record under another
+// of the remote's records is flat.
 function warningsOf(
   remote: RemoteEntity,
   model: FederationModel,
@@ -179,15 +181,17 @@ function warningsOf(
   const declarations = evidence.participantDeclarations.filter(
     (d) => d.participant === remote.name,
   );
-  if (declarations.length === 0) return [];
   const warnings: AnnotationVm[] = [];
 
   const keys = new Set<string>();
   const flatKeys = new Set<string>();
+  let sharedChunkPseudoPackage = false;
   for (const declaration of declarations) {
     const registration = indexes.registrationById.get(declaration.versionRegistrationId);
     const external = registration && indexes.sharedExternalById.get(registration.sharedExternalId);
     if (!external) continue;
+    if (external.packageName.startsWith(CHUNK_PSEUDO_PACKAGE_PREFIX))
+      sharedChunkPseudoPackage = true;
     const key = `${external.shareScope}|${external.packageName}`;
     keys.add(key);
     if (!declaration.dense && npmPackageOf(external.packageName) !== external.packageName)
@@ -213,20 +217,17 @@ function warningsOf(
     });
   }
 
-  const ownRegistrations = [
-    ...declarations,
-    ...evidence.privateRegistrations.filter((r) => r.ownerRemote === remote.name),
-  ];
-  const chunked =
+  const classicChunks =
+    sharedChunkPseudoPackage ||
     model.resolutionProjection.chunkGroups.some(
-      (group) => group.emitterRemote === remote.name && group.origin === 'shared-chunks',
-    ) || ownRegistrations.some((registration) => registration.bundle !== null);
-  if (!chunked) {
+      (group) => group.emitterRemote === remote.name && group.origin === 'scoped-pseudo-external',
+    );
+  if (classicChunks) {
     warnings.push({
       label: 'flat chunking',
       note: [
-        'the registry records no chunk lists or bundles for this remote',
-        "its shared chunks can't be attributed to a package",
+        `the remote registers its chunks as ${CHUNK_PSEUDO_PACKAGE_PREFIX} externals`,
+        "they can't be attributed to a package",
         'config: features.denseChunking: true, default false, since core v4.0.0',
       ].join('\n'),
     });
