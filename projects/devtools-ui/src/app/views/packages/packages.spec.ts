@@ -92,6 +92,11 @@ describe('PackagesView', () => {
     expect(scopeName.textContent).toBe('global');
     expect(scopeName.dataset['tip']).toBe('__GLOBAL__');
     expect(el.textContent).not.toContain('__GLOBAL__');
+    // Flat externals: 9 packages (top-level rows) over 20 registry entries.
+    const scopeCount = el.querySelector<HTMLElement>('.scope-count')!;
+    expect(scopeCount.textContent?.trim()).toBe('9 · 20');
+    expect(scopeCount.dataset['tip']).toBe('9 packages · 20 entries');
+    expect(el.querySelector('.filter-button')?.textContent?.trim()).toBe('All (9 · 20)');
     // Linked secondaries render the glyph, no visible rule chip.
     expect(el.querySelectorAll('.linked-glyph').length).toBeGreaterThan(0);
     expect(el.textContent).not.toContain('name-derived');

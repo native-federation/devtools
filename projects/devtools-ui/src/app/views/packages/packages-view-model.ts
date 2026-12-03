@@ -31,6 +31,7 @@ import {
   PackagesRowPayload,
   buildRows,
   mappedVersionsOf,
+  topLevelCount,
   marksOf,
 } from './packages-row-vm';
 import {
@@ -90,7 +91,13 @@ export interface ScopeSummaryVm {
   scope: string;
   /** Display label — the `__GLOBAL__` sentinel reads as 'global'. */
   label: string;
-  packageCount: number;
+  count: CountVm;
+}
+
+// `packages`: the list's top-level rows; `entries`: the registry records, nested rows included.
+export interface CountVm {
+  packages: number;
+  entries: number;
 }
 
 /** One participant-filter chip; `name` is the raw select value. */
@@ -102,8 +109,8 @@ export interface ParticipantChipVm {
 export interface FilterOptionVm {
   id: PackagesFilter;
   label: string;
-  /** Packages it keeps within the participant selection. */
-  count: number;
+  /** Packages and entries it keeps within the participant selection. */
+  count: CountVm;
   /** What it keeps (tooltip); null on All. */
   note: string | null;
 }
@@ -189,7 +196,7 @@ export function buildPackagesVm(model: FederationModel, ui: PackagesUiState): Pa
     selected === null ? entries : entries.filter((entry) => entry.involved.has(selected));
   const filters = FILTERS.map((option) => ({
     ...option,
-    count: topLevelRowCount(
+    count: countOf(
       involvedEntries.filter((entry) => keeps(option.id, entry)),
       samePackage,
     ),
@@ -366,9 +373,21 @@ function groupPackages(model: FederationModel, indexes: CanonicalIndexes): Packa
   return groups;
 }
 
-// Counts follow the list: a subpath nested under its package is no package of its own.
-function topLevelRowCount(entries: PackageEntry[], samePackage: SamePackage): number {
-  return buildRows(entries, samePackage).filter((row) => row.depth === 0).length;
+function countOf(entries: PackageEntry[], samePackage: SamePackage): CountVm {
+  return { packages: topLevelCount(entries, samePackage), entries: entries.length };
+}
+
+export function countText(count: CountVm): string {
+  return count.packages === count.entries
+    ? `${count.packages}`
+    : `${count.packages} · ${count.entries}`;
+}
+
+export function countTip(count: CountVm): string | null {
+  if (count.packages === count.entries) return null;
+  const packages = `${count.packages} ${count.packages === 1 ? 'package' : 'packages'}`;
+  const entries = `${count.entries} ${count.entries === 1 ? 'entry' : 'entries'}`;
+  return `${packages} · ${entries}`;
 }
 
 function summarizeScopes(
@@ -379,7 +398,7 @@ function summarizeScopes(
   return [...new Set(groups.map((group) => group.scope))].map((scope) => ({
     scope,
     label: scope === GLOBAL_SCOPE ? 'global' : scope,
-    packageCount: topLevelRowCount(
+    count: countOf(
       entries.filter((entry) => entry.groups.some((group) => group.scope === scope)),
       samePackage,
     ),

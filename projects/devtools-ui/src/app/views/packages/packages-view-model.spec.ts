@@ -18,6 +18,7 @@ import { FIXTURES, SnapshotV1 } from 'devtools-bridge';
 import type { FederationModel } from '../../shared/store/federation-model';
 import { ingestSnapshot } from '../../shared/store/ingest';
 import {
+  CountVm,
   PackageDetailVm,
   PackageRowVm,
   PackagesFilter,
@@ -46,6 +47,10 @@ function packageRows(vm: PackagesVm): PackageRowVm[] {
 
 /** Packages a status filter keeps within the participant selection. */
 function countOf(vm: PackagesVm, id: PackagesFilter = 'all'): number {
+  return countsOf(vm, id).packages;
+}
+
+function countsOf(vm: PackagesVm, id: PackagesFilter = 'all'): CountVm {
   return vm.filters.find((option) => option.id === id)!.count;
 }
 
@@ -599,8 +604,8 @@ describe('buildPackagesVm — flat list, links, filter, scopes (structure preser
     expect(packageRows(vm)).toHaveLength(20);
     expect(vm.rows.every((row) => !row.expandable)).toBe(true);
     // Flat externals: secondary entrypoints nest under their package and do not count on their own.
-    expect(countOf(vm)).toBe(9);
-    expect(vm.scopes.reduce((sum, scope) => sum + scope.packageCount, 0)).toBe(9);
+    expect(countsOf(vm)).toEqual({ packages: 9, entries: 20 });
+    expect(vm.scopes.map((scope) => scope.count)).toEqual([{ packages: 9, entries: 20 }]);
   });
 
   it('renders /extra as a linked sibling directly under its parent', () => {
@@ -654,7 +659,9 @@ describe('buildPackagesVm — flat list, links, filter, scopes (structure preser
 
   it('reads the __GLOBAL__ sentinel as the global label, verbatim preserved', () => {
     const vm = vmOf('clean-skip');
-    expect(vm.scopes).toEqual([{ scope: '__GLOBAL__', label: 'global', packageCount: 1 }]);
+    expect(vm.scopes).toEqual([
+      { scope: '__GLOBAL__', label: 'global', count: { packages: 1, entries: 1 } },
+    ]);
     const detail = vmOf('clean-skip', { selectedId: CONFLICT_LIB }).detail!;
     expect(detail.scope).toBe('__GLOBAL__');
   });
@@ -752,8 +759,8 @@ describe('buildPackagesVm — counts follow the top-level rows', () => {
 
   it('counts each scope chip in top-level rows', () => {
     const vm = vmOf('non-dense');
-    expect(vm.scopes.map((scope) => [scope.label, scope.packageCount])).toEqual([
-      ['global', topLevelRows(vm)],
+    expect(vm.scopes.map((scope) => [scope.label, scope.count])).toEqual([
+      ['global', { packages: topLevelRows(vm), entries: vm.rows.length }],
     ]);
   });
 
@@ -768,7 +775,9 @@ describe('buildPackagesVm — counts follow the top-level rows', () => {
       ['foo', 0],
     ]);
     expect(countOf(vm)).toBe(2);
-    expect(vm.scopes).toEqual([{ scope: '__GLOBAL__', label: 'global', packageCount: 2 }]);
+    expect(vm.scopes).toEqual([
+      { scope: '__GLOBAL__', label: 'global', count: { packages: 2, entries: 2 } },
+    ]);
   });
 });
 
