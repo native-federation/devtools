@@ -88,7 +88,7 @@ export function buildCaptureStatus(source: CaptureStatusSource): CaptureStatusVm
   const runtimeSource = source.runtimeSource ?? null;
   const globals =
     globalsIndicator(source.channels.nativeFederationGlobals, runtimeSource) ??
-    coverageIndicator(source.coverage);
+    coverageIndicator(source.coverage, runtimeSource);
   const importMap = importMapIndicator(source.channels, source.mapMode, source.effectiveMap);
   const generation = generationBadge(source.generation, runtimeSource);
   const sourceBadge = runtimeSourceBadge(runtimeSource);
@@ -136,13 +136,19 @@ function globalsIndicator(
 }
 
 // A readable registry can still be incomplete; unknown coverage (older snapshots) stays quiet.
-function coverageIndicator(coverage: CaptureCoverage | undefined): StripIndicator | null {
+function coverageIndicator(
+  coverage: CaptureCoverage | undefined,
+  runtimeSource: RuntimeSourceV1 | null,
+): StripIndicator | null {
   if (coverage === undefined || !coverage.known) {
     return null;
   }
   const states = [...coverage.byRemote.values()];
   const count = (state: string) => states.filter((candidate) => candidate === state).length;
   const parts = [
+    coverage.writeFailed
+      ? `the orchestrator could not save to ${runtimeSource?.storage ?? 'its storage'}; this page runs from memory and the panel shows only what was saved`
+      : null,
     count('incomplete') > 0 ? `${countClaim(count('incomplete'), 'remote')} incomplete` : null,
     count('unregistered') > 0
       ? `${countClaim(count('unregistered'), 'remote')} not registered`

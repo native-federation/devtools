@@ -180,8 +180,11 @@ export interface RuntimeRepositoriesV1 {
   sharedChunks: Record<string, Record<string, string[]>>;
   /** Aggregate of the participant generation discriminators. */
   generation: SnapshotGenerationV1;
-  /** The orchestrator's `cache-state` key (v4.8+); absent before. */
-  cacheState?: CacheStateV1;
+  /**
+   * The orchestrator's `cache-state` key (v4.8+); absent before. Null as stored: since v4.9 the
+   * orchestrator writes null after a write failed and keeps later writes in memory.
+   */
+  cacheState?: CacheStateV1 | null;
   /**
    * Every remote name the registry lists (keys of `remotes`, `shared-chunks` and `scoped-externals`),
    * also when its data was not captured. Absent in snapshots from collector/5 and older.

@@ -5,6 +5,7 @@ import {
   FixtureId,
   RuntimeSourceV1,
   SnapshotGenerationV1,
+  SnapshotV1,
 } from 'devtools-bridge';
 
 import { deriveFederation } from '../shared/store/derivations';
@@ -100,6 +101,30 @@ describe('buildCaptureStatus', () => {
     expect(tooltip).toEqual({
       kind: 'partial',
       tooltip: `capture incomplete: ${source.coverage!.remoteNames.length} remotes incomplete; share scopes incomplete: ng21; 3 remote keys could not be listed`,
+    });
+  });
+
+  // Orchestrator 4.9+ stores a null cache-state after a failed write (guardWrites); later writes
+  // stay in memory, so web storage holds only part of the registry.
+  it('marks Packages and Remotes partial when the orchestrator could not save', () => {
+    const snapshot = structuredClone(FIXTURES['synthetic-local-storage']) as SnapshotV1;
+    snapshot.runtime!.cacheState = null;
+    snapshot.runtime!.coverage = {};
+    const model = ingestSnapshot(snapshot);
+    const vm = buildCaptureStatus({
+      status: 'captured',
+      channels: model.channels,
+      mapMode: model.mapMode,
+      effectiveMap: model.effectiveMap,
+      generation: deriveFederation(model).generationBadge.generation,
+      runtimeSource: model.provenance.runtimeSource,
+      coverage: model.coverage,
+    });
+
+    expect(vm?.entries.find((entry) => entry.tab === 'Packages')?.indicator).toEqual({
+      kind: 'partial',
+      tooltip:
+        'capture incomplete: the orchestrator could not save to localStorage; this page runs from memory and the panel shows only what was saved',
     });
   });
 

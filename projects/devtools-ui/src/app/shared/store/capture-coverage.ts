@@ -18,6 +18,8 @@ export interface CaptureCoverage {
   unlistedRemotes: number;
   /** False for snapshots without coverage (collector/5 and older). */
   known: boolean;
+  /** The orchestrator stored a null cache-state: a write failed and the page runs from memory. */
+  writeFailed: boolean;
 }
 
 const REMOTE_KEYED = ['remotes', 'shared-chunks', 'scoped-externals'] as const;
@@ -32,6 +34,7 @@ export function deriveCaptureCoverage(runtime: RuntimeRepositoriesV1 | null): Ca
       incompleteScopes: [],
       unlistedRemotes: 0,
       known: false,
+      writeFailed: false,
     };
   }
   const incomplete = new Set(REMOTE_KEYED.flatMap((key) => coverage[key]?.partial ?? []));
@@ -47,6 +50,7 @@ export function deriveCaptureCoverage(runtime: RuntimeRepositoriesV1 | null): Ca
     incompleteScopes: coverage['shared-externals']?.partial ?? [],
     unlistedRemotes: Math.max(0, ...REMOTE_KEYED.map((key) => coverage[key]?.unlisted ?? 0)),
     known: true,
+    writeFailed: runtime.cacheState === null,
   };
 }
 
