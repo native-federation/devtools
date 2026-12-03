@@ -39,6 +39,7 @@ export interface PackageVerdictInputs {
   remotes: readonly RemoteProjection[];
   tagPools?: readonly TagPool[];
   poolFamilies?: readonly PoolFamily[];
+  strictTagServing?: boolean;
 }
 
 export function derivePackageVerdicts(
@@ -52,6 +53,7 @@ export function derivePackageVerdicts(
     remotes,
     tagPools = [],
     poolFamilies = [],
+    strictTagServing = true,
   }: PackageVerdictInputs,
 ): PackageScopeVerdicts[] {
   const registrationById = new Map(evidence.versionRegistrations.map((r) => [r.id, r]));
@@ -108,7 +110,7 @@ export function derivePackageVerdicts(
       registration: VersionRegistration,
       declaration: ParticipantDeclaration,
     ): PlacementReason | null => {
-      if (!strict || registration.action !== 'share') return null;
+      if (!strict || !strictTagServing || registration.action !== 'share') return null;
       const serving = strictServingOf(external, registration.tag);
       if (serving === null || serving.build === declaration.participant) return null;
       if (runsBuildOf(declaration) !== declaration.participant) return null;

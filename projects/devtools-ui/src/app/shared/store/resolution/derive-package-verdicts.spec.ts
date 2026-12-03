@@ -163,8 +163,8 @@ describe('derivePackageVerdicts — version statuses', () => {
 
   // `strictTagScopes` (4.8+) serves a strict tag from the record named after the package, whether or
   // not its copy lists the root. Here a dense mfe1 names `lib` for `lib/sub` only, and mfe2's flat
-  // `lib/other` comes first in record order; mfe2 runs its own copy, off mfe1's build.
-  it('strict: the record named after the package leads, even without the root entry', () => {
+  // `lib/other` comes first in record order; each scope maps its remote's own file.
+  const strictSeed = (orchestratorVersion: string): SnapshotV1 => {
     const declaration = (name: string, specifier: string, file: string) => ({
       name,
       requiredVersion: '1.0.0',
@@ -180,7 +180,7 @@ describe('derivePackageVerdicts — version statuses', () => {
       dirty: false,
       versions: [{ tag: '1.0.0', action: 'share' as const, host: false, remotes: [remote] }],
     });
-    const snapshot: SnapshotV1 = {
+    return {
       schemaVersion: 1,
       capture: {
         pageUrl: 'https://seed.example/',
@@ -192,6 +192,12 @@ describe('derivePackageVerdicts — version statuses', () => {
         nativeFederationGlobals: { state: 'available' },
         domImportMaps: { state: 'available' },
         importShim: { state: 'unavailable', reason: 'seed: no shim' },
+      },
+      runtimeSource: {
+        storage: 'globalThis',
+        namespace: '__NATIVE_FEDERATION__',
+        orchestratorVersion,
+        otherNamespaces: [],
       },
       runtime: {
         remotes: {
@@ -231,13 +237,29 @@ describe('derivePackageVerdicts — version statuses', () => {
       },
       errors: [],
     };
-    const other = verdictsOf(snapshot).find(
-      (v) => v.shareScope === 'strict' && v.packageName === 'lib/other',
-    )!;
-    expect(byRemote(other)['mfe2']).toMatchObject({
+  };
+  const strictOther = (orchestratorVersion: string) =>
+    byRemote(
+      verdictsOf(strictSeed(orchestratorVersion)).find(
+        (v) => v.shareScope === 'strict' && v.packageName === 'lib/other',
+      )!,
+    )['mfe2'];
+
+  it('strict (4.8+): the record named after the package leads, even without the root entry', () => {
+    expect(strictOther('4.8.0')).toMatchObject({
       verdict: 'own-copy',
-      reason: { scope: 'package', build: 'mfe1' },
+      reason: {
+        scope: 'package',
+        build: 'mfe1',
+        miss: { kind: 'coverage', missing: ['lib/other'] },
+        storedCause: null,
+      },
     });
+  });
+
+  // 4.7 has no strict tag serving: `processshareScope` maps each record's share row by itself.
+  it('strict (4.7): each record serves itself', () => {
+    expect(strictOther('4.7.0')).toMatchObject({ verdict: 'provides', reason: null });
   });
 
   // Before 4.8 the strict map stitched entrypoints; no shipper resolves to its own copy there.
