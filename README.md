@@ -12,7 +12,7 @@ A read-only Chrome and Firefox DevTools panel for [Native Federation](https://na
 [![Latest release](https://img.shields.io/github/v/release/native-federation/devtools?include_prereleases&label=release)](https://github.com/native-federation/devtools/releases)
 ![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-coming_soon-orange)
 ![Manifest V3](https://img.shields.io/badge/manifest-v3-informational)
-![Requires Orchestrator 4.7+](https://img.shields.io/badge/requires-orchestrator_4.7%2B-important)
+![Requires Orchestrator 4.7 – 4.x](https://img.shields.io/badge/requires-orchestrator_4.7_--_4.x-important)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/hero-graph-dark.png">
@@ -138,10 +138,12 @@ registry and the import-map tags. Some failures leave no trace there.
 - **A failed import** looks healthy. A package that imports a specifier nobody
   shares (*Unable to resolve specifier*) shows no problem: the registry records
   packages, not their imports. Read the console.
-- **A remote that failed to load** is missing from Remotes. Its remoteEntry
-  never reached the registry, so the panel cannot know it exists.
-- **es-module-shims' live map** is not shown. The panel reads the import-map
-  tags, so a page whose tags and loader disagree still looks healthy.
+- **A remote whose remoteEntry failed to load** is missing from Remotes: the
+  entry never reached the registry, so the panel cannot know it exists. With
+  web storage, it may instead show the entry an earlier page left there.
+- **es-module-shims' live map** is not shown. The panel shows the import-map
+  tags; it reads the shim's map only to recover the base, so a page whose tags
+  and loader disagree still looks healthy.
 - **A native map's parse-time base** can be wrong: with no `<base>` and an SPA
   navigation before the capture, or a `<base>` added after the import-map
   script, relative targets resolve against the wrong directory.

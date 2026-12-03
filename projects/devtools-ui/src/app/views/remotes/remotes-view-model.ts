@@ -80,10 +80,10 @@ export interface RemotesVm {
 /**
  * A remote without any registry trace is indistinguishable from an absent
  * one in passive capture data, so the claim is a capture boundary, never an
- * error (spec 2.3). A remote whose remoteEntry failed to load is the common case.
+ * error (spec 2.3). A remote whose remoteEntry failed to fetch is the common case.
  */
 export const REMOTES_BOUNDARY_NOTE =
-  'a remote that failed to load, or any other remote without a registry trace in this capture, cannot appear here — this list cannot enumerate what the capture cannot see';
+  'a remote whose remoteEntry failed to load, or any other remote without a registry trace in this capture, cannot appear here — this list cannot enumerate what the capture cannot see';
 
 export function buildRemotesVm(model: FederationModel, ui: RemotesUiState): RemotesVm {
   const indexes = buildCanonicalIndexes(model);

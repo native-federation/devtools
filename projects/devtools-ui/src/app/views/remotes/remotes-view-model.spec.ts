@@ -655,7 +655,7 @@ describe('buildRemotesVm — capture boundary and purity (T8.6-AC-06)', () => {
     const vm = vmOf('frankenstein-live');
 
     expect(vm.boundaryNote).toBe(
-      'a remote that failed to load, or any other remote without a registry trace in this capture, cannot appear here — this list cannot enumerate what the capture cannot see',
+      'a remote whose remoteEntry failed to load, or any other remote without a registry trace in this capture, cannot appear here — this list cannot enumerate what the capture cannot see',
     );
     // A failed remote is named as the usual cause of a missing trace (lab s29, s33), never
     // reported as an error the capture saw.
