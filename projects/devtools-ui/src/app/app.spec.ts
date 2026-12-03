@@ -71,9 +71,7 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  // T8-AC-01 + T4-AC-01 (graph-view): the nav shows the V2 tab set in spec
-  // order, without the Diagnostics tab (hidden until resolution-model
-  // Task 10 lands).
+  // T8-AC-01 + T4-AC-01 (graph-view): the nav shows the V2 tab set in spec order.
   it('renders the V2 tab set', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
@@ -84,12 +82,9 @@ describe('App', () => {
     expect(labels).toEqual(['Packages', 'Remotes', 'Import Map', 'Graph']);
   });
 
-  // T8-AC-01: `/packages` is the default route (since Task 10 the real
-  // Packages view, since Task 11 the real Remotes view, since Task 12 the
-  // real Import Map view). T4-AC-01 (graph-view): the diagnostics route is
-  // no nav tab anymore but stays reachable by direct URL and still renders
-  // the honest placeholder.
-  it('defaults to /packages and renders honest placeholders on the open tabs', async () => {
+  // T8-AC-01: `/packages` is the default route and every tab renders its real view. The hidden
+  // Diagnostics placeholder route is gone.
+  it('defaults to /packages and renders the real view on every tab', async () => {
     const fixture = TestBed.createComponent(App);
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/');
@@ -97,7 +92,6 @@ describe('App', () => {
     expect(router.url).toBe('/packages');
     const packagesView = (fixture.nativeElement as HTMLElement).querySelector('.view')!;
     expect(packagesView.querySelector('h1')?.textContent).toBe('Packages');
-    expect(packagesView.textContent).not.toContain('view not implemented yet');
 
     for (const [url, title] of [
       ['/remotes', 'Remotes'],
@@ -108,14 +102,9 @@ describe('App', () => {
       await settle(fixture);
       const view = (fixture.nativeElement as HTMLElement).querySelector('.view')!;
       expect(view.querySelector('h1')?.textContent).toBe(title);
-      expect(view.textContent).not.toContain('view not implemented yet');
     }
 
-    await router.navigateByUrl('/diagnostics');
-    await settle(fixture);
-    const diagnosticsView = (fixture.nativeElement as HTMLElement).querySelector('.view')!;
-    expect(diagnosticsView.querySelector('h1')?.textContent).toBe('Diagnostics');
-    expect(diagnosticsView.textContent).toContain('view not implemented yet');
+    await expect(router.navigateByUrl('/diagnostics')).rejects.toThrow();
   });
 
   // T6: the shell-level export button follows the snapshot state.
@@ -154,16 +143,13 @@ describe('App', () => {
     expect(el.querySelector<HTMLButtonElement>('.shell-refresh')!.disabled).toBe(false);
   });
 
-  // T8-AC-08: the generation badge is provenance surfaced by the shell —
-  // v4 for the live fixture; the healthy live strip claims nothing else.
-  it('shows the v4 generation badge and an otherwise quiet strip for the live fixture', async () => {
+  // The live fixture predates 4.7, so its hook carries no version: no badge, and the healthy
+  // strip claims nothing else.
+  it('shows no version badge and an otherwise quiet strip for the live fixture', async () => {
     const fixture = TestBed.createComponent(App);
     await settle(fixture);
     const el = fixture.nativeElement as HTMLElement;
-    const badge = el.querySelector<HTMLAnchorElement>('a.strip-generation')!;
-    expect(badge.textContent?.trim()).toBe('v4');
-    expect(badge.getAttribute('href')).toBe('https://native-federation.com/');
-    expect(badge.target).toBe('_blank');
+    expect(el.querySelector('a.strip-generation')).toBeNull();
     expect(el.querySelectorAll('.strip-entry')).toHaveLength(0);
   });
 
@@ -263,18 +249,19 @@ describe('App', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Pools');
   });
 
-  // T8-AC-08: lab fixtures carry the v4.5 generation.
-  it('shows the v4.5 generation badge for a lab fixture', async () => {
+  // T8-AC-08: the badge is the orchestrator version the hook reports.
+  it('shows the reported orchestrator version as the badge', async () => {
     TestBed.overrideProvider(SNAPSHOT_PROVIDER, {
-      useValue: new SequenceSnapshotProvider(['clean-skip']),
+      useValue: new SequenceSnapshotProvider(['pool-showcase']),
     });
     const fixture = TestBed.createComponent(App);
     await settle(fixture);
-    expect(
-      (fixture.nativeElement as HTMLElement)
-        .querySelector('.strip-generation')
-        ?.textContent?.trim(),
-    ).toBe('v4.5');
+    const badge = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+      'a.strip-generation',
+    )!;
+    expect(badge.textContent?.trim()).toBe('4.8.0');
+    expect(badge.getAttribute('href')).toBe('https://native-federation.com/');
+    expect(badge.target).toBe('_blank');
   });
 
   // T8-AC-05: a not-recognized channel renders in warning tone with the

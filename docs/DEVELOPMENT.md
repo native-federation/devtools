@@ -5,8 +5,7 @@ detail, the design constraints the code enforces, and how to build, run, and
 test the extension.
 
 **Status:** pre-release, under active development. The Packages, Remotes,
-Import Map, Graph, and Pools tabs are implemented; the Diagnostics tab is
-hidden until its view lands.
+Import Map, Graph, and Pools tabs are implemented.
 
 ## What it shows
 

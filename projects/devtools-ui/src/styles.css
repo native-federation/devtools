@@ -150,7 +150,6 @@ body {
   font-weight: 600;
 }
 
-.view-placeholder,
 .view-observation {
   color: var(--nf-color-text-muted);
 }
