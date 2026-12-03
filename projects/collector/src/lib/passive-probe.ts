@@ -406,9 +406,13 @@ export const PASSIVE_PROBE_SOURCE = `(() => {
     page.origin = boundedString(globalThis.location.origin, "page.origin");
     page.path = boundedString(globalThis.location.pathname, "page.path");
     page.readyState = boundedString(globalThis.document.readyState, "page.readyState");
-    page.baseUri = boundedString(globalThis.document.baseURI, "page.baseUri");
   } catch {
     addError("probe", "page-metadata-unavailable", "page");
+  }
+  try {
+    page.baseUri = boundedString(globalThis.document.baseURI, "page.baseUri");
+  } catch {
+    addError("probe", "page-base-unavailable", "page.baseUri");
   }
 
   let importMaps = null;

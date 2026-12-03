@@ -371,6 +371,26 @@ describe('edge cases: aliased strings and the character budget', () => {
     expect(raw.page?.baseUri).toBe('https://edge.example/app/?q=1');
   });
 
+  it('keeps origin, path and readyState when document.baseURI throws', () => {
+    // A hostile page shadowing the baseURI getter must cost only the base.
+    const document = { readyState: 'complete', querySelectorAll: () => [] };
+    Object.defineProperty(document, 'baseURI', {
+      get() {
+        throw new Error('hostile baseURI');
+      },
+    });
+    const raw = runMain(makeBarePage({ document }));
+    expect(raw.page).toEqual({
+      origin: 'https://edge.example',
+      path: '/',
+      readyState: 'complete',
+      baseUri: null,
+    });
+    const codes = raw.errors.map((error) => error.code);
+    expect(codes).toContain('page-base-unavailable');
+    expect(codes).not.toContain('page-metadata-unavailable');
+  });
+
   it('caps the summed import-map text at 4 MiB', () => {
     const text = 'm'.repeat(1048576);
     const nodes = Array.from({ length: 32 }, () => importMapNode(text));
