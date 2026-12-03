@@ -1,7 +1,17 @@
 import { TestBed } from '@angular/core/testing';
 import { FIXTURES, SNAPSHOT_PROVIDER, SnapshotProvider, SnapshotV1 } from 'devtools-bridge';
 
+import { SnapshotExportService } from '../snapshot-export.service';
 import { FederationStore } from './federation-store';
+
+// UI-1: a snapshot the mapper cannot emit (a hand-edited export, or a mapper regression) makes ingest
+// throw on a null `remotes` list.
+function unreadableSnapshot(): SnapshotV1 {
+  const snapshot = structuredClone(FIXTURES['frankenstein-live']) as SnapshotV1;
+  const [first] = Object.values(snapshot.runtime!.sharedExternals['__GLOBAL__']);
+  (first.versions[0] as { remotes: unknown }).remotes = null;
+  return snapshot;
+}
 
 /** Provider whose capture promises resolve only on explicit command. */
 class ManualSnapshotProvider implements SnapshotProvider {
@@ -101,6 +111,23 @@ describe('FederationStore', () => {
     await flush();
     expect(store.model()).not.toBe(model);
     expect(store.model()?.provenance.generation).toBe('v4.5');
+  });
+
+  it('keeps an uninterpretable capture exportable and reports why ingest failed', async () => {
+    const { provider, store } = setup();
+    provider.pending[0].resolve(unreadableSnapshot());
+    await flush();
+
+    expect(store.state().status).toBe('captured');
+    expect(store.model()).toBeNull();
+    expect(store.ingestError()).toMatch(/null/);
+    expect(TestBed.inject(SnapshotExportService).canExport()).toBe(true);
+
+    void store.refresh();
+    provider.pending[1].resolve(structuredClone(FIXTURES['frankenstein-live']));
+    await flush();
+    expect(store.ingestError()).toBeNull();
+    expect(store.model()).not.toBeNull();
   });
 
   // T8-AC-02: on capture error the model is null.
