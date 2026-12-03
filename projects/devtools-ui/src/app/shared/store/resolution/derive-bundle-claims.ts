@@ -1,8 +1,8 @@
 import type { BundleClaim, BundleClaimSource, ChunkGroupProjection } from './bundle-claims-model';
 import type { ResolutionClaimsDerivation } from './claims-model';
 import type { ResolvedDependencyCopy } from './copies-model';
-import { CHUNK_PSEUDO_PACKAGE_PREFIX } from './derive-chunk-groups';
-import { encodeRegistryIdTuple, registryEvidenceId } from './ids';
+import { isChunkPseudoPackage } from './derive-chunk-groups';
+import { encodeRegistryIdTuple, registryEvidenceId, requireRecord } from './ids';
 import type { CanonicalRegistryEvidence, EvidenceRef } from './model';
 
 /**
@@ -73,10 +73,7 @@ export function deriveBundleClaims(
         copy.source.registrationId,
         'private registration',
       );
-      if (
-        registration.bundle !== null &&
-        !registration.packageName.startsWith(CHUNK_PSEUDO_PACKAGE_PREFIX)
-      ) {
+      if (registration.bundle !== null && !isChunkPseudoPackage(registration.packageName)) {
         bundleClaims.push(
           sourceClaim(copy, {
             source: { kind: 'private', registrationId: registration.id },
@@ -177,10 +174,7 @@ export function deriveBundleClaims(
         sourceRecord.privateRegistrationId,
         'private registration',
       );
-      if (
-        registration.bundle === null ||
-        registration.packageName.startsWith(CHUNK_PSEUDO_PACKAGE_PREFIX)
-      ) {
+      if (registration.bundle === null || isChunkPseudoPackage(registration.packageName)) {
         return null;
       }
       return {
@@ -227,16 +221,4 @@ export function attachBundleClaimIds(
 
 function compareText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
-}
-
-function requireRecord<Key, RecordType>(
-  records: ReadonlyMap<Key, RecordType>,
-  id: Key,
-  label: string,
-): RecordType {
-  const record = records.get(id);
-  if (record === undefined) {
-    throw new Error(`Bundle-claim derivation references a missing ${label}: ${String(id)}`);
-  }
-  return record;
 }

@@ -45,7 +45,7 @@ export type VersionStatus = 'shared' | 'scoped' | 'subpool' | 'skipped' | 'unkno
  * it ships the package at two tags. A null `miss` is a placement the stored rows do not reproduce.
  */
 export interface PlacementReason {
-  scope: 'pool' | 'package';
+  decidedBy: 'pool' | 'package';
   /** The pool's winner or the package's serving build; null when none is stored. */
   build: string | null;
   miss: PoolMiss | { kind: 'two-tags'; tags: string[] } | null;

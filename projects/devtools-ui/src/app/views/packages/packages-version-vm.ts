@@ -288,7 +288,7 @@ function diveOf(
     const miss = d.reason!.miss;
     if (miss?.kind !== 'coverage') continue;
     const where =
-      d.reason!.scope === 'pool' || d.reason!.build === null
+      d.reason!.decidedBy === 'pool' || d.reason!.build === null
         ? 'not on the global map'
         : `not in ${participantDisplay(d.reason!.build)}'s build`;
     for (const specifier of miss.missing) lacking.set(specifier, where);
@@ -346,7 +346,7 @@ function diveOf(
       return {
         remote: remoteRef(d.participant),
         verdict: { kind: d.verdict, label: VERDICT_LABELS[d.verdict], note },
-        pooled: d.reason?.scope === 'pool',
+        pooled: d.reason?.decidedBy === 'pool',
         tip: [
           `${participantDisplay(d.participant)} · ${VERDICT_LABELS[d.verdict]}`,
           range,

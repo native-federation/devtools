@@ -10,6 +10,7 @@
 import type { FederationModel, RemoteEntity } from '../../shared/store/federation-model';
 import {
   CHUNK_PSEUDO_PACKAGE_PREFIX,
+  isChunkPseudoPackage,
   npmPackageOf,
   type BundleClaimStatus,
   type DeclarationResolutionClaim,
@@ -186,8 +187,7 @@ function warningsOf(
     const registration = indexes.registrationById.get(declaration.versionRegistrationId);
     const external = registration && indexes.sharedExternalById.get(registration.sharedExternalId);
     if (!external) continue;
-    if (external.packageName.startsWith(CHUNK_PSEUDO_PACKAGE_PREFIX))
-      sharedChunkPseudoPackage = true;
+    if (isChunkPseudoPackage(external.packageName)) sharedChunkPseudoPackage = true;
     const key = `${external.shareScope}|${external.packageName}`;
     keys.add(key);
     if (!declaration.dense && npmPackageOf(external.packageName) !== external.packageName)

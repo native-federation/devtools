@@ -149,7 +149,7 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     await settle(fixture);
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('a.strip-generation')).toBeNull();
+    expect(el.querySelector('a.strip-version')).toBeNull();
     expect(el.querySelectorAll('.strip-entry')).toHaveLength(0);
   });
 
@@ -293,7 +293,7 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     await settle(fixture);
     const badge = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
-      'a.strip-generation',
+      'a.strip-version',
     )!;
     expect(badge.textContent?.trim()).toBe('4.8.0');
     expect(badge.getAttribute('href')).toBe('https://native-federation.com/');

@@ -519,6 +519,7 @@ describe('resolution layer surface (T6-AC-06)', () => {
 
     expect(runtimeExports).toEqual([
       'CHUNK_PSEUDO_PACKAGE_PREFIX',
+      'STRICT_SCOPE',
       'aggregatePackageMeasures',
       'attachBundleClaimIds',
       'attachCopyIds',
@@ -530,6 +531,7 @@ describe('resolution layer surface (T6-AC-06)', () => {
       'derivePoolFamilies',
       'deriveResolutionClaims',
       'deriveTagPools',
+      'isChunkPseudoPackage',
       'materializeResolvedCopies',
       'normalizeRegistryEvidence',
       'npmPackageOf',

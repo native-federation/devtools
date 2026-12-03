@@ -21,14 +21,14 @@
   @if (vm.source; as source) {
     <span class="strip-source" [title]="source.tooltip">{{ source.label }}</span>
   }
-  @if (vm.generation; as generation) {
+  @if (vm.version; as version) {
     <a
-      class="strip-generation"
+      class="strip-version"
       href="https://native-federation.com/"
       target="_blank"
       rel="noopener noreferrer"
-      [title]="generation.tooltip + ' — opens the Native Federation site'"
-      >{{ generation.label }}</a
+      [title]="version.tooltip + ' — opens the Native Federation site'"
+      >{{ version.label }}</a
     >
   }
 }

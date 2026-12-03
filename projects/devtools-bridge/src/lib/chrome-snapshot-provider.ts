@@ -3,6 +3,7 @@ import {
   SHIM_MAP_PROBE_SOURCE,
   STORAGE_PROBE_SOURCE,
   mapProbeResult,
+  shimProbeIndicated,
   storageProbeIndicated,
 } from 'collector';
 import { SnapshotProvider } from './snapshot-provider';
@@ -147,17 +148,6 @@ function evaluateSource(host: AvailableDevtoolsHost, expression: string): Promis
       settle({ kind: 'exception' });
     }
   });
-}
-
-/** Mirrors the mapper's gate: the shim probe runs only for a data-descriptor `importShim`. */
-function shimProbeIndicated(rawProbe: unknown): boolean {
-  const globals = readObject(readObject(rawProbe)?.['globals']);
-  const summary = readObject(globals?.['importShim']);
-  return summary?.['present'] === true && summary?.['descriptor'] === 'data';
-}
-
-function readObject(value: unknown): Record<string, unknown> | null {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null;
 }
 
 function evalFailure(outcome: { kind: 'exception' | 'timeout' }, probe: ProbeLabel): CollectionErrorV1 {

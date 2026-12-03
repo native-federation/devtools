@@ -24,7 +24,7 @@ import type { TreeTableRow } from '../../shared/kit/tree-table';
 import type { FederationModel } from '../../shared/store/federation-model';
 import { isRemoteShown } from '../../shared/store/remote-filter-store';
 import type { PackageScopeVerdicts, SharedExternalId } from '../../shared/store/resolution';
-import { registryNote } from '../../shared/view-conventions';
+import { countClaim, registryNote } from '../../shared/view-conventions';
 import { PackageDetailVm, buildDetail } from './packages-detail-vm';
 import { PackageViewVm, buildPackageView } from './packages-version-vm';
 import {
@@ -386,9 +386,7 @@ export function countText(count: CountVm): string {
 
 export function countTip(count: CountVm): string | null {
   if (count.packages === count.entries) return null;
-  const packages = `${count.packages} ${count.packages === 1 ? 'package' : 'packages'}`;
-  const entries = `${count.entries} ${count.entries === 1 ? 'entry' : 'entries'}`;
-  return `${packages} · ${entries}`;
+  return `${countClaim(count.packages, 'package')} · ${countClaim(count.entries, 'entry', 'entries')}`;
 }
 
 function summarizeScopes(

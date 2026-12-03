@@ -9,19 +9,9 @@
 import type { SnapshotV1 } from '../../../devtools-bridge/src/lib/snapshot-v1';
 import { PASSIVE_PROBE_SOURCE } from '../lib/passive-probe';
 import { SHIM_MAP_PROBE_SOURCE } from '../lib/shim-map-probe';
-import { mapProbeResult, storageProbeIndicated } from '../lib/snapshot-mapper';
+import { mapProbeResult, shimProbeIndicated, storageProbeIndicated } from '../lib/snapshot-mapper';
 import { STORAGE_PROBE_SOURCE } from '../lib/storage-probe';
 import { buildCapturePage, evaluateProbe } from './fixture-pages';
-
-/**
- * Mirrors ChromeSnapshotProvider's gate: the shim map probe (the one
- * sanctioned page-code call) runs only after the passive probe reported
- * `importShim` as a readable data property.
- */
-function shimProbeIndicated(rawProbe: unknown): boolean {
-  const summary = (rawProbe as Record<string, any> | null)?.['globals']?.importShim;
-  return summary?.present === true && summary?.descriptor === 'data';
-}
 
 export function deriveCaptureSnapshot(capture: Record<string, any>): SnapshotV1 {
   const sandbox = buildCapturePage(capture);

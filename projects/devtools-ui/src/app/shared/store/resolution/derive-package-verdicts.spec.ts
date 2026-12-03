@@ -149,7 +149,7 @@ describe('derivePackageVerdicts — version statuses', () => {
       mfe1: {
         verdict: 'own-copy',
         reason: {
-          scope: 'package',
+          decidedBy: 'package',
           build: NF_HOST,
           miss: { kind: 'coverage', missing: [`${KIT}/table`, `${KIT}/dialog`] },
           storedCause: null,
@@ -249,7 +249,7 @@ describe('derivePackageVerdicts — version statuses', () => {
     expect(strictOther('4.8.0')).toMatchObject({
       verdict: 'own-copy',
       reason: {
-        scope: 'package',
+        decidedBy: 'package',
         build: 'mfe1',
         miss: { kind: 'coverage', missing: ['lib/other'] },
         storedCause: null,
@@ -335,7 +335,7 @@ describe('derivePackageVerdicts — placement reasons (pools-v48 T6)', () => {
     const kit = entry('fallback-uncovered', '__GLOBAL__', KIT);
     expect(kit.servingBuild).toBe(NF_HOST);
     expect(byRemote(kit)['mfe2'].reason).toEqual({
-      scope: 'package',
+      decidedBy: 'package',
       build: NF_HOST,
       miss: {
         kind: 'coverage',
@@ -349,7 +349,7 @@ describe('derivePackageVerdicts — placement reasons (pools-v48 T6)', () => {
     expect(
       byRemote(entry('out-of-range-nonstrict', '__GLOBAL__', KIT))['mfe2'].reason,
     ).toMatchObject({
-      scope: 'package',
+      decidedBy: 'package',
       miss: {
         kind: 'range',
         rejections: [{ tag: '2.0.0', requiredVersion: '^1.0.0', strict: true }],
@@ -363,7 +363,7 @@ describe('derivePackageVerdicts — placement reasons (pools-v48 T6)', () => {
       verdict: 'own-copy',
       acceptsElected: true,
       reason: {
-        scope: 'pool',
+        decidedBy: 'pool',
         build: NF_HOST,
         miss: { kind: 'coverage', missing: ['@nf-lab/ui-core/testing'] },
         storedCause: 'uncovered',
@@ -376,7 +376,7 @@ describe('derivePackageVerdicts — placement reasons (pools-v48 T6)', () => {
     expect(byRemote(dom)['catalog']).toMatchObject({
       verdict: 'subpool',
       subpoolOf: 'admin',
-      reason: { scope: 'pool', miss: { kind: 'coverage', missing: ['@nf-lab/ui-dom'] } },
+      reason: { decidedBy: 'pool', miss: { kind: 'coverage', missing: ['@nf-lab/ui-dom'] } },
     });
   });
 

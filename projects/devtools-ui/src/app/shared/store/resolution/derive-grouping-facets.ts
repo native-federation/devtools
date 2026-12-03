@@ -11,9 +11,7 @@ import type {
 } from './grouping-model';
 import { registryEvidenceId } from './ids';
 import type { CanonicalRegistryEvidence, SharedExternalId, SharedExternalRecord } from './model';
-import { packageRuleOf, UnionFind } from './package-rule';
-
-const STRICT_SCOPE = 'strict';
+import { packageRuleOf, STRICT_SCOPE, UnionFind } from './package-rule';
 
 interface PoolCandidate {
   ids: SharedExternalId[];
@@ -56,8 +54,8 @@ export function deriveTagPools(evidence: CanonicalRegistryEvidence): TagPoolDeri
     if (external.poolWinner !== null) candidate.elected48 = true;
     for (const declaration of declarationsOf(external)) {
       candidate.remotes.add(declaration.participant);
-      const tag = declaration.pool?.trim();
-      if (tag) {
+      const tag = declaration.pool;
+      if (tag !== null) {
         candidate.tags.push({
           remote: declaration.participant,
           tag,

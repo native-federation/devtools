@@ -10,6 +10,7 @@ import {
 
 import { EffectiveMap, MapMode } from '../shared/store/federation-model';
 import { ingestSnapshot } from '../shared/store/ingest';
+import { unknownActionNote } from '../shared/view-conventions';
 import { CaptureStatusSource, buildCaptureStatus } from './capture-status';
 
 /** Captured source built through the real ingest. */
@@ -71,7 +72,7 @@ describe('buildCaptureStatus', () => {
   // renders the Import Map channel quietly: no partial, no warning.
   it('keeps the whole strip quiet for the healthy native fixture', () => {
     const vm = buildCaptureStatus(capturedSource('dynamic-init-native'));
-    expect(vm).toEqual({ noFederation: null, entries: [], generation: null, source: null });
+    expect(vm).toEqual({ noFederation: null, entries: [], version: null, source: null });
   });
 
   // Coverage: a readable registry that still lost data marks the runtime tabs partial.
@@ -123,6 +124,66 @@ describe('buildCaptureStatus', () => {
     });
   });
 
+  // A newer orchestrator may store an action the derivation rules do not cover; the raw value is
+  // kept, so the strip names it verbatim.
+  describe('unknown registry actions', () => {
+    // frankenstein-live with the first version records' actions replaced in order.
+    function withActions(actions: string[]): SnapshotV1 {
+      const snapshot = structuredClone(FIXTURES['frankenstein-live']) as SnapshotV1;
+      const versions = Object.values(snapshot.runtime!.sharedExternals).flatMap((scope) =>
+        Object.values(scope).flatMap((external) => external.versions),
+      );
+      actions.forEach((action, index) => (versions[index].action = action));
+      return snapshot;
+    }
+
+    function packagesIndicatorOf(snapshot: SnapshotV1) {
+      const model = ingestSnapshot(snapshot);
+      return buildCaptureStatus({
+        status: 'captured',
+        channels: model.channels,
+        mapMode: model.mapMode,
+        effectiveMap: model.effectiveMap,
+        runtimeSource: model.provenance.runtimeSource,
+        coverage: model.coverage,
+        unknownActionNote: unknownActionNote(model),
+      })?.entries.find((entry) => entry.tab === 'Packages')?.indicator;
+    }
+
+    it('names an unknown action on Packages and Remotes', () => {
+      expect(packagesIndicatorOf(withActions(['merge']))).toEqual({
+        kind: 'partial',
+        tooltip: '1 registry record has an action this panel does not know: "merge"',
+      });
+    });
+
+    it('counts records and names at most three distinct actions', () => {
+      expect(
+        packagesIndicatorOf(withActions(['merge', 'merge', 'future-action', 'x', 'y', 'z'])),
+      ).toEqual({
+        kind: 'partial',
+        tooltip:
+          '6 registry records have actions this panel does not know: "merge", "future-action", "x" and 2 more',
+      });
+    });
+
+    it('cuts a long action to 40 characters', () => {
+      expect(packagesIndicatorOf(withActions(['a'.repeat(50)]))?.tooltip).toBe(
+        `1 registry record has an action this panel does not know: "${'a'.repeat(40)}…"`,
+      );
+    });
+
+    it('escapes a quote inside an action', () => {
+      expect(packagesIndicatorOf(withActions(['say "hi"']))?.tooltip).toBe(
+        '1 registry record has an action this panel does not know: "say \\"hi\\""',
+      );
+    });
+
+    it('stays quiet when every action is known', () => {
+      expect(unknownActionNote(ingestSnapshot(withActions(['share', 'skip', 'scope'])))).toBeNull();
+    });
+  });
+
   // Older snapshots carry no coverage: the strip claims nothing about it.
   it('stays quiet when coverage is unknown', () => {
     const source = capturedSource('dynamic-init-native');
@@ -134,7 +195,7 @@ describe('buildCaptureStatus', () => {
 
   it('keeps the whole strip quiet for the healthy shim fixture', () => {
     const vm = buildCaptureStatus(capturedSource('dynamic-init-shim'));
-    expect(vm).toEqual({ noFederation: null, entries: [], generation: null, source: null });
+    expect(vm).toEqual({ noFederation: null, entries: [], version: null, source: null });
   });
 
   // T8-AC-04 (SEEDED): shim tags present but the shim yielded nothing —
@@ -229,7 +290,7 @@ describe('buildCaptureStatus', () => {
         tooltip: `${NO_ORCHESTRATOR_HOOK_REASON}; no import-map script tags observed`,
       },
       entries: [],
-      generation: null,
+      version: null,
       source: null,
     });
 
@@ -240,18 +301,18 @@ describe('buildCaptureStatus', () => {
   // The hook reports the version from 4.7 on (the orchestrator's build constant, else 'dev'); the
   // test corpus's pre-4.7 captures get a version-less hook, so their badge stays hidden.
   it('shows no badge without a reported version', () => {
-    expect(buildCaptureStatus(capturedSource('frankenstein-live'))?.generation).toBeNull();
-    expect(buildCaptureStatus(capturedSource('clean-skip'))?.generation).toBeNull();
-    expect(buildCaptureStatus(capturedSource('synthetic-empty-page'))?.generation).toBeNull();
+    expect(buildCaptureStatus(capturedSource('frankenstein-live'))?.version).toBeNull();
+    expect(buildCaptureStatus(capturedSource('clean-skip'))?.version).toBeNull();
+    expect(buildCaptureStatus(capturedSource('synthetic-empty-page'))?.version).toBeNull();
   });
 
   it('shows the orchestrator version the runtime reports', () => {
-    expect(buildCaptureStatus(seeded({ runtimeSource: DESCRIPTOR_SOURCE }))?.generation).toEqual({
+    expect(buildCaptureStatus(seeded({ runtimeSource: DESCRIPTOR_SOURCE }))?.version).toEqual({
       label: '4.7.0',
       tooltip: REPORTED_TOOLTIP,
     });
     // Reported version without any participant: the badge no longer stays hidden.
-    expect(buildCaptureStatus(capturedSource('synthetic-local-storage'))?.generation).toEqual({
+    expect(buildCaptureStatus(capturedSource('synthetic-local-storage'))?.version).toEqual({
       label: '4.7.0',
       tooltip: REPORTED_TOOLTIP,
     });
@@ -261,7 +322,7 @@ describe('buildCaptureStatus', () => {
     const vm = buildCaptureStatus(
       seeded({ generation: 'mixed', runtimeSource: DESCRIPTOR_SOURCE }),
     );
-    expect(vm?.generation).toEqual({
+    expect(vm?.version).toEqual({
       label: '4.7.0',
       tooltip: `${REPORTED_TOOLTIP}; registry format is mixed across participants`,
     });
@@ -269,7 +330,7 @@ describe('buildCaptureStatus', () => {
 
   it("shows a 'dev' build's version as reported", () => {
     const dev = { ...DESCRIPTOR_SOURCE, orchestratorVersion: 'dev' };
-    expect(buildCaptureStatus(seeded({ runtimeSource: dev }))?.generation).toEqual({
+    expect(buildCaptureStatus(seeded({ runtimeSource: dev }))?.version).toEqual({
       label: 'dev',
       tooltip: REPORTED_TOOLTIP,
     });

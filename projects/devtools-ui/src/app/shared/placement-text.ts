@@ -71,7 +71,7 @@ function rangeText(rejections: readonly Rejection[], which: string): string {
 /** `<cause>: <text>` for a package verdict's reason; null when nothing explains it. */
 export function placementReasonText(reason: PlacementReason): string | null {
   const surface =
-    reason.scope === 'pool' || reason.build === null
+    reason.decidedBy === 'pool' || reason.build === null
       ? 'the global map'
       : `the serving build of ${participantDisplay(reason.build)}`;
   if (reason.miss === null) {

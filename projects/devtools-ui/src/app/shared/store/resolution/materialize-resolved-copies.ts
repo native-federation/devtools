@@ -13,7 +13,7 @@ import type {
   ResolvedDependencyCopy,
   ResolvedDependencyCopyId,
 } from './copies-model';
-import { encodeRegistryIdTuple, registryEvidenceId } from './ids';
+import { encodeRegistryIdTuple, registryEvidenceId, requireRecord } from './ids';
 import type {
   CanonicalRegistryEvidence,
   EffectiveConsumerResolution,
@@ -465,18 +465,4 @@ function sortedDistinct<Value extends string>(values: readonly Value[]): Value[]
 
 function compareText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
-}
-
-function requireRecord<Key, RecordType>(
-  records: ReadonlyMap<Key, RecordType>,
-  id: Key,
-  label: string,
-): RecordType {
-  const record = records.get(id);
-  if (record === undefined) {
-    throw new Error(
-      `Resolved-copy derivation references a missing ${String(label)}: ${String(id)}`,
-    );
-  }
-  return record;
 }

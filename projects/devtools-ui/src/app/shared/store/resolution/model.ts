@@ -91,7 +91,7 @@ export interface ParticipantDeclaration {
   /** Stored `dense` (orchestrator v4.9+); false when absent, which before 4.9 says nothing. */
   dense: boolean;
   generation: GenerationV1;
-  /** Direct snapshot pool label, or null when the raw key is absent; never inferred. */
+  /** Snapshot pool label, trimmed; null when the raw key is absent or blank; never inferred. */
   pool: string | null;
   /** Direct snapshot anchor, or null when the raw key is absent; never inferred. */
   servedBy: string | null;

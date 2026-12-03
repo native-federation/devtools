@@ -1,5 +1,5 @@
 import type { EffectiveMap } from '../federation-model';
-import { encodeRegistryIdTuple } from './ids';
+import { encodeRegistryIdTuple, requireRecord } from './ids';
 import type {
   CanonicalRegistryEvidence,
   EffectiveConsumerResolution,
@@ -7,7 +7,6 @@ import type {
   EffectiveConsumerResolutionId,
   EffectiveConsumerResolutionUnknownReason,
   EffectiveMapEntryProvenance,
-  RegistryEvidenceId,
 } from './model';
 
 export interface ResolveEffectiveConsumerBindingsContext {
@@ -340,18 +339,6 @@ function effectiveConsumerResolutionId(
     scopeContextKey,
     specifier,
   ])}` as EffectiveConsumerResolutionId;
-}
-
-function requireRecord<IdKind extends string, RecordType>(
-  records: ReadonlyMap<RegistryEvidenceId<IdKind>, RecordType>,
-  id: RegistryEvidenceId<IdKind>,
-  label: string,
-): RecordType {
-  const record = records.get(id);
-  if (record === undefined) {
-    throw new Error(`Canonical evidence references a missing ${label}: ${id}`);
-  }
-  return record;
 }
 
 function compareText(a: string, b: string): number {

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 
 import { StateBadge } from '../shared/honest-state/state-badge';
 import { FederationStore } from '../shared/store/federation-store';
+import { unknownActionNote } from '../shared/view-conventions';
 import { CaptureStatusSource, buildCaptureStatus } from './capture-status';
 
 /**
@@ -38,6 +39,7 @@ export class CaptureStatusStrip {
       runtimeSource: model.provenance.runtimeSource,
       coverage: model.coverage,
       saveFailed: model.provenance.saveFailed,
+      unknownActionNote: unknownActionNote(model),
       generation: model.provenance.generation,
     };
   });

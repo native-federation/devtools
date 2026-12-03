@@ -38,7 +38,7 @@
   border: 1px solid var(--nf-color-warning-border);
 }
 
-.strip-generation {
+.strip-version {
   padding: 0 4px;
   border-radius: 3px;
   font-size: 10px;
@@ -48,12 +48,12 @@
   text-decoration: none;
 }
 
-.strip-generation:hover {
+.strip-version:hover {
   color: var(--nf-color-text);
   border-color: var(--nf-color-accent);
 }
 
-.strip-generation:focus-visible {
+.strip-version:focus-visible {
   outline: 2px solid var(--nf-color-focus-ring);
   outline-offset: 1px;
 }
